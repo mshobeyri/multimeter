@@ -1,0 +1,17 @@
+type: test
+title: Taxonomy suggestions — categories “choc”
+import:
+  api: +/api/taxonomy_suggestions.mmt
+steps:
+  - call: api
+    id: result
+    inputs:
+      tagtype: categories
+      string: choc
+      lc: en
+    expect:
+      http_status: 200
+      api_status: success
+      suggestion_count: >=# 1
+      first_suggestion: =* /choc/i
+    report: all

@@ -1,0 +1,15 @@
+type: test
+title: Product v2 — invalid barcode
+import:
+  products: +/products.json
+  api: +/api/product_v2.mmt
+steps:
+  - call: api
+    id: product
+    inputs:
+      code: ${products.invalid.code}
+    expect:
+      http_status: 200
+      found_status: 0
+      status_verbose: =C invalid
+    report: all

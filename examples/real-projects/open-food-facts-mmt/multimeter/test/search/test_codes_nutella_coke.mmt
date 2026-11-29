@@ -1,0 +1,19 @@
+type: test
+title: Search — known barcodes
+import:
+  products: +/products.json
+  api: +/api/search_v2.mmt
+steps:
+  - call: api
+    id: result
+    inputs:
+      code: ${products.nutella.code},${products.coca_cola.code}
+      page_size: "5"
+    expect:
+      http_status: 200
+      count: 2
+      page_count: 2
+      first_code: != null
+      first_name: != null
+      second_code: != null
+    report: all

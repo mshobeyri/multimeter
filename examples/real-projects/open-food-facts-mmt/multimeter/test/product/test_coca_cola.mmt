@@ -1,0 +1,25 @@
+type: test
+title: Product v2 — Coca-Cola
+import:
+  products: +/products.json
+  api: +/api/product_v2.mmt
+steps:
+  - call: api
+    id: product
+    inputs:
+      code: ${products.coca_cola.code}
+    expect:
+      http_status: 200
+      found_status: 1
+      status_verbose: product found
+      code: ${products.coca_cola.code}
+      product_code: ${products.coca_cola.code}
+      product_name: =* /coca/i
+      brands: =* /coca/i
+
+      nutriscore_grade: =* /^[a-e]$/i
+      nova_group:
+        - >= 1
+        - <= 4
+
+    report: all

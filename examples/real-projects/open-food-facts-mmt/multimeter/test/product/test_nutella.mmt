@@ -1,0 +1,24 @@
+type: test
+title: Product v2 — Nutella
+import:
+  products: +/products.json
+  api: +/api/product_v2.mmt
+steps:
+  - call: api
+    id: product
+    inputs:
+      code: ${products.nutella.code}
+    expect:
+      http_status: 200
+      found_status: 1
+      status_verbose: product found
+      code: ${products.nutella.code}
+      product_code: ${products.nutella.code}
+      product_name: =C Nutella
+      brands: =* /Nutella|Ferrero/i
+      nutriscore_grade: =* /^[a-e]$/i
+      nova_group:
+        - >= 1
+        - <= 4
+
+    report: all
