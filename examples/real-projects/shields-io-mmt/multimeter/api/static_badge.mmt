@@ -1,0 +1,18 @@
+type: api
+title: Static badge (JSON)
+description: Classic Shields static badge as JSON (label / message / color).
+inputs:
+  label: e:badge.label
+  message: e:badge.message
+  color: e:badge.color
+outputs:
+  http_status: status
+  label: body[label]
+  message: body[message]
+  color: body[color]
+  name: body[name]
+  value: body[value]
+url: <<e:base_url>>/badge/<<i:label>>-<<i:message>>-<<i:color>>.json
+method: get
+format: json
+timeout: 20000

@@ -1,0 +1,18 @@
+type: api
+title: Pokémon
+description: Fetch one Pokémon by id or name.
+inputs:
+  id_or_name: e:pokemon.name
+outputs:
+  http_status: status
+  id: body[id]
+  name: body[name]
+  height: body[height]
+  weight: body[weight]
+  base_experience: body[base_experience]
+  primary_type: body[types][0][type][name]
+  first_ability: body[abilities][0][ability][name]
+url: <<e:base_url>>/pokemon/<<i:id_or_name>>
+method: get
+format: json
+timeout: 30000

@@ -1,0 +1,15 @@
+type: api
+title: npm version badge
+description: Published npm package version badge (JSON).
+inputs:
+  package: e:npm_package
+outputs:
+  http_status: status
+  label: body[label]
+  message: body[message]
+  color: body[color]
+  value: body[value]
+url: <<e:base_url>>/npm/v/<<i:package>>.json
+method: get
+format: json
+timeout: 20000

@@ -1,0 +1,32 @@
+{
+  "pokemon": {
+    "pikachu": {
+      "id": 25,
+      "name": "pikachu",
+      "height": 4,
+      "weight": 60
+    },
+    "bulbasaur": {
+      "id": 1,
+      "name": "bulbasaur"
+    }
+  },
+  "type": {
+    "electric": {
+      "id": 13,
+      "name": "electric"
+    }
+  },
+  "berry": {
+    "cheri": {
+      "id": 1,
+      "name": "cheri"
+    }
+  },
+  "ability": {
+    "static": {
+      "id": 9,
+      "name": "static"
+    }
+  }
+}

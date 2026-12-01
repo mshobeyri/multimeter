@@ -1,0 +1,18 @@
+type: test
+title: List — first page
+import:
+  api: +/api/pokemon_list.mmt
+steps:
+  - call: api
+    id: page
+    inputs:
+      limit: "3"
+      offset: "0"
+    expect:
+      http_status: 200
+      count: >= 1000
+      result_count: =# 3
+      first_name: bulbasaur
+      first_url: =C /pokemon/1
+      next: =C offset=3
+    report: all

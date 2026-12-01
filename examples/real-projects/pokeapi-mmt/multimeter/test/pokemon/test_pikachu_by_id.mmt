@@ -1,0 +1,20 @@
+type: test
+title: Pokémon — Pikachu by id
+import:
+  fixtures: +/fixtures.json
+  api: +/api/pokemon.mmt
+steps:
+  - call: api
+    id: mon
+    inputs:
+      id_or_name: ${fixtures.pokemon.pikachu.id}
+    expect:
+      http_status: 200
+      id: 25
+      name: pikachu
+      height: 4
+      weight: 60
+      primary_type: electric
+      first_ability: != null
+      base_experience: >= 1
+    report: all

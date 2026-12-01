@@ -1,0 +1,19 @@
+type: test
+title: Static — build passing
+import:
+  fixtures: +/fixtures.json
+  api: +/api/static_badge.mmt
+steps:
+  - call: api
+    id: badge
+    inputs:
+      label: ${fixtures.static.build.label}
+      message: ${fixtures.static.build.message}
+      color: ${fixtures.static.build.color}
+    expect:
+      http_status: 200
+      label: build
+      message: passing
+      color: brightgreen
+      value: passing
+    report: all
