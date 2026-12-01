@@ -61,6 +61,8 @@ Prefer **accurate** expects over bare `!= null`: live timestamps with `=Ns~ <<c:
   report: all
 ```
 
+A YAML list under a field is **multi-check** (AND of several comparisons), not `field == [those values]`. For deep equality to an array like `[1, 2]`, use a [check](./steps/check.md) object form — see [Comparing to a list](./operators.md#comparing-to-a-list).
+
 All comparison operators from [Operators](./operators.md) are available in `expect` / `require` values. Missing fields use [omit](./omit.md). Report levels (`all` / `fails` / `none`): [Reports — Report levels](./reports.md#report-levels-all-fails-none).
 
 #### Inline debug

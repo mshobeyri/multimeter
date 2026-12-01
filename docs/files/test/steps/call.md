@@ -101,7 +101,7 @@ Output paths follow the same rules as API outputs (`status`, `body`, `headers`, 
 Expected values use the same YAML typing as `if` / `check`: unquoted `200` is a number; use `== "200"` for a string.
 
 ```yaml
-# Multiple checks on the same field
+# Multiple checks on the same field (AND — not deep equality to [200, 500])
 - call: login
   expect:
     status_code:
@@ -125,6 +125,8 @@ Expected values use the same YAML typing as `if` / `check`: unquoted `200` is a 
     internal: all
     external: fails
 ```
+
+List form under a field means several checks on that field, not `field == [those values]`. For deep equality to an array, use a [check](./check.md) object form — [Comparing to a list](../operators.md#comparing-to-a-list).
 
 Operator reference: [Operators](../operators.md). Report levels: [Reports — Report levels](../reports.md#report-levels-all-fails-none).
 
