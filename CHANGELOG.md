@@ -2,6 +2,47 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.51.2]
+
+Stable release of the 1.51.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.51.2` on `@latest`.
+
+### API tester / examples
+
+- Soft **Expect** checks live under **Outputs** (view + edit); show actual output values beside field keys
+- For imported Postman / Bruno / OpenAPI example snapshots, replace the response Expect tab with a **map** icon that toggles live vs expected status / headers / body (expected values at 50% opacity)
+- Fix multi-value Expect pass/fail icons; drop standalone Outputs ticks
+- Align empty-state padding under Outputs (Expect / Setenv) with Doc description
+- Add Open Food Facts, Shields.io, and PokéAPI real-project Multimeter example suites
+
+### Suite
+
+- Keep pending icons when starting a partial run; disable row Run while a run is active
+- Refresh the suite tree on run so edited imported suites show up
+- Roll up parent suite and group status after partial runs
+- Settle pending items at run end; handle stop before a partial run starts
+- Classify invalid suite status via typed validation errors; unify status rollup in core
+- Mark leftover running suite nodes invalid instead of failed
+- Click the fail icon on a suite tree row to open the boxes down to the first failed case
+- Add a hover animation to the clickable fail icon
+- Fix the passed count not resetting on a new run (sometimes seen on Windows) by ignoring stale async report-spill results
+
+### Performance (large suites)
+
+- Speed up the skipped count for suites with thousands of skipped items
+- Cache report size estimates so spill checks no longer re-serialize every flush
+- Batch hierarchy UI updates while loading so the tree is not rebuilt for every response
+- Limit hierarchy requests to the extension host to 8 at a time, with first sections served before deep loads
+- Write spilled reports to storage in batches instead of one node at a time
+
+### Convert / export
+
+- Harden **Convert to Postman** export fidelity and coverage
+
+### Docs
+
+- Document deep equality to lists vs expect multi-check (use check/assert object form for `== [1, 2]`)
+- Restore the intro image on the Marketplace extension readme
+
 ## [1.51.1-pre]
 
 Pre-release. VS Code extension `1.51.1`; Testlight CLI and MCP `1.51.1-pre` on `@pre`.
