@@ -4,6 +4,7 @@ import {Request} from '../data/NetworkData';
 import {applyAuthToRequest} from '../parse/apiParsePack';
 import {resolveRequestFormat} from '../tokens/formatResolve';
 import {resolveApiRequest} from '../runner/resolveApiRequest';
+import {dropOmitForDisplay, stripOmitFromRequest} from '../tokens/omitKeyword';
 import {
   projectBodyKeepingRuntimeTokens,
   rewriteAllLeavesToDisplayText,
@@ -99,25 +100,30 @@ export function displayRequestBody(
   const projected = options && options.tokenSource !== undefined ?
     projectBodyKeepingRuntimeTokens(options.tokenSource, body) :
     body;
+  // Telescope shows the resolved request: omit means absent (not `omit` / `null`).
+  const visible = dropOmitForDisplay(projected);
+  if (visible === undefined) {
+    return '';
+  }
   if (format === 'json' || format === 'multipart') {
     return stringifyJsonWithRuntimeTokens(
-        projected, true, options?.valueContext);
+        visible, true, options?.valueContext);
   }
   if (format === 'urlencoded') {
     const shown = options && options.tokenSource !== undefined ?
-      rewriteRuntimeLeavesToDisplayText(projected) :
-      projected;
+      rewriteRuntimeLeavesToDisplayText(visible) :
+      visible;
     return formatUrlEncodedEditorBody(shown as string|object);
   }
   if (isXmlLikeFormat(format)) {
-    return formatXmlEditorBody(projected, format === 'xmle');
+    return formatXmlEditorBody(visible, format === 'xmle');
   }
   if (options && options.tokenSource !== undefined &&
       (format === 'text' || format === 'html' || format === 'none')) {
-    const display = rewriteRuntimeLeavesToDisplayText(projected);
+    const display = rewriteRuntimeLeavesToDisplayText(visible);
     return formatBody(format, display as string|object);
   }
-  return formatBody(format, projected as string|object);
+  return formatBody(format, visible as string|object);
 }
 
 /**
@@ -408,10 +414,13 @@ export function queryTokenSource(api: {
  */
 export function requestForSend(request: Request, format: Format): Request {
   const converted = displayTokensToResolvableDeep(request) as Request;
+  // UI snapshot may keep omit sentinels (telescope drops them on display);
+  // strip here for the wire (array slots → null).
+  const stripped = stripOmitFromRequest(converted) as Request;
   return {
-    ...converted,
-    headers: withFormatContentType(converted.headers, format).headers,
-    body: bodyForSend(converted.body, format),
+    ...stripped,
+    headers: withFormatContentType(stripped.headers, format).headers,
+    body: bodyForSend(stripped.body, format),
   };
 }
 
@@ -439,6 +448,8 @@ export function mintApiTesterResolvedRequest(
   const resolved = resolveApiRequest(api, inputs, env, {
     refreshRuntimeTokens: true,
     preserveStructuredBody: true,
+    // Keep omit sentinels for telescope display (dropped there, not nullified).
+    stripOmit: false,
   });
   seedTokenFieldPreviewFromRequest(api, resolved);
   return resolved;

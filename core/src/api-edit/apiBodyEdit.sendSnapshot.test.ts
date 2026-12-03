@@ -1,5 +1,6 @@
 import {
   buildApiTesterSendRequest,
+  displayRequestBody,
   mintApiTesterResolvedRequest,
 } from './apiBodyEdit';
 import {
@@ -15,6 +16,7 @@ import {
 import {apiToJSfunc} from '../jser/JSer';
 import {generateApiJs} from '../runner/runApi';
 import {APIData} from '../data/APIData';
+import {OMIT_SENTINEL} from '../tokens/omitKeyword';
 
 const apiWithRuntimeTokens: APIData = {
   type: 'api',
@@ -70,6 +72,52 @@ describe('apiBodyEdit Send snapshot', () => {
       id: expect.stringMatching(
           /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
     }));
+  });
+
+  it('hides i:→omit in telescope JSON/XML and null-fills arrays only on the wire', () => {
+    const api = {
+      type: 'api',
+      url: 'https://example.com',
+      method: 'post',
+      format: 'json',
+      inputs: {middle: OMIT_SENTINEL, nick: 'bob'},
+      body: {
+        middle_name: 'i:middle',
+        nick: 'i:nick',
+        tags: ['i:middle', 'stable'],
+        keep_null: null,
+      },
+    } as APIData;
+    const {resolved, sendRequest} = buildApiTesterSendRequest(api, api.inputs as any);
+
+    expect(resolved.body).toEqual({
+      middle_name: OMIT_SENTINEL,
+      nick: 'bob',
+      tags: [OMIT_SENTINEL, 'stable'],
+      keep_null: null,
+    });
+
+    const jsonUi = displayRequestBody(resolved.body, 'json');
+    expect(jsonUi).toContain('"nick": "bob"');
+    expect(jsonUi).toContain('"tags": [');
+    expect(jsonUi).toContain('"stable"');
+    expect(jsonUi).toContain('"keep_null": null');
+    expect(jsonUi).not.toContain('middle_name');
+    expect(jsonUi).not.toContain('omit');
+    expect(jsonUi).not.toContain('__MMT_OMIT__');
+
+    const xmlUi = displayRequestBody(resolved.body, 'xml');
+    expect(xmlUi).toContain('<nick>bob</nick>');
+    expect(xmlUi).toContain('<tags>stable</tags>');
+    expect(xmlUi).toContain('<keep_null>null</keep_null>');
+    expect(xmlUi).not.toContain('middle_name');
+    expect(xmlUi).not.toContain('__MMT_OMIT__');
+
+    expect(JSON.parse(String(sendRequest.body))).toEqual({
+      nick: 'bob',
+      tags: [null, 'stable'],
+      keep_null: null,
+    });
   });
 
   it('seeds body document cache so tokens-mode hover tips match the Send snapshot', () => {

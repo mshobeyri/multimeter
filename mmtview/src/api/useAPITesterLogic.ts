@@ -245,6 +245,8 @@ export function useAPITesterLogic({
         {
           refreshRuntimeTokens,
           preserveStructuredBody: true,
+          // Keep omit sentinels so telescope can drop them (not show null).
+          stripOmit: false,
         }
       ),
       refreshRuntimeTokens,

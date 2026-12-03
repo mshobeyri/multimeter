@@ -557,15 +557,16 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     () => yamlValueToInputBoxWithTokens(sessionApi.url, true, true),
     [sessionApi.url],
   );
-  // Tokens mode: authored query (incl. omit). Resolved/sandbox: post-strip
-  // requestData so omitted params disappear from the URL the same way they leave Send.
+  // Tokens mode: authored query (incl. omit). Resolved/sandbox: omit params
+  // stay out of the URL (requestData may still hold omit sentinels for body).
   const urlQuery = useMemo(() => {
     if (bodyTokenMode === "resolved") {
-      if (requestData?.query && typeof requestData.query === "object") {
-        return queryForUrlBar(requestData.query as Record<string, unknown>);
-      }
+      const source =
+        requestData?.query && typeof requestData.query === "object"
+          ? (requestData.query as Record<string, unknown>)
+          : (sessionApi.query as Record<string, unknown> | undefined) ?? {};
       const filtered: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(sessionApi.query ?? {})) {
+      for (const [key, value] of Object.entries(source)) {
         if (!leafResolvesToOmit(value, bodyValueContext)) {
           filtered[key] = value;
         }
@@ -634,10 +635,8 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     sessionApi.headers as Record<string, string> | undefined,
     methodOrProtocolValue.startsWith("method:") ? methodOrProtocolKey : undefined,
   );
-  // Resolved preview shows substituted i:/e:/r:/c: values. Token mode uses a
-  // separate BodyView with {{…}} markers (own Ctrl+Z stack).
-  // Omit leaves are already dropped by resolveApiRequest → requestData.body.
-  // After Send, requestData holds the reminted snapshot that was sent.
+  // Resolved preview shows substituted i:/e:/r:/c: values; omit leaves are
+  // dropped (not shown as omit/null). Token mode uses {{…}} BodyView.
   const requestBodyDisplay = useMemo(() => {
     return displayRequestBody(
       requestData?.body ?? sessionApi.body ?? "",
