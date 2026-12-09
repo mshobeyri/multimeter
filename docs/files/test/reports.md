@@ -21,7 +21,7 @@ While a run is in progress, counts and duration update live. Before the first ru
 
 ## Report list
 
-Below the overview cards, the **Report** section lists every check, assert, and debug step from the run.
+Below the overview cards, the **Report** section lists every call/http, check, assert, and debug step from the run (calls appear even when they have no `expect` / `require`).
 
 Use the **filter** control on the **Report** header to show **All**, **Passed**, or **Failed** steps. This is view-only — it does not change what ran or what gets exported.
 
@@ -55,11 +55,13 @@ For **call** steps, expanded details can include status code, request, response 
 
 ## Report levels (`all`, `fails`, `none`)
 
-The YAML `report` field on [check](./steps/check.md), [assert](./steps/assert.md), [judge](./steps/judge.md), and call/http [`expect`](./steps/call.md#expect) / [`require`](./steps/call.md#require) controls **which results are emitted** into the Report list (and related logs/exports). This is separate from the UI filter above — the filter only hides rows that were already emitted.
+The YAML `report` field on [check](./steps/check.md), [assert](./steps/assert.md), [judge](./steps/judge.md), and [call](./steps/call.md) / [http](./steps/http.md) steps controls **which results are emitted** into the Report list (and related logs/exports). This is separate from the UI filter above — the filter only hides rows that were already emitted.
+
+Every `call` / `http` step can appear as its **own report row**, whether or not it has `expect` / `require`. Inline expects (when present) nest under that same row. Omitting expects does **not** hide the call — only `report: none` (or `fails` when the call passed) does.
 
 | Value | What gets reported |
 |---|---|
-| `all` | Passes and failures |
+| `all` | Passes and failures (including bare calls with no expects) |
 | `fails` | Failures only |
 | `none` | Nothing — silent even when the comparison fails |
 
@@ -103,7 +105,7 @@ A string sets both contexts to the same level. You can also split **internal** (
 Notes:
 
 - A failed `assert` / `require` still **stops** the flow even when `report: none` (silence only affects reporting, not control flow).
-- Soft `check` / `expect` failures never stop the flow; `report` only controls whether they appear in the Report list.
+- Soft `check` / `expect` failures never stop the flow; `report` only controls whether the call/check appears in the Report list.
 - The same levels drive [check/assert log output](../../features/logging/test-logging.md#checks-and-asserts) in the Output panel.
 
 ## Export

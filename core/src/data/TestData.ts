@@ -7,7 +7,7 @@ import type {JudgeChecksMap} from './JudgeData';
 export type Timestr = `${number}s`|`${number}m`|`${number}h`|'inf';
 export type Repeat = `${number}`|'inf';
 export type {JudgeChecksMap} from './JudgeData';
-/** Report level for check/assert: 'all' (report pass+fail), 'fails' (fail only), 'none' (silent) */
+/** Report level for check/assert/call/http: 'all' (report pass+fail), 'fails' (fail only), 'none' (silent) */
 export type ReportLevel = 'all' | 'fails' | 'none';
 
 /** 

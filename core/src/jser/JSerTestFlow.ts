@@ -861,24 +861,25 @@ const appendExpectAndDebugChecks = (
   if (!resultVar) {
     return result;
   }
+  // Always emit a call/http report row (even with no expect/require). Presence
+  // of expects must not gate whether the step appears in the Report list —
+  // `report:` still controls all / fails / none for that row.
   const softItems = buildExpectMapItems(
       step.expect, 'expect', resultVar, actualForField, knownInputNames);
   const hardItems = buildExpectMapItems(
       step.require, 'require', resultVar, actualForField, knownInputNames);
-  if (softItems.length > 0 || hardItems.length > 0) {
-    const details = `\${JSON.stringify(${resultVar})}`;
-    const reportCfg = normalizeReportConfig(step.report);
-    const reportLevel = useExternalReport ? reportCfg.external : reportCfg.internal;
-    const finalTitle = toTemplateWithVars(title);
-    const finalDetails = toTemplateWithVars(details);
-    const allItems = [...softItems, ...hardItems];
-    result += '\nawait checkAbort_();\n';
-    result += `{\n`;
-    result += `  const __mmtExpectItems = [\n${allItems.join(',\n')}\n  ];\n`;
-    result += `  const __mmtHardFailed = __mmtExpectItems.some(i => i.level === 'require' && !i.passed);\n`;
-    result += `  checkExpects_(__mmtExpectItems, __mmtHardFailed ? 'assert' : 'check', '${reportLevel}', ${finalTitle}, ${finalDetails});\n`;
-    result += `}\n`;
-  }
+  const details = `\${JSON.stringify(${resultVar})}`;
+  const reportCfg = normalizeReportConfig(step.report);
+  const reportLevel = useExternalReport ? reportCfg.external : reportCfg.internal;
+  const finalTitle = toTemplateWithVars(title);
+  const finalDetails = toTemplateWithVars(details);
+  const allItems = [...softItems, ...hardItems];
+  result += '\nawait checkAbort_();\n';
+  result += `{\n`;
+  result += `  const __mmtExpectItems = [\n${allItems.join(',\n')}\n  ];\n`;
+  result += `  const __mmtHardFailed = __mmtExpectItems.some(i => i.level === 'require' && !i.passed);\n`;
+  result += `  checkExpects_(__mmtExpectItems, __mmtHardFailed ? 'assert' : 'check', '${reportLevel}', ${finalTitle}, ${finalDetails});\n`;
+  result += `}\n`;
 
   if (step.debug) {
     const details = `\${JSON.stringify(${resultVar})}`;
@@ -966,17 +967,12 @@ const callToJSfunc = async (
     inputParams = ' ' + inputParams + ' ';
   }
 
-  const hasExpect = !!step.expect;
-  const hasRequire = !!step.require;
-  const hasDebug = !!step.debug;
   const callName = step.call || step.title || step.id || 'call';
   const safeName = callName.replace(/[^a-zA-Z0-9_]/g, '_') || 'call';
-  const resultVar = step.id || ((hasExpect || hasRequire || hasDebug) ? `_${safeName}_${stepIdx}` : undefined);
-  let callExpr = `await ${step.call}({${inputParams}});`;
-  if (resultVar) {
-    const hoisted = !!(step.id && hoistedIds?.has(step.id));
-    callExpr = assignResultVar(resultVar, callExpr, hoisted);
-  }
+  // Always bind a result var so every call can emit a report row (with or without expect).
+  const resultVar = step.id || `_${safeName}_${stepIdx}`;
+  const hoisted = !!(step.id && hoistedIds?.has(step.id));
+  const callExpr = assignResultVar(resultVar, `await ${step.call}({${inputParams}});`, hoisted);
 
   let result = callExpr;
   const title = step.title || importTitleMap?.[step.call] || step.call || step.id || 'call';
@@ -993,10 +989,8 @@ const httpToJSfunc = async (
   if (typeof step.http !== 'string' || !step.http.trim()) {
     return '';
   }
-  const hasExpect = !!step.expect;
-  const hasRequire = !!step.require;
-  const hasDebug = !!step.debug;
-  const resultVar = step.id || ((hasExpect || hasRequire || hasDebug) ? `_http_${stepIdx}` : undefined);
+  // Always bind a result var so every http step can emit a report row (with or without expect).
+  const resultVar = step.id || `_http_${stepIdx}`;
   const httpFunctionName = `__http_${stepIdx}`;
   const httpFunction = await apiToJSfunc({
     api: httpStepToApiData(step),
@@ -1005,14 +999,10 @@ const httpToJSfunc = async (
     envVars: {},
     reportOutputKeys: Object.keys(step.outputs || {}),
   }) + '\n';
-  let callExpr = `await ${httpFunctionName}({});`;
-  if (resultVar) {
-    const hoisted = !!(step.id && hoistedIds?.has(step.id));
-    callExpr = assignResultVar(resultVar, callExpr, hoisted);
-  }
+  const hoisted = !!(step.id && hoistedIds?.has(step.id));
+  const callExpr = assignResultVar(resultVar, `await ${httpFunctionName}({});`, hoisted);
   let result = httpFunction + callExpr;
-  if (resultVar) {
-    result += `
+  result += `
 if (!${resultVar}._ || typeof ${resultVar}._ !== 'object') {
   ${resultVar}._ = {};
 }
@@ -1025,7 +1015,6 @@ try {
     ${resultVar}._.body = JSON.parse(${resultVar}._.body);
   }
 } catch {}`;
-  }
   const title = step.title || step.id ||
       `${resolveApiHttpMethod(step.method, step.body)} ${step.http}`;
   result = appendExpectAndDebugChecks(

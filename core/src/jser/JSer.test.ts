@@ -1501,7 +1501,7 @@ describe('empty test items are valid', () => {
 });
 
 describe('call steps without expect', () => {
-  it('does not generate temp variable when no expect', async () => {
+  it('still binds a result var and emits a report row when no expect', async () => {
     const ctx: TestContext = {
       name: 'callNoCheck',
       test: {
@@ -1511,8 +1511,9 @@ describe('call steps without expect', () => {
       envVars: {},
     };
     const js = await testToJsfunc(ctx, true);
-    expect(js).toContain('await login(');
-    expect(js).not.toContain('const _login_0');
+    expect(js).toContain('const _login_0 = await login(');
+    expect(js).toContain('checkExpects_');
+    expect(js).toContain('const __mmtExpectItems = [');
   });
 
   it('generates unique variable names for duplicate call aliases', async () => {

@@ -1,6 +1,6 @@
 # Inline expect, require, and debug
 
-Use `expect` / `require` on a [`call`](./steps/call.md) or [`http`](./steps/http.md) step to validate outputs inline, without a separate `check`/`assert` step. Each key is an output field name; each value is the expected result. Soft (`expect`) and hard (`require`) entries on the same call share **one report item**.
+Use `expect` / `require` on a [`call`](./steps/call.md) or [`http`](./steps/http.md) step to validate outputs inline, without a separate `check`/`assert` step. Each key is an output field name; each value is the expected result. Soft (`expect`) and hard (`require`) entries nest under the call’s **one report row**. A call without expects still gets that report row (`report:` still applies).
 
 | Block | On failure |
 |-------|------------|
