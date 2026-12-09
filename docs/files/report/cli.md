@@ -28,7 +28,7 @@ testlight run suite.mmt --report junit --report-file results/output.xml
 
 Suites and load tests can auto-generate reports after completion using the `export:` field. Format is inferred from the file extension (`.xml`, `.html`, `.md`, `.mmt`).
 
-- [Suite exports](../suite/exports.md) — `export:` on `type: suite`
+- [Suite exports](../suite/exports.md) — `export:` and optional `params:` on `type: suite`
 - [Load test exports](../loadtest/exports.md) — `export:` on `type: loadtest`
 
 See [Testlight — Options](../../features/testlight/options.md) · [Testlight](../../features/testlight/index.md) · [CI/CD](./ci.md) · [Reference](./reference.md)

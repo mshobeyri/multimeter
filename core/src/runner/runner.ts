@@ -230,6 +230,7 @@ export async function runFile(options: RunFileOptions): Promise<RunFileResult> {
           servers: tree.servers,
           environment: tree.environment,
           export: tree.export,
+          params: tree.params,
         });
       }
       return await executeSuiteBundle({

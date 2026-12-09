@@ -67,6 +67,7 @@ export * as junitXml from "./report/junitXml";
 export * as mmtReport from "./report/mmtReport";
 export * as reportHtml from "./report/reportHtml";
 export * as reportMarkdown from "./report/reportMarkdown";
+export * as reportExportParams from "./report/reportExportParams";
 export * as reportParser from "./report/reportParser";
 export * as statusIcons from "./report/statusIcons";
 export * as mmtFileType from "./parse/mmtFileType";

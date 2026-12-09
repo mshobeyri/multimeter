@@ -7,6 +7,10 @@ import {
 } from './reportExpectMeta';
 import {formatReportDateTime, formatReportNumber, formatReportPercent} from './reportFormat';
 import {normalizeReportGitBranch, normalizeReportGitCommit, normalizeReportGitTag} from './reportGitCommit';
+import {
+  mergeReportOverviewParams,
+  type ReportExportParams,
+} from './reportExportParams';
 import {applyProjectRootPaths} from './reportPaths';
 import {reportStepTitle} from './reportStepTitle';
 
@@ -27,6 +31,8 @@ export interface ReportMarkdownOptions {
   gitBranch?: string;
   /** Optional git tag(s) on HEAD; shown in overview when available. */
   gitTag?: string;
+  /** Suite `params` (already resolved); overrides / appends overview rows. */
+  exportParams?: ReportExportParams;
 }
 
 interface ParsedCallDetails {
@@ -589,21 +595,16 @@ export function generateReportMarkdown(results: CollectedResults, options?: Repo
 
   md += `## Overview\n\n`;
 
-  if (timestamp) {
-    md += `**Started at:** ${formatReportDateTime(timestamp)}  \n`;
-  }
-  if (endedAt) {
-    md += `**Ended at:** ${formatReportDateTime(endedAt)}  \n`;
-  }
-  md += `**Duration:** ${totalTime}  \n`;
-  if (gitBranch) {
-    md += `**Branch:** ${gitBranch}  \n`;
-  }
-  if (gitCommit) {
-    md += `**Commit:** ${gitCommit}  \n`;
-  }
-  if (gitTag) {
-    md += `**Tag:** ${gitTag}  \n`;
+  const overviewRows = mergeReportOverviewParams([
+    {key: 'started_at', value: timestamp ? formatReportDateTime(timestamp) : undefined},
+    {key: 'finished_at', value: endedAt ? formatReportDateTime(endedAt) : undefined},
+    {key: 'duration', value: totalTime},
+    {key: 'branch', value: gitBranch},
+    {key: 'commit', value: gitCommit},
+    {key: 'tag', value: gitTag},
+  ], options?.exportParams);
+  for (const row of overviewRows) {
+    md += `**${row.label}:** ${row.value}  \n`;
   }
   if (isLoad) {
     const summary = results.load?.summary;

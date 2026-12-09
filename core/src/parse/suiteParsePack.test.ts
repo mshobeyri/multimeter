@@ -76,6 +76,33 @@ export:
     ]);
   });
 
+  it('parses params scalars after export', () => {
+    const raw = `
+type: suite
+title: With Params
+export:
+  - ./out.html
+params:
+  version: e:version
+  build: 7
+  flagged: true
+  nested:
+    skip: me
+items:
+  - test.mmt
+`;
+    const suite = yamlToSuite(raw);
+    expect(suite.params).toEqual({
+      version: 'e:version',
+      build: 7,
+      flagged: true,
+    });
+    const yaml = suiteToYaml(suite);
+    expect(yaml.indexOf('export:')).toBeLessThan(yaml.indexOf('params:'));
+    expect(yaml.indexOf('params:')).toBeLessThan(yaml.indexOf('items:'));
+    expect(yamlToSuite(yaml).params).toEqual(suite.params);
+  });
+
   it('parses filter only and skip', () => {
     const raw = `
 type: suite

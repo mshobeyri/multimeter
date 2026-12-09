@@ -35,6 +35,8 @@ export interface SuiteBundle {
   environment?: SuiteEnvironment;
   /** Export file paths to generate after suite completion (root-only). */
   export?: string[];
+  /** Extra / override report overview params (root-only). */
+  params?: Record<string, string | number | boolean>;
   target?: string;
   /** YAML `filter:` from the root suite file. */
   filter?: SuiteYamlFilter;
@@ -46,6 +48,7 @@ export function createSuiteBundle(params: {
   servers?: string[];
   environment?: SuiteEnvironment;
   export?: string[];
+  params?: Record<string, string | number | boolean>;
   target?: string;
 }): SuiteBundle {
   const {rootSuitePath, hierarchy, servers, environment, target} = params;
@@ -160,6 +163,9 @@ export function createSuiteBundle(params: {
     servers: Array.isArray(servers) && servers.length > 0 ? servers : undefined,
     environment: environment ?? undefined,
     export: Array.isArray(params.export) && params.export.length > 0 ? params.export : undefined,
+    params: params.params && Object.keys(params.params).length > 0 ?
+        params.params :
+        undefined,
     target: typeof target === 'string' && target ? target : undefined,
     filter: hierarchy.filter,
   };

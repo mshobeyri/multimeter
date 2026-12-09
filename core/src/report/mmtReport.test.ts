@@ -68,6 +68,22 @@ describe('generateMmtReport', () => {
     expect(parsed.overview.tag).toBe('v1.0.0');
   });
 
+  it('applies params overrides and extras on overview', () => {
+    const results: CollectedResults = {
+      type: 'test',
+      testRuns: [makeRun({displayName: 'test.mmt', steps: [makeStep({title: 'ok'})]})],
+    };
+    const parsed = YAML.parse(generateMmtReport(results, {
+      gitCommit: '0a8c2017abcdef0123456789abcdef0123456789',
+      gitBranch: 'main',
+      exportParams: {commit: 'override', version: '1.0.0', build: 9},
+    }));
+    expect(parsed.overview.commit).toBe('override');
+    expect(parsed.overview.branch).toBe('main');
+    expect(parsed.overview.version).toBe('1.0.0');
+    expect(parsed.overview.build).toBe(9);
+  });
+
   it('omits commit, branch, and tag from overview when git lookup is unavailable', () => {
     const results: CollectedResults = {
       type: 'test',

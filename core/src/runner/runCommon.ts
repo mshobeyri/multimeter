@@ -16,6 +16,8 @@ export interface SuiteExportSpec {
   paths: string[];
   /** Collected results from the suite run for generating reports. */
   collectedResults: CollectedResults;
+  /** Unresolved suite `params` (root-only); resolve with env at write time. */
+  exportParams?: Record<string, string | number | boolean>;
 }
 
 export interface LoadTestPreparedConfig {
@@ -40,6 +42,8 @@ export interface RunFileResult {
   exampleIndex?: number;
   /** Export specifications for suite runs (only set when `bundle.export` is defined). */
   suiteExports?: SuiteExportSpec;
+  /** Root suite `params` (unresolved); available even without `export:` paths. */
+  suiteExportParams?: Record<string, string | number | boolean>;
   /** Aggregated load-test metrics for UI/report consumers. */
   loadResult?: LoadReportData;
 }

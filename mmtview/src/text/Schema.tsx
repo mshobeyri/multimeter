@@ -142,6 +142,16 @@ export const SuiteSchema = {
             type: 'array',
             items: { type: 'string' }
         },
+        params: {
+            type: 'object',
+            additionalProperties: {
+                anyOf: [
+                    { type: 'string' },
+                    { type: 'number' },
+                    { type: 'boolean' },
+                ]
+            }
+        },
         items: {
             type: 'array',
             items: {

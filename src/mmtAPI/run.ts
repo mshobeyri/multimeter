@@ -8,6 +8,7 @@ import {generateJunitXml} from 'mmt-core/report/junitXml';
 import {generateMmtReport} from 'mmt-core/report/mmtReport';
 import {generateReportHtml} from 'mmt-core/report/reportHtml';
 import {generateReportMarkdown} from 'mmt-core/report/reportMarkdown';
+import {resolveExportParams} from 'mmt-core/report/reportExportParams';
 import {runJSCode, setRunnerNetworkConfig} from 'mmt-core/runner/jsRunner';
 import {resolveHostSuiteParallel} from 'mmt-core/suite/suiteParallel';
 import * as fs from 'fs';
@@ -161,14 +162,16 @@ async function writeRunExports(params: {
   suiteExports: any;
   runFilePath: string;
   projectRoot?: string;
+  envVars?: Record<string, any>;
   forwardLog: (level: LogLevel, message: string) => void;
 }) {
-  const {suiteExports, runFilePath, projectRoot, forwardLog} = params;
+  const {suiteExports, runFilePath, projectRoot, envVars, forwardLog} = params;
   if (!suiteExports || !Array.isArray(suiteExports.paths) || !suiteExports.collectedResults) {
     return;
   }
   const suiteDir = path.dirname(runFilePath);
   installGitCurrentSnapshotProvider(projectRoot || suiteDir);
+  const exportParams = resolveExportParams(suiteExports.exportParams, envVars || {});
   for (const exportPath of suiteExports.paths) {
     try {
       const expandedPath = expandCurrentTokensInPath(String(exportPath ?? ''));
@@ -216,6 +219,7 @@ async function writeRunExports(params: {
         gitCommit: git.commit,
         gitBranch: git.branch,
         gitTag: git.tag,
+        exportParams,
       });
 
       const parentDir = path.dirname(resolvedPath);
@@ -682,6 +686,7 @@ export async function handleRunSuite(
         suiteExports: (runOutcome as any)?.suiteExports,
         runFilePath,
         projectRoot: projectRootLoadTest,
+        envVars: (runOutcome as any)?.envVarsUsed,
         forwardLog,
       });
 
@@ -741,6 +746,7 @@ export async function handleRunSuite(
       servers: tree.servers,
       environment: tree.environment,
       export: tree.export,
+      params: tree.params,
       target: bundleTarget,
     });
     forwardLog('debug', `handleRunSuite: created bundle root=${runFilePath} target=${String(bundleTarget)}`);
@@ -808,6 +814,7 @@ export async function handleRunSuite(
       suiteExports: (runOutcome as any)?.suiteExports,
       runFilePath,
       projectRoot: projectRootSuite,
+      envVars: (runOutcome as any)?.envVarsUsed,
       forwardLog,
     });
 

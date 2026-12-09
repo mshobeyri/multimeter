@@ -28,7 +28,7 @@ Demonstrates how to generate **test reports** in JUnit XML, HTML, Markdown, and 
 | `test/pass_test.mmt` | Calls the echo API and asserts status 200 — should pass |
 | `test/fail_test.mmt` | Calls the echo API and checks for status 999 — deliberately fails |
 | `test/skip_test.mmt` | Tagged `skip-demo`; suite `filter.skip` marks it skipped in reports |
-| `suite.mmt` | Suite with `export`: fixed `./reports/results.*` plus `./reports/<<c:report_folder>>/…` |
+| `suite.mmt` | Suite with `export` (fixed + `<<c:report_folder>>` paths) and `params` overview extras |
 
 ## Report formats
 
@@ -44,6 +44,7 @@ Demonstrates how to generate **test reports** in JUnit XML, HTML, Markdown, and 
 - **`--report FORMAT`** — CLI flag to generate a report after a test/suite run.
 - **`--report-file PATH`** — custom output path for the report.
 - **Suite `export`** — list of file paths in the suite file. Reports are auto-generated after the suite completes, with the format inferred from the file extension (`.xml`, `.html`, `.md`, `.mmt`).
+- **Suite `params`** — extra overview key/values merged into every report format (and can override defaults like `commit` / `branch`). Strings may use `e:` env tokens.
 - **`c:` in export paths** — any current token expands at write time. This suite writes both fixed `./reports/results.*` and git-structured `./reports/<<c:report_folder>>/results.*` (`tags/<tag>`, `branch/<branch>/<commit>`, `detached/<commit>`, or `local`).
 - **`filter.skip`** — tag filter that skips matching tests; skipped items appear in reports with `result: skipped`.
 - **`report` on checks** — controls reporting level: `all` (pass + fail), `fails` (only failures), `none` (silent).

@@ -255,6 +255,11 @@
       "require": "./dist/report/reportMarkdown.js",
       "default": "./dist/report/reportMarkdown.js"
     },
+    "./report/reportExportParams": {
+      "types": "./dist/report/reportExportParams.d.ts",
+      "require": "./dist/report/reportExportParams.js",
+      "default": "./dist/report/reportExportParams.js"
+    },
     "./report/reportParser": {
       "types": "./dist/report/reportParser.d.ts",
       "require": "./dist/report/reportParser.js",

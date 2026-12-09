@@ -77,6 +77,9 @@ export async function buildSuiteHierarchyFromSuiteFile(params: {
       if (Array.isArray(suiteDoc.export) && suiteDoc.export.length > 0) {
         stub.export = suiteDoc.export;
       }
+      if (suiteDoc.params && Object.keys(suiteDoc.params).length > 0) {
+        stub.params = suiteDoc.params;
+      }
       if (suiteTags) {
         stub.tags = suiteTags;
       }
@@ -116,6 +119,9 @@ export async function buildSuiteHierarchyFromSuiteFile(params: {
     }
     if (Array.isArray(suiteDoc.export) && suiteDoc.export.length > 0) {
       node.export = suiteDoc.export;
+    }
+    if (suiteDoc.params && Object.keys(suiteDoc.params).length > 0) {
+      node.params = suiteDoc.params;
     }
     if (suiteTags) {
       node.tags = suiteTags;

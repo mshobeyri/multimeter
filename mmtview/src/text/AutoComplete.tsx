@@ -402,6 +402,13 @@ export const KeySuggestionsByParent = (monaco: any) => {
             documentation: 'Optional root-only report file paths to generate after the suite finishes (.html, .md, .xml, .mmt). Supports c: tokens in paths.',
         },
         {
+            label: "params",
+            kind: monaco.languages.CompletionItemKind.Property,
+            insertText: "params:\n\tversion: e:version",
+            detail: 'Report overview params [object]',
+            documentation: 'Optional root-only key/value overview parameters for generated reports. Appends after defaults and can override keys like commit/branch. Values are string/number/bool; strings may use e: env tokens.',
+        },
+        {
             label: "items",
             kind: monaco.languages.CompletionItemKind.Property,
             insertText: "items:\n\t- ",

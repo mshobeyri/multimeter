@@ -823,7 +823,8 @@ export const messageReceived = async (
       break;
 
     case 'exportReport':
-      await file.handleExportReport(message, document);
+      await file.handleExportReport(
+          message, document, extractEnvVarsForCurl(mmtProvider));
       break;
 
     case 'openMarkdownPreview':

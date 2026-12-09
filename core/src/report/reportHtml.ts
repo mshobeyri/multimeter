@@ -6,6 +6,10 @@ import {
 } from './reportExpectMeta';
 import {formatReportDateTime, formatReportNumber, formatReportPercent, formatReportRelativeTime} from './reportFormat';
 import {normalizeReportGitBranch, normalizeReportGitCommit, normalizeReportGitTag} from './reportGitCommit';
+import {
+  mergeReportOverviewParams,
+  type ReportExportParams,
+} from './reportExportParams';
 import {applyProjectRootPaths} from './reportPaths';
 import {reportStepTitle} from './reportStepTitle';
 import {
@@ -28,6 +32,8 @@ export interface ReportHtmlOptions {
   gitBranch?: string;
   /** Optional git tag(s) on HEAD; shown in overview when available. */
   gitTag?: string;
+  /** Suite `params` (already resolved); overrides / appends overview rows. */
+  exportParams?: ReportExportParams;
 }
 
 function escapeHtml(s: string): string {
@@ -394,30 +400,31 @@ function buildFunctionalOverviewSection(
   gitCommit?: string,
   gitBranch?: string,
   gitTag?: string,
+  exportParams?: ReportExportParams,
 ): string {
   const timestamp = results.suiteRun?.startedAt;
   const endedAt = results.suiteRun?.finishedAt;
-  const rows = ([
-    ['Started at', formatReportDateTime(timestamp)],
-    ['Ended at', formatReportDateTime(endedAt)],
-    ['Duration', totalTime],
-    ['Branch', gitBranch],
-    ['Commit', gitCommit],
-    ['Tag', gitTag],
-    ['Passed', totalPassed],
-    ['Failed', totalFailed],
-    ['Skipped', totalSkipped],
-    ['Total checks', totalTests],
-    ['Tests', totalSuites],
-  ] as Array<[string, any]>).filter(([, value]) => value !== undefined && value !== null && value !== '');
+  const rows = mergeReportOverviewParams([
+    {key: 'started_at', value: formatReportDateTime(timestamp) || undefined},
+    {key: 'finished_at', value: formatReportDateTime(endedAt) || undefined},
+    {key: 'duration', value: totalTime},
+    {key: 'branch', value: gitBranch},
+    {key: 'commit', value: gitCommit},
+    {key: 'tag', value: gitTag},
+    {key: 'passed', value: totalPassed},
+    {key: 'failed', value: totalFailed},
+    {key: 'skipped', value: totalSkipped},
+    {key: 'checks', value: totalTests},
+    {key: 'tests', value: totalSuites},
+  ], exportParams);
   if (rows.length === 0) {
     return '';
   }
   let html = `    <section class="suite load-section">
       <div class="expects">
 `;
-  for (const [label, value] of rows) {
-    html += `        <div><strong>${escapeHtml(label)}:</strong> ${escapeHtml(String(value))}</div>\n`;
+  for (const row of rows) {
+    html += `        <div><strong>${escapeHtml(row.label)}:</strong> ${escapeHtml(String(row.value))}</div>\n`;
   }
   html += `      </div>
     </section>
@@ -1158,7 +1165,18 @@ export function generateReportHtml(results: CollectedResults, options?: ReportHt
 `;
 
   if (!isLoad) {
-    html += buildFunctionalOverviewSection(results, totalPassed, totalFailed, totalSkipped, totalTests, totalSuites, totalTime, gitCommit, gitBranch, gitTag);
+    html += buildFunctionalOverviewSection(
+        results,
+        totalPassed,
+        totalFailed,
+        totalSkipped,
+        totalTests,
+        totalSuites,
+        totalTime,
+        gitCommit,
+        gitBranch,
+        gitTag,
+        options?.exportParams);
     html += '    <div class="section-label report-section">Report</div>\n';
   }
 

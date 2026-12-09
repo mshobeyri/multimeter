@@ -9,8 +9,10 @@ import {generateJunitXml} from 'mmt-core/report/junitXml';
 import {generateMmtReport} from 'mmt-core/report/mmtReport';
 import {generateReportHtml} from 'mmt-core/report/reportHtml';
 import {generateReportMarkdown, generateReportMarkdownDetailed} from 'mmt-core/report/reportMarkdown';
+import {resolveExportParams} from 'mmt-core/report/reportExportParams';
 import type {CollectedResults, TestStepResult, TestRunResult} from 'mmt-core/report/reportCollector';
 import type {TestStepStatus} from 'mmt-core/runner/runConfig';
+import {yamlToSuite} from 'mmt-core/parse/suiteParsePack';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import * as fs from 'fs';
@@ -738,13 +740,36 @@ export async function handleExportMarkdown(message: any) {
   }
 }
 
-const reportSerializers: Record<ReportFormat, (r: CollectedResults, o?: {projectRoot?: string; gitCommit?: string; gitBranch?: string; gitTag?: string}) => string> = {
+const reportSerializers: Record<ReportFormat, (r: CollectedResults, o?: {
+  projectRoot?: string;
+  gitCommit?: string;
+  gitBranch?: string;
+  gitTag?: string;
+  exportParams?: Record<string, string | number | boolean>;
+}) => string> = {
   junit: generateJunitXml,
   mmt: generateMmtReport,
   html: generateReportHtml,
   md: generateReportMarkdown,
   'md-detailed': generateReportMarkdownDetailed,
 };
+
+function resolveDocumentExportParams(
+    document: vscode.TextDocument,
+    envVars: Record<string, unknown> = {},
+): Record<string, string | number | boolean> | undefined {
+  try {
+    const raw = document.getText();
+    const type = String(parseYaml(raw)?.type || '').trim();
+    if (type !== 'suite') {
+      return undefined;
+    }
+    const suite = yamlToSuite(raw);
+    return resolveExportParams(suite.params, envVars);
+  } catch {
+    return undefined;
+  }
+}
 
 const reportDefaults: Record<ReportFormat, {name: string; filters: Record<string, string[]>}> = {
   junit: {name: 'test-results.xml', filters: {'JUnit XML': ['xml']}},
@@ -881,7 +906,11 @@ function webviewDataToCollectedResults(data: any): CollectedResults {
   return {type: 'test', testRuns: []};
 }
 
-export async function handleExportReport(message: any, document: vscode.TextDocument) {
+export async function handleExportReport(
+    message: any,
+    document: vscode.TextDocument,
+    envVars: Record<string, unknown> = {},
+) {
   try {
     const format = message.format as ReportFormat;
     if (!reportSerializers[format]) {
@@ -891,11 +920,13 @@ export async function handleExportReport(message: any, document: vscode.TextDocu
     const results = webviewDataToCollectedResults(message.data || {});
     const projectRoot = findProjectRoot(document.uri.fsPath);
     const git = resolveGitCurrentSnapshot(projectRoot || path.dirname(document.uri.fsPath));
+    const exportParams = resolveDocumentExportParams(document, envVars);
     const content = reportSerializers[format](results, {
       projectRoot,
       gitCommit: git.commit,
       gitBranch: git.branch,
       gitTag: git.tag,
+      exportParams,
     });
     const defaults = reportDefaults[format];
     const docDir = path.dirname(document.uri.fsPath);

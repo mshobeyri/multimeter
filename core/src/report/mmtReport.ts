@@ -3,6 +3,10 @@ import type { CollectedResults, TestRunResult, TestStepResult } from './reportCo
 import { formatDuration } from '../data/CommonData';
 import {roundReportNumbersDeep} from './reportFormat';
 import {normalizeReportGitBranch, normalizeReportGitCommit, normalizeReportGitTag} from './reportGitCommit';
+import {
+  mergeReportOverviewParams,
+  type ReportExportParams,
+} from './reportExportParams';
 import {applyProjectRootPaths} from './reportPaths';
 import {reportStepTitle} from './reportStepTitle';
 import {
@@ -23,6 +27,8 @@ export interface MmtReportOptions {
   gitBranch?: string;
   /** Optional git tag(s) on HEAD; stored as overview.tag when available. */
   gitTag?: string;
+  /** Suite `params` (already resolved); overrides / appends overview fields. */
+  exportParams?: ReportExportParams;
 }
 
 function displayValue(v: any): string {
@@ -168,36 +174,39 @@ export function generateMmtReport(results: CollectedResults, options?: MmtReport
       || reportableRuns(results.testRuns)[0]?.displayName || 'Test Report',
   };
 
-  const overview: Record<string, any> = {};
-  if (results.suiteRun?.startedAt) {
-    overview.started_at = new Date(results.suiteRun.startedAt).toISOString();
-  }
-  if (results.suiteRun?.finishedAt) {
-    overview.finished_at = new Date(results.suiteRun.finishedAt).toISOString();
-  }
-  overview.duration = formatDuration(
-    results.suiteRun?.durationMs ?? counted.reduce((sum, r) => sum + (r.durationMs || 0), 0)
-  );
   const gitCommit = normalizeReportGitCommit(options?.gitCommit ?? results.suiteRun?.gitCommit);
-  if (gitCommit) {
-    overview.commit = gitCommit;
-  }
   const gitBranch = normalizeReportGitBranch(options?.gitBranch ?? results.suiteRun?.gitBranch);
-  if (gitBranch) {
-    overview.branch = gitBranch;
-  }
   const gitTag = normalizeReportGitTag(options?.gitTag ?? results.suiteRun?.gitTag);
-  if (gitTag) {
-    overview.tag = gitTag;
-  }
+  const duration = formatDuration(
+      results.suiteRun?.durationMs ?? counted.reduce((sum, r) => sum + (r.durationMs || 0), 0),
+  );
+
+  const applyExportParams = (base: Record<string, any>): Record<string, any> => {
+    const defaults = Object.entries(base).map(([key, value]) => ({key, value}));
+    const rows = mergeReportOverviewParams(defaults, options?.exportParams);
+    const next: Record<string, any> = {};
+    for (const row of rows) {
+      next[row.key] = row.value;
+    }
+    return next;
+  };
 
   if (isLoad && results.load) {
-    report.overview = {
-      ...overview,
+    report.overview = applyExportParams({
+      ...(results.suiteRun?.startedAt ?
+          {started_at: new Date(results.suiteRun.startedAt).toISOString()} :
+          {}),
+      ...(results.suiteRun?.finishedAt ?
+          {finished_at: new Date(results.suiteRun.finishedAt).toISOString()} :
+          {}),
+      duration,
+      ...(gitCommit ? {commit: gitCommit} : {}),
+      ...(gitBranch ? {branch: gitBranch} : {}),
+      ...(gitTag ? {tag: gitTag} : {}),
       ...roundReportNumbersDeep(results.load.summary || {}),
       errors: 0,
       skipped: 0,
-    };
+    });
     if (results.load.test) { report.test = results.load.test; }
     if (results.load.config) {
       const {started_at: _startedAt, finished_at: _finishedAt, ...config} = results.load.config;
@@ -212,14 +221,23 @@ export function generateMmtReport(results: CollectedResults, options?: MmtReport
       report.snapshots = snapshots;
     }
   } else {
-    report.overview = {
-      ...overview,
+    report.overview = applyExportParams({
+      ...(results.suiteRun?.startedAt ?
+          {started_at: new Date(results.suiteRun.startedAt).toISOString()} :
+          {}),
+      ...(results.suiteRun?.finishedAt ?
+          {finished_at: new Date(results.suiteRun.finishedAt).toISOString()} :
+          {}),
+      duration,
+      ...(gitCommit ? {commit: gitCommit} : {}),
+      ...(gitBranch ? {branch: gitBranch} : {}),
+      ...(gitTag ? {tag: gitTag} : {}),
       passed: totalPassed,
       failed: totalFailed,
       errors: 0,
       skipped: skippedFiles,
       checks: totalTests,
-    };
+    });
   }
 
   if (results.suiteRun?.cancelled) {

@@ -1,6 +1,7 @@
 import parseYaml, {packYaml} from './markupConvertor';
 import {ValidationError} from './validationError';
 import {SuiteData, SuiteEnvironment} from '../data/SuiteData';
+import {parseExportParams} from '../report/reportExportParams';
 import {parseSuiteYamlFilter} from '../suite/suiteTagFilter';
 
 function readSuiteItems(doc: any): string[] {
@@ -59,6 +60,7 @@ export function yamlToSuite(rawYaml: string): SuiteData {
 
   const environment = parseEnvironment(doc);
   const exportPaths = intoStringArray(doc.export);
+  const params = parseExportParams(doc.params);
 
   const suite: SuiteData = {
     type: 'suite',
@@ -71,6 +73,7 @@ export function yamlToSuite(rawYaml: string): SuiteData {
     items,
     environment,
     export: exportPaths.length > 0 ? exportPaths : undefined,
+    params,
   };
 
   return suite;
@@ -102,7 +105,7 @@ export function suiteToYaml(suite: SuiteData, originalYaml?: string): string {
   if (suite.import && Object.keys(suite.import).length > 0) {
     yamlObj.import = suite.import;
   }
-  // Canonical order: environment, servers, export, items
+  // Canonical order: environment, servers, export, params, items
   if (suite.environment) {
     const env: Record<string, any> = {};
     if (suite.environment.preset) {
@@ -123,6 +126,9 @@ export function suiteToYaml(suite: SuiteData, originalYaml?: string): string {
   }
   if (suite.export && suite.export.length > 0) {
     yamlObj.export = suite.export;
+  }
+  if (suite.params && Object.keys(suite.params).length > 0) {
+    yamlObj.params = suite.params;
   }
   yamlObj.items = suite.items;
   return packYaml(yamlObj, originalYaml);

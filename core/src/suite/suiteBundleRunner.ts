@@ -956,6 +956,7 @@ export async function executeSuiteBundle(params: {
     suiteExports = {
       paths: bundle.export,
       collectedResults: collectingReporter.getResults(),
+      exportParams: bundle.params,
     };
   }
 
@@ -968,5 +969,6 @@ export async function executeSuiteBundle(params: {
     inputsUsed: options.manualInputs || {},
     envVarsUsed: options.envvar || {},
     suiteExports,
+    suiteExportParams: bundle.params,
   };
 }
