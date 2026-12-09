@@ -3,7 +3,7 @@
  * or Postman environment JSON. Exit-grade: valid files over complete fidelity.
  */
 import {APIData, AuthConfig} from '../data/APIData';
-import {requestFormat} from '../data/CommonData';
+import {Format, requestFormat} from '../data/CommonData';
 import {EnvData, EnvPresetGroup, EnvVariableValue} from '../data/EnvData';
 import {ExpectMap, ExpectValue, splitCheckOperatorPrefix, TestData, TestFlowStep} from '../data/TestData';
 import {fileType} from '../jser/JSerHelper';
@@ -11,9 +11,14 @@ import {yamlToAPI} from '../parse/apiParsePack';
 import {yamlToEnv} from '../parse/envParsePack';
 import {getTestFlowStepType, yamlToTest} from '../parse/testParsePack';
 import {yamlToSuite} from '../parse/suiteParsePack';
+import {
+  contentTypeForFormat,
+  formatBody,
+} from '../parse/markupConvertor';
 import {resolveRelativeTo, basename as pathBasename} from '../runner/runCommon';
 import {buildSuiteHierarchyFromSuiteFile} from '../suite/suiteHierarchy';
 import type {SuiteHierarchyNode} from '../data/SuiteData';
+import {resolveRequestFormat} from '../tokens/formatResolve';
 import {lookupPostmanDynamicName} from './postmanConvertor';
 import {parseExpectValue} from '../jser/JSerTestFlow';
 
@@ -472,7 +477,11 @@ function mapBody(
     return undefined;
   }
 
-  const format = requestFormat(api.format);
+  const format = resolveRequestFormat(
+      requestFormat(api.format),
+      api.headers,
+      api.method,
+  );
 
   if (format === 'urlencoded') {
     return mapUrlencodedBody(api.body, sink, inputs);
@@ -495,21 +504,7 @@ function mapBody(
 
   if (typeof api.body === 'object') {
     const translated = translateDeep(api.body, sink, inputs);
-    const language = format === 'xml' || format === 'xmle' ? 'xml' :
-        (format === 'text' || format === 'html' ? 'text' : 'json');
-    if (language !== 'json') {
-      // Object bodies for xml/text are uncommon; still stringify for a valid request.
-      return {
-        mode: 'raw',
-        raw: typeof translated === 'string' ? translated : JSON.stringify(translated, null, 2),
-        options: {raw: {language}},
-      };
-    }
-    return {
-      mode: 'raw',
-      raw: JSON.stringify(translated, null, 2),
-      options: {raw: {language: 'json'}},
-    };
+    return rawBodyFromStructured(format, translated);
   }
 
   const raw = translateStringWithInputs(String(api.body), sink, inputs);
@@ -525,6 +520,58 @@ function mapBody(
     raw,
     options: {raw: {language: looksJson ? 'json' : 'text'}},
   };
+}
+
+/** Encode a YAML/object body into Postman raw using the same formatBody path as Send. */
+function rawBodyFromStructured(
+    format: Format, body: unknown): Record<string, unknown> {
+  if (format === 'xml' || format === 'xmle') {
+    return {
+      mode: 'raw',
+      raw: formatBody(format, body as string | object, true),
+      options: {raw: {language: 'xml'}},
+    };
+  }
+  if (format === 'text' || format === 'html' || format === 'none') {
+    return {
+      mode: 'raw',
+      raw: formatBody(format === 'none' ? 'text' : format, body as string | object, true),
+      options: {raw: {language: 'text'}},
+    };
+  }
+  return {
+    mode: 'raw',
+    raw: formatBody('json', body as string | object, true),
+    options: {raw: {language: 'json'}},
+  };
+}
+
+function hasHeaderKey(headers: PostmanHeader[], name: string): boolean {
+  const lower = name.toLowerCase();
+  return headers.some((h) => h.key.toLowerCase() === lower);
+}
+
+/** Add Content-Type when format implies one and the API did not set it. */
+function ensureFormatContentType(
+    headers: PostmanHeader[],
+    format: Format,
+    hasBody: boolean,
+    protocol?: string): void {
+  if (!hasBody || protocol === 'graphql') {
+    return;
+  }
+  if (format === 'none' || format === 'multipart') {
+    // multipart boundary is owned by Postman; none means no body type.
+    return;
+  }
+  if (hasHeaderKey(headers, 'Content-Type')) {
+    return;
+  }
+  const value = contentTypeForFormat(format);
+  if (!value) {
+    return;
+  }
+  headers.push({key: 'Content-Type', value, type: 'text'});
 }
 
 function jsStringLiteral(value: unknown): string {
@@ -794,6 +841,11 @@ function apiToPostmanItem(
   if (body) {
     request.body = body;
   }
+  ensureFormatContentType(
+      headers,
+      resolveRequestFormat(requestFormat(api.format), api.headers, api.method),
+      !!body,
+      protocol);
 
   if (protocol === 'ws') {
     pushWarn(

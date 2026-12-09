@@ -143,6 +143,7 @@ function buildCurlArtifacts(
     headers: request.headers,
     cookies: request.cookies,
     body: request.body,
+    format: request.format,
   };
   const set = buildCurlCommandSet(input, certificates);
   return {

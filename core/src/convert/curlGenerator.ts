@@ -1,4 +1,10 @@
+import {Format, FormatSpec, requestFormat} from '../data/CommonData';
 import {resolveApiHttpMethod} from '../network/apiMethod';
+import {
+  contentTypeForFormat,
+  formatBody,
+} from '../parse/markupConvertor';
+import {resolveRequestFormat} from '../tokens/formatResolve';
 
 export type CurlShellKind = 'posix' | 'powershell' | 'cmd';
 
@@ -18,6 +24,8 @@ export interface CurlRequestInput {
   headers?: Record<string, unknown>;
   cookies?: Record<string, unknown>;
   body?: unknown;
+  /** Request body format (`xml`, `json`, …). Used when `body` is still structured. */
+  format?: Format | FormatSpec | null;
 }
 
 type CurlPart =
@@ -38,14 +46,119 @@ function stringifyCurlValue(value: unknown): string {
   return String(value);
 }
 
-function stringifyCurlBody(body: unknown): string {
+function headerMapHasContentType(headers: Record<string, unknown>): boolean {
+  return Object.keys(headers).some((k) => k.toLowerCase() === 'content-type');
+}
+
+/**
+ * Turn a Multimeter request body into the wire string curl should send.
+ * Structured YAML objects (xml/json/urlencoded/…) are encoded via formatBody —
+ * never JSON.stringify for non-json formats.
+ */
+export function stringifyCurlBody(body: unknown, format: Format): string {
   if (body === undefined || body === null || body === '') {
     return '';
   }
+  if (format === 'multipart') {
+    // Multipart uses -F parts; callers should not pass the array as --data-raw.
+    return typeof body === 'string' ? body : '';
+  }
+  if (format === 'binary') {
+    return typeof body === 'string' ? body.trim() : String(body);
+  }
   if (typeof body === 'string') {
+    // Already wire text from resolveApiRequest / Send snapshot.
     return body;
   }
-  return JSON.stringify(body);
+  if (format === 'none') {
+    return formatBody('text', body as object, false);
+  }
+  return formatBody(format, body as string | object, false);
+}
+
+type MultipartPart = {name: string; value?: string; file?: string};
+
+function multipartPartsFromBody(body: unknown): MultipartPart[] {
+  if (!Array.isArray(body)) {
+    if (body && typeof body === 'object') {
+      return Object.entries(body as Record<string, unknown>).map(([name, value]) => ({
+        name,
+        value: value == null ? '' : String(value),
+      }));
+    }
+    return [];
+  }
+  const parts: MultipartPart[] = [];
+  for (const row of body) {
+    if (!row || typeof row !== 'object') {
+      continue;
+    }
+    const part = row as Record<string, unknown>;
+    const name = String(part.name ?? part.key ?? '');
+    if (!name) {
+      continue;
+    }
+    if (typeof part.file === 'string' && part.file) {
+      parts.push({name, file: part.file});
+    } else {
+      parts.push({name, value: part.value == null ? '' : String(part.value)});
+    }
+  }
+  return parts;
+}
+
+function ensureCurlContentType(
+    headers: Record<string, unknown>,
+    format: Format,
+    hasBody: boolean): Record<string, unknown> {
+  if (!hasBody || format === 'none' || format === 'multipart') {
+    return headers;
+  }
+  if (headerMapHasContentType(headers)) {
+    return headers;
+  }
+  const value = contentTypeForFormat(format);
+  if (!value) {
+    return headers;
+  }
+  return {...headers, 'Content-Type': value};
+}
+
+/** Normalize body/headers so curl matches Multimeter Send wire encoding. */
+export function prepareCurlRequestInput(input: CurlRequestInput): CurlRequestInput {
+  const format = resolveRequestFormat(
+      requestFormat(input.format),
+      input.headers as Record<string, string> | undefined,
+      input.method,
+  );
+  const headers = {...(input.headers || {})};
+  const hasBody = input.body !== undefined && input.body !== null && input.body !== '';
+
+  if (format === 'multipart') {
+    return {
+      ...input,
+      format,
+      headers: ensureCurlContentType(headers, format, hasBody),
+      body: input.body,
+    };
+  }
+
+  if (format === 'binary' && typeof input.body === 'string') {
+    return {
+      ...input,
+      format,
+      headers: ensureCurlContentType(headers, format, hasBody),
+      body: input.body.trim(),
+    };
+  }
+
+  const body = stringifyCurlBody(input.body, format);
+  return {
+    ...input,
+    format,
+    headers: ensureCurlContentType(headers, format, !!body),
+    body,
+  };
 }
 
 export function buildCurlUrl(url: string, query: Record<string, unknown>): string {
@@ -71,20 +184,30 @@ export function buildCurlUrl(url: string, query: Record<string, unknown>): strin
 function buildCurlParts(
     input: CurlRequestInput,
     certificates?: CurlCertificateOptions): CurlPart[] {
+  const prepared = prepareCurlRequestInput(input);
+  const format = resolveRequestFormat(
+      requestFormat(prepared.format),
+      prepared.headers as Record<string, string> | undefined,
+      prepared.method,
+  );
   const parts: CurlPart[] = [];
-  const method = resolveApiHttpMethod(input.method, input.body).toUpperCase();
+  const method = resolveApiHttpMethod(prepared.method, prepared.body).toUpperCase();
   if (method !== 'GET') {
     parts.push({kind: 'pair', flag: '-X', value: method});
   }
 
-  Object.entries(input.headers || {}).forEach(([key, value]) => {
+  Object.entries(prepared.headers || {}).forEach(([key, value]) => {
+    // Multipart Content-Type without boundary is wrong for curl -F; omit it.
+    if (format === 'multipart' && key.toLowerCase() === 'content-type') {
+      return;
+    }
     const headerValue = stringifyCurlValue(value);
     if (headerValue) {
       parts.push({kind: 'pair', flag: '-H', value: `${key}: ${headerValue}`});
     }
   });
 
-  const cookiePairs = Object.entries(input.cookies || {})
+  const cookiePairs = Object.entries(prepared.cookies || {})
       .map(([key, value]) => {
         const cookieValue = stringifyCurlValue(value);
         return cookieValue ? `${key}=${cookieValue}` : '';
@@ -98,12 +221,36 @@ function buildCurlParts(
     });
   }
 
-  const body = stringifyCurlBody(input.body);
-  if (method !== 'GET' && body) {
-    parts.push({kind: 'pair', flag: '--data-raw', value: body});
+  if (method !== 'GET') {
+    if (format === 'multipart') {
+      for (const part of multipartPartsFromBody(input.body)) {
+        if (part.file) {
+          parts.push({kind: 'pair', flag: '-F', value: `${part.name}=@${part.file}`});
+        } else {
+          parts.push({
+            kind: 'pair',
+            flag: '-F',
+            value: `${part.name}=${part.value ?? ''}`,
+          });
+        }
+      }
+    } else if (format === 'binary' && typeof prepared.body === 'string' && prepared.body) {
+      const path = prepared.body;
+      // File path → @file; otherwise send literal bytes as --data-binary.
+      if (/^[./~]/.test(path) || /^[A-Za-z]:[\\/]/.test(path)) {
+        parts.push({kind: 'pair', flag: '--data-binary', value: `@${path}`});
+      } else {
+        parts.push({kind: 'pair', flag: '--data-binary', value: path});
+      }
+    } else {
+      const body = stringifyCurlValue(prepared.body);
+      if (body) {
+        parts.push({kind: 'pair', flag: '--data-raw', value: body});
+      }
+    }
   }
 
-  const url = buildCurlUrl(input.url || '', input.query || {});
+  const url = buildCurlUrl(prepared.url || '', prepared.query || {});
   if (!url) {
     return parts;
   }

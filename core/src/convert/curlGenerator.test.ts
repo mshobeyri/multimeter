@@ -2,8 +2,11 @@ import {
   buildCurlCommand,
   buildCurlCommandSet,
   formatCurlCommandSet,
+  prepareCurlRequestInput,
   quoteCurlArgument,
+  stringifyCurlBody,
 } from './curlGenerator';
+import {formatBody} from '../parse/markupConvertor';
 
 describe('curlGenerator', () => {
   const sample = {
@@ -13,6 +16,7 @@ describe('curlGenerator', () => {
     headers: {'Content-Type': 'application/json', 'X-Trace': 'abc'},
     cookies: {sid: '123'},
     body: {name: 'Jane', note: "it's fine"},
+    format: 'json' as const,
   };
 
   it('quotes arguments per shell', () => {
@@ -74,5 +78,120 @@ describe('curlGenerator', () => {
     expect(text).toContain('# CMD (Windows)');
     expect(text).toContain(`curl 'https://example.com'`);
     expect(text).toContain('curl.exe --%');
+  });
+
+  describe('body formats', () => {
+    const xmlBody = {
+      envelop: {
+        header: {application: 'multimeter'},
+        body: {username: 'mehrdad', password: '123456'},
+      },
+    };
+
+    it('encodes structured xml/xmle bodies as XML, not JSON', () => {
+      expect(stringifyCurlBody(xmlBody, 'xml')).toBe(formatBody('xml', xmlBody, false));
+      expect(stringifyCurlBody(xmlBody, 'xml')).toContain('<envelop>');
+      expect(stringifyCurlBody(xmlBody, 'xml')).not.toContain('"envelop"');
+
+      const xmleBody = {root: {name: {_text: 'Alice'}, empty: {}}};
+      const xmle = stringifyCurlBody(xmleBody, 'xmle');
+      expect(xmle).toContain('<empty></empty>');
+      expect(xmle).not.toContain('<empty/>');
+    });
+
+    it('encodes structured urlencoded bodies as form data', () => {
+      const body = {username: 'demo', role: 'admin'};
+      expect(stringifyCurlBody(body, 'urlencoded')).toBe('username=demo&role=admin');
+    });
+
+    it('keeps already-wire string bodies as-is', () => {
+      expect(stringifyCurlBody('<root/>', 'xml')).toBe('<root/>');
+      expect(stringifyCurlBody('a=1&b=2', 'urlencoded')).toBe('a=1&b=2');
+      expect(stringifyCurlBody('{"a":1}', 'json')).toBe('{"a":1}');
+      expect(stringifyCurlBody('plain', 'text')).toBe('plain');
+    });
+
+    it('builds curl for xml with Content-Type and XML --data-raw', () => {
+      const cmd = buildCurlCommand({
+        method: 'post',
+        url: 'https://test.mmt.dev/echo',
+        format: 'xml',
+        body: xmlBody,
+      }, 'posix');
+      expect(cmd).toContain(`-H 'Content-Type: application/xml'`);
+      expect(cmd).toContain('<envelop>');
+      expect(cmd).toContain('<username>mehrdad</username>');
+      expect(cmd).not.toContain('"envelop"');
+    });
+
+    it('builds curl for urlencoded structured body', () => {
+      const cmd = buildCurlCommand({
+        method: 'post',
+        url: 'https://test.mmt.dev/echo',
+        format: 'urlencoded',
+        body: {username: 'demo', role: 'admin'},
+      }, 'posix');
+      expect(cmd).toContain(`-H 'Content-Type: application/x-www-form-urlencoded'`);
+      expect(cmd).toContain(`--data-raw 'username=demo&role=admin'`);
+    });
+
+    it('builds curl for text and html formats', () => {
+      const textCmd = buildCurlCommand({
+        method: 'post',
+        url: 'https://test.mmt.dev/echo',
+        format: 'text',
+        body: 'hello world',
+      }, 'posix');
+      expect(textCmd).toContain(`-H 'Content-Type: text/plain'`);
+      expect(textCmd).toContain(`--data-raw 'hello world'`);
+
+      const htmlCmd = buildCurlCommand({
+        method: 'post',
+        url: 'https://test.mmt.dev/echo',
+        format: 'html',
+        body: '<p>hi</p>',
+      }, 'posix');
+      expect(htmlCmd).toContain(`-H 'Content-Type: text/html'`);
+      expect(htmlCmd).toContain(`--data-raw '<p>hi</p>'`);
+    });
+
+    it('builds curl multipart with -F parts and omits bare multipart Content-Type', () => {
+      const cmd = buildCurlCommand({
+        method: 'post',
+        url: 'https://test.mmt.dev/echo',
+        format: 'multipart',
+        body: [
+          {name: 'description', value: 'hello'},
+          {name: 'file', file: './assets/sample.txt'},
+        ],
+      }, 'posix');
+      expect(cmd).toContain(`-F 'description=hello'`);
+      expect(cmd).toContain(`-F 'file=@./assets/sample.txt'`);
+      expect(cmd).not.toContain('Content-Type: multipart/form-data');
+      expect(cmd).not.toContain('--data-raw');
+    });
+
+    it('builds curl binary with --data-binary @path', () => {
+      const cmd = buildCurlCommand({
+        method: 'post',
+        url: 'https://test.mmt.dev/echo',
+        format: 'binary',
+        body: './assets/payload.bin',
+      }, 'posix');
+      expect(cmd).toContain(`-H 'Content-Type: application/octet-stream'`);
+      expect(cmd).toContain(`--data-binary '@./assets/payload.bin'`);
+    });
+
+    it('prepareCurlRequestInput formats structured live-request bodies', () => {
+      const prepared = prepareCurlRequestInput({
+        method: 'post',
+        url: 'https://test.mmt.dev/echo',
+        format: 'xml',
+        body: xmlBody,
+      });
+      expect(typeof prepared.body).toBe('string');
+      expect(String(prepared.body)).toContain('<envelop>');
+      expect(prepared.headers?.['Content-Type']).toBe('application/xml');
+    });
   });
 });

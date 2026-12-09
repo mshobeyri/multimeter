@@ -103,11 +103,14 @@ describe('convertToPostman', () => {
       '  username: i:user',
       '  role: admin',
     ].join('\n'), {sourcePath: '/repo/api/form.mmt'});
-    const uBody = JSON.parse(urlencoded.files[0].content).item[0].request.body;
-    expect(uBody.mode).toBe('urlencoded');
-    expect(uBody.urlencoded).toEqual(expect.arrayContaining([
+    const uReq = JSON.parse(urlencoded.files[0].content).item[0].request;
+    expect(uReq.body.mode).toBe('urlencoded');
+    expect(uReq.body.urlencoded).toEqual(expect.arrayContaining([
       {key: 'username', value: '{{user}}'},
       {key: 'role', value: 'admin'},
+    ]));
+    expect(uReq.header).toEqual(expect.arrayContaining([
+      {key: 'Content-Type', value: 'application/x-www-form-urlencoded', type: 'text'},
     ]));
 
     const multipart = await convertToPostman([
@@ -138,9 +141,132 @@ describe('convertToPostman', () => {
       'format: binary',
       'body: ./assets/payload.bin',
     ].join('\n'), {sourcePath: '/repo/api/bin.mmt'});
-    const bBody = JSON.parse(binary.files[0].content).item[0].request.body;
-    expect(bBody.mode).toBe('file');
-    expect(bBody.file.src).toBe('./assets/payload.bin');
+    const bReq = JSON.parse(binary.files[0].content).item[0].request;
+    expect(bReq.body.mode).toBe('file');
+    expect(bReq.body.file.src).toBe('./assets/payload.bin');
+    expect(bReq.header).toEqual(expect.arrayContaining([
+      {key: 'Content-Type', value: 'application/octet-stream', type: 'text'},
+    ]));
+  });
+
+  it('encodes structured bodies for json, xml, xmle, text, and html', async () => {
+    const cases: Array<{
+      format: string;
+      bodyYaml: string[];
+      language: string;
+      contentType: string;
+      assertRaw: (raw: string) => void;
+    }> = [
+      {
+        format: 'json',
+        bodyYaml: ['  user:', '    name: alice'],
+        language: 'json',
+        contentType: 'application/json',
+        assertRaw: (raw) => {
+          expect(JSON.parse(raw)).toEqual({user: {name: 'alice'}});
+        },
+      },
+      {
+        format: 'xml',
+        bodyYaml: [
+          '  envelop:',
+          '    header:',
+          '      application: multimeter',
+          '    body:',
+          '      username: i:user',
+          '      password: "123"',
+        ],
+        language: 'xml',
+        contentType: 'application/xml',
+        assertRaw: (raw) => {
+          expect(raw).toContain('<envelop>');
+          expect(raw).toContain('<application>multimeter</application>');
+          expect(raw).toContain('<username>{{user}}</username>');
+          expect(raw).toContain('<password>123</password>');
+          expect(raw).not.toContain('"envelop"');
+        },
+      },
+      {
+        format: 'xmle',
+        bodyYaml: [
+          '  root:',
+          '    name:',
+          '      _text: Alice',
+          '    empty: {}',
+        ],
+        language: 'xml',
+        contentType: 'application/xml',
+        assertRaw: (raw) => {
+          expect(raw).toContain('<name>Alice</name>');
+          expect(raw).toContain('<empty></empty>');
+          expect(raw).not.toContain('<empty/>');
+        },
+      },
+      {
+        format: 'text',
+        bodyYaml: ['body: hello plain text'],
+        language: 'text',
+        contentType: 'text/plain',
+        assertRaw: (raw) => {
+          expect(raw).toBe('hello plain text');
+        },
+      },
+      {
+        format: 'html',
+        bodyYaml: ['body: "<p>hi</p>"'],
+        language: 'text',
+        contentType: 'text/html',
+        assertRaw: (raw) => {
+          expect(raw).toBe('<p>hi</p>');
+        },
+      },
+    ];
+
+    for (const c of cases) {
+      const usesInlineBody = c.bodyYaml.length === 1 && c.bodyYaml[0].startsWith('body:');
+      const result = await convertToPostman([
+        'type: api',
+        `title: Body ${c.format}`,
+        'url: https://test.mmt.dev/echo',
+        'method: post',
+        `format: ${c.format}`,
+        ...(usesInlineBody ? c.bodyYaml : ['body:', ...c.bodyYaml]),
+      ].join('\n'), {sourcePath: `/repo/api/body-${c.format}.mmt`});
+      const req = JSON.parse(result.files[0].content).item[0].request;
+      expect(req.body.mode).toBe('raw');
+      expect(req.body.options.raw.language).toBe(c.language);
+      c.assertRaw(req.body.raw);
+      expect(req.header).toEqual(expect.arrayContaining([
+        {key: 'Content-Type', value: c.contentType, type: 'text'},
+      ]));
+    }
+  });
+
+  it('keeps literal xml/text string bodies as raw without re-wrapping as json', async () => {
+    const xml = await convertToPostman([
+      'type: api',
+      'title: LiteralXml',
+      'url: https://test.mmt.dev/echo',
+      'method: post',
+      'format: xml',
+      'body: |',
+      '  <root><n>1</n></root>',
+    ].join('\n'), {sourcePath: '/repo/api/literal-xml.mmt'});
+    const xmlReq = JSON.parse(xml.files[0].content).item[0].request;
+    expect(xmlReq.body.raw.trim()).toBe('<root><n>1</n></root>');
+    expect(xmlReq.body.options.raw.language).toBe('xml');
+
+    const text = await convertToPostman([
+      'type: api',
+      'title: LiteralText',
+      'url: https://test.mmt.dev/echo',
+      'method: post',
+      'format: text',
+      'body: plain line',
+    ].join('\n'), {sourcePath: '/repo/api/literal-text.mmt'});
+    const textReq = JSON.parse(text.files[0].content).item[0].request;
+    expect(textReq.body.raw).toBe('plain line');
+    expect(textReq.body.options.raw.language).toBe('text');
   });
 
   it('maps bearer, basic, and api-key auth', async () => {
