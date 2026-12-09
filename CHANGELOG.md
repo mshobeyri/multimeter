@@ -2,6 +2,27 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.52.0-pre]
+
+Pre-release. VS Code extension `1.52.0`; Testlight CLI and MCP `1.52.0-pre` on `@pre`.
+
+### Reports / tests
+
+- Report every `call` / `http` step even when it has no `expect` / `require` (`report:` still controls all / fails / none)
+
+### Suite
+
+- Add root suite `params` for extra report overview fields (resolved at export; overrides defaults across HTML / Markdown / MMT / JUnit)
+- Add suite autocomplete for environment and export
+
+### Convert / export
+
+- Fix curl and Postman export for XML and other non-JSON body formats
+
+### API tester
+
+- Hide omit leaves in Telescope JSON/XML instead of showing null
+
 ## [1.51.2]
 
 Stable release of the 1.51.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.51.2` on `@latest`.
