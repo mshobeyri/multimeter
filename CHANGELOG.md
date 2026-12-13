@@ -2,6 +2,20 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.52.1-pre]
+
+Pre-release. VS Code extension `1.52.1`; Testlight CLI and MCP `1.52.1-pre` on `@pre`.
+
+### Suite performance
+
+- Warm a shared suite FileStore (`path → content`) after open so Start can join the same hierarchy pipeline instead of cold-loading every nested file via `openTextDocument`
+- Prefer open editor buffers, reload on stamp change, clear FileStore when the suite tab closes, and drop import JS cache at suite run end
+
+### Reports
+
+- Allow dynamic suite `params` extras on `type: report` overview / summary in the YAML schema (string | number | boolean)
+- Refresh report-generation example outputs for suite params / tagged pre-release
+
 ## [1.52.0-pre]
 
 Pre-release. VS Code extension `1.52.0`; Testlight CLI and MCP `1.52.0-pre` on `@pre`.
