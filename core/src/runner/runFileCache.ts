@@ -48,6 +48,11 @@ export class RunFileCache {
     this.importJs.clear();
   }
 
+  /** Drop converted import/JS entries only (keeps file text). Call at run end for RAM. */
+  clearImportJs(): void {
+    this.importJs.clear();
+  }
+
   /**
    * Call at the start of a top-level run.
    * With a stamp function, any changed cached file resets the whole cache.

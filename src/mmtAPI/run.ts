@@ -18,6 +18,12 @@ import * as vscode from 'vscode';
 
 import {readRelativeFileContent, readRelativeFileBinary} from './file';
 import {getCachedSuiteHierarchy, stampFile} from './suiteHierarchyCache';
+import {
+  acquireSuiteSession,
+  awaitSuiteWarmup,
+  getSuiteFileStore,
+} from './suiteFileStore';
+import {getPanelId} from './panelId';
 import {startMockServerFromPath} from './mockRunner';
 import {prepareNetworkConfigForFile, parseEnvFileForRun, resolveWorkspaceEnvFilePath} from './network';
 import {onRunStarted, onRunFinished, setRunPaused} from '../runStatusBar';
@@ -103,20 +109,7 @@ function createSuiteRunId(document: vscode.TextDocument) {
   return `suite:${document.uri.fsPath}:${Date.now()}`;
 }
 
-function getPanelId(panel: vscode.WebviewPanel): string {
-  // WebviewPanel doesn't expose a stable ID; use a process-unique identity.
-  // Title can collide across tabs (and is less reliable on Windows), so we
-  // prefer the panel object's identity via a WeakMap allocation.
-  let id = panelIds.get(panel);
-  if (!id) {
-    id = `panel:${++panelIdSeq}`;
-    panelIds.set(panel, id);
-  }
-  return id;
-}
-
-const panelIds = new WeakMap<vscode.WebviewPanel, string>();
-let panelIdSeq = 0;
+export {getPanelId};
 
 export function logToOutput(level: LogLevel, message: string) {
   switch (level) {
@@ -715,7 +708,23 @@ export async function handleRunSuite(
     const bundleTarget = typeof target === 'string' && target ? target : undefined;
     const fileCache = runFileCache.getRunFileCache();
     await fileCache.beginRun(stampFile);
-    const fileLoader = fileCache.wrap(createFileLoader(runFilePath));
+    const panelIdForStore = getPanelId(webviewPanel);
+    acquireSuiteSession({
+      suitePath: runFilePath,
+      panelId: panelIdForStore,
+      rootText: rawSuite,
+      projectRoot: findProjectRoot(runFilePath),
+    });
+    const hierarchyStartedAt = Date.now();
+    const warm = await awaitSuiteWarmup(runFilePath);
+    if (warm) {
+      forwardLog(
+          'debug',
+          `handleRunSuite: warmup join ${warm.durationMs}ms files=${warm.fileCount} fromCache=${warm.fromCache}`);
+    }
+    const suiteStore = getSuiteFileStore(runFilePath);
+    const baseLoader = suiteStore ? suiteStore.asLoader() : createFileLoader(runFilePath);
+    const fileLoader = fileCache.wrap(baseLoader);
     const binaryFileLoader = createBinaryFileLoader(runFilePath);
     const projectRootSuite = findProjectRoot(runFilePath);
     installGitCurrentSnapshotProvider(
@@ -726,7 +735,7 @@ export async function handleRunSuite(
       loadRootText: async () => rawSuite,
       fileLoader: async (requestedPath: string) => {
         try {
-          // Hierarchy resolves to absolute paths; createFileLoader is relative-aware.
+          // Hierarchy resolves to absolute paths; FileStore / createFileLoader are relative-aware.
           return await fileLoader(requestedPath);
         } catch {
           return '';
@@ -739,7 +748,8 @@ export async function handleRunSuite(
     const tree = hierarchyTree;
     forwardLog(
         'debug',
-        `handleRunSuite: ${fromCache ? 'reused cached' : 'built'} hierarchy for ${runFilePath}`);
+        `handleRunSuite: ${fromCache ? 'reused cached' : 'built'} hierarchy for ${runFilePath} ` +
+            `(${Date.now() - hierarchyStartedAt}ms after warmup join)`);
     const bundle = suiteBundle.createSuiteBundle({
       rootSuitePath: runFilePath,
       hierarchy: tree,
@@ -853,6 +863,12 @@ export async function handleRunSuite(
       forwardLog('error', `Failed to run ${fileName}: ${err?.message || String(err)}`);
     }
   } finally {
+    // Drop converted JS after the run; FileStore keeps text while the suite stays open.
+    try {
+      runFileCache.getRunFileCache().clearImportJs();
+    } catch {
+      // ignore
+    }
     suiteRuns.delete(suiteRunId);
     if (activeSuiteRun && activeSuiteRun.suiteRunId === suiteRunId) {
       activeSuiteRun = null;

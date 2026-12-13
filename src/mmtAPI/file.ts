@@ -24,6 +24,9 @@ import {resolveSourceFormat} from '../mmtSourceFormat';
 import {brunoWebviewExtras} from '../brunoCollection';
 import {resolveGitCurrentSnapshot} from './gitCommitShort';
 import {textMayNeedGitCurrentSnapshot} from 'mmt-core/tokens/Current';
+import {JSer} from 'mmt-core';
+import {acquireSuiteSession} from './suiteFileStore';
+import {getPanelId} from './panelId';
 
 const DEFAULT_OUTPUT_KEYS = Array.isArray(outputExtractor.DEFAULT_OUTPUT_KEYS) ?
   outputExtractor.DEFAULT_OUTPUT_KEYS : ['body', 'headers', 'cookies', 'status', 'duration'];
@@ -214,6 +217,21 @@ export async function handleLoadDocumentContent(
     gitSnapshot,
     ...brunoWebviewExtras(sourceFormat, document.uri.fsPath),
   });
+
+  // Suite open: show file first (above), then warm FileStore + full hierarchy in
+  // background. Start joins the same pipeline; closing the panel clears RAM.
+  try {
+    if (JSer.fileType(document.uri.fsPath, content) === 'suite') {
+      acquireSuiteSession({
+        suitePath: document.uri.fsPath,
+        panelId: getPanelId(webviewPanel),
+        rootText: content,
+        projectRoot,
+      });
+    }
+  } catch {
+    // ignore warmup kick failures — open must stay instant
+  }
 
   // Send theme token colors with document load (avoids race with early theme post).
   try {

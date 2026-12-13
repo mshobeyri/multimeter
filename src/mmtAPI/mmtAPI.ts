@@ -25,6 +25,11 @@ import {
   peekFreshCachedHierarchy,
 } from './suiteHierarchyCache';
 import {
+  acquireSuiteSession,
+  getSuiteFileStore,
+} from './suiteFileStore';
+import {getPanelId} from './panelId';
+import {
   buildCurlCommand as buildCurlCommandForShell,
   buildCurlCommandSet,
   buildCurlUrl,
@@ -623,6 +628,17 @@ export const messageReceived = async (
         // Make it absolute for proper relative resolution.
         const filePath = path.resolve(path.dirname(document.uri.fsPath), filename);
 
+        // Prefer the open suite's FileStore (shared with Start warmup).
+        const openSuitePath = document.uri.fsPath;
+        if (JSer.fileType(openSuitePath, document.getText()) === 'suite') {
+          acquireSuiteSession({
+            suitePath: openSuitePath,
+            panelId: getPanelId(webviewPanel),
+            rootText: document.getText(),
+          });
+        }
+        const suiteStore = getSuiteFileStore(openSuitePath);
+
         // Fast path: re-stat nested deps only; skip reads/parsing when unchanged.
         const cachedTree = await peekFreshCachedHierarchy(filePath, leafPrefix, maxDepth);
         if (cachedTree) {
@@ -636,10 +652,17 @@ export const messageReceived = async (
           break;
         }
 
-        const loadRootText = async () =>
-            file.readRelativeFileContent(document.uri.fsPath, filename);
+        const loadRootText = async () => {
+          if (suiteStore) {
+            return suiteStore.get(filePath);
+          }
+          return file.readRelativeFileContent(document.uri.fsPath, filename);
+        };
         const fileLoader = async (requestedPath: string) => {
           try {
+            if (suiteStore) {
+              return await suiteStore.get(requestedPath);
+            }
             return await file.readFileContent(requestedPath);
           } catch {
             return '';
