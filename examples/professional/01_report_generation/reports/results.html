@@ -341,7 +341,6 @@
     padding: 4px 10px;
     border-radius: 12px;
     font-weight: 600;
-    text-transform: uppercase;
     letter-spacing: 0.5px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   }
@@ -388,7 +387,8 @@
   }
   .failure strong { color: var(--muted); }
   .expects { margin: 8px 0 4px 24px; font-size: 12px; color: var(--fg); overflow-wrap: break-word; word-break: break-word; }
-  .expect-got { color: var(--muted); margin-left: 24px; display: block; overflow-wrap: break-word; word-break: break-word; max-height: 200px; overflow: auto; }
+  .expect-got { color: var(--muted); display: block; padding: 2px 0 2px 4px; overflow-wrap: break-word; word-break: break-word; max-height: 200px; overflow: auto; font-size: 12px; font-weight: 400; }
+  .expect-detail { padding-bottom: 4px; }
   .duration { color: var(--muted); font-size: 12px; }
   .empty { color: var(--muted); font-style: italic; font-size: 12px; }
 
@@ -471,42 +471,68 @@
         <div class="box-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
         <div class="box-content">
           <div class="box-label">Duration</div>
-          <div class="box-value">342ms</div>
-          <div class="box-sub" style="color:var(--duration-fg)" data-relative-time="2026-10-14T15:51:12.118Z">now</div>
+          <div class="box-value">98ms</div>
+          <div class="box-sub" style="color:var(--duration-fg)" data-relative-time="2026-12-13T09:31:09.857Z">now</div>
         </div>
       </div>
     </div>
     <section class="suite load-section">
       <div class="expects">
-        <div><strong>Started at:</strong> 2026-10-14T15:51:12.118Z</div>
-        <div><strong>Ended at:</strong> 2026-10-14T15:51:12.460Z</div>
-        <div><strong>Duration:</strong> 342ms</div>
+        <div><strong>Started at:</strong> 2026-12-13T09:31:09.857Z</div>
+        <div><strong>Ended at:</strong> 2026-12-13T09:31:09.955Z</div>
+        <div><strong>Duration:</strong> 98ms</div>
+        <div><strong>Branch:</strong> dev</div>
+        <div><strong>Commit:</strong> 5e1a3500</div>
+        <div><strong>Tag:</strong> v1.52.0-pre</div>
         <div><strong>Passed:</strong> 1</div>
         <div><strong>Failed:</strong> 1</div>
+        <div><strong>Skipped:</strong> 1</div>
         <div><strong>Total checks:</strong> 2</div>
         <div><strong>Tests:</strong> 3</div>
+        <div><strong>Demo:</strong> report-generation</div>
+        <div><strong>Build:</strong> 1</div>
       </div>
     </section>
     <div class="section-label report-section">Report</div>
       <div class="report-tree">
         <div class="tree-node" data-depth="0">
           <div class="tree-row">
-            <span class="tree-toggle-spacer"></span><span class="status-icon" style="color: var(--muted, #7c847e)" title="skipped">⊘</span><span class="tree-title" title="Skipped Test">Skipped Test</span><span class="badge skipped">skipped</span>
+            <span class="tree-toggle-spacer"></span><span class="status-icon" style="color: var(--muted, #7c847e)" title="skipped">⊘</span><span class="tree-title" title="Skipped Test">Skipped Test</span><span class="badge skipped">Skipped</span>
           </div>
         </div>
         <div class="tree-node" data-depth="0">
-          <div class="tree-row">
-            <span class="tree-toggle-spacer"></span><span class="status-icon" style="color: var(--passed)" title="passed">✓</span><span class="tree-title" title="Passing Test">Passing Test</span><span class="badge passed">1 passed</span>
+          <div class="tree-row is-expandable" onclick="onTreeRowActivate(event, '2')">
+            <span class="toggle collapsed" id="toggle-2" aria-expanded="false"><svg class="chevron" width="10" height="10" viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="status-icon" style="color: var(--passed)" title="passed">✓</span><span class="tree-title" title="Passing Test">Passing Test</span><span class="badge passed">1 Passed</span>
+          </div>
+          <div class="tree-children" id="pane-2" style="display: none">
+          <div class="tree-node" data-depth="1">
+            <div class="tree-row">
+              <span class="tree-toggle-spacer"></span><span class="status-icon" style="color: var(--passed)" title="passed">✓</span><span class="tree-title" title="Assert">Assert</span>
+            </div>
+          </div>
           </div>
         </div>
         <div class="tree-node" data-depth="0">
-          <div class="tree-row is-expandable" onclick="onTreeRowActivate(event, 3)">
+          <div class="tree-row is-expandable" onclick="onTreeRowActivate(event, '3')">
             <span class="toggle collapsed" id="toggle-3" aria-expanded="false"><svg class="chevron" width="10" height="10" viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="status-icon" style="color: var(--failed)" title="failed">✗</span><span class="tree-title" title="Failing Test">Failing Test</span><span class="badge failed">1/1 Failed</span>
           </div>
-          <div class="tree-children" id="suite-steps-3" style="display: none">
-            <div class="report-steps">
-        <div class="testcase failed"><span class="status-icon" style="color: var(--failed)">✗</span> result.status_code == 999<br/><span class="expect-got">got: 200</span><br/><span class="expect-got">expected: 999</span></div>
+          <div class="tree-children" id="pane-3" style="display: none">
+          <div class="tree-node" data-depth="1">
+            <div class="tree-row is-expandable" onclick="onTreeRowActivate(event, '3-s0')">
+              <span class="toggle collapsed" id="toggle-3-s0" aria-expanded="false"><svg class="chevron" width="10" height="10" viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="status-icon" style="color: var(--failed)" title="failed">✗</span><span class="tree-title" title="Check">Check</span>
             </div>
+            <div class="tree-children" id="pane-3-s0" style="display: none">
+            <div class="tree-node" data-depth="2">
+              <div class="tree-row is-expandable" onclick="onTreeRowActivate(event, '3-s0-e0')">
+                <span class="toggle collapsed" id="toggle-3-s0-e0" aria-expanded="false"><svg class="chevron" width="10" height="10" viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="status-icon" style="color: var(--failed)" title="failed">✗</span><span class="tree-title" title="result.status_code == 999">result.status_code == 999</span>
+              </div>
+              <div class="tree-children expect-detail" id="pane-3-s0-e0" style="display: none">
+<div class="expect-got">got: 200</div>
+<div class="expect-got">expected: 999</div>
+              </div>
+            </div>
+            </div>
+          </div>
           </div>
         </div>
       </div>
@@ -514,9 +540,9 @@
   <footer class="report-footer">Powered by <a href="https://marketplace.visualstudio.com/items?itemName=mshobeyri.multimeter" target="_blank" rel="noopener noreferrer">Multimeter</a></footer>
 
   <script>
-    function toggleSuite(idx, forceOpen) {
-      var steps = document.getElementById('suite-steps-' + idx);
-      var toggle = document.getElementById('toggle-' + idx);
+    function togglePane(paneId, forceOpen) {
+      var steps = document.getElementById('pane-' + paneId);
+      var toggle = document.getElementById('toggle-' + paneId);
       if (!steps) { return; }
       var open = forceOpen === true ? true : forceOpen === false ? false : steps.style.display === 'none';
       steps.style.display = open ? 'block' : 'none';
@@ -526,10 +552,10 @@
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
     }
-    function onTreeRowActivate(event, idx) {
+    function onTreeRowActivate(event, paneId) {
       var sel = window.getSelection && window.getSelection();
       if (sel && !sel.isCollapsed && String(sel).trim()) { return; }
-      toggleSuite(idx);
+      togglePane(paneId);
     }
     function treeNodeOwnText(node) {
       var text = '';

@@ -1296,6 +1296,48 @@ export const MockSchema = {
     additionalProperties: false
 };
 
+/** Suite `params` land on report overview as extra scalars (string|number|boolean). */
+const ReportOverviewParamValueSchema = {
+    anyOf: [
+        { type: 'string' },
+        { type: 'number' },
+        { type: 'boolean' },
+    ],
+};
+
+const ReportOverviewPropertiesSchema = {
+    started_at: { type: 'string' },
+    timestamp: { type: 'string' },
+    finished_at: { type: 'string' },
+    ended_at: { type: 'string' },
+    duration: { type: 'string' },
+    checks: { type: 'integer' },
+    tests: { type: 'integer' },
+    passed: { type: 'integer' },
+    failed: { type: 'integer' },
+    iterations: { type: 'integer' },
+    requests: { type: 'integer' },
+    successes: { type: 'integer' },
+    failures: { type: 'integer' },
+    success_rate: { type: 'number' },
+    failed_rate: { type: 'number' },
+    error_rate: { type: 'number' },
+    throughput: { type: 'number' },
+    data_received: { type: 'number' },
+    data_sent: { type: 'number' },
+    errors: { type: 'integer' },
+    skipped: { type: 'integer' },
+    commit: { type: 'string' },
+    git_commit: { type: 'string' },
+    gitCommit: { type: 'string' },
+    branch: { type: 'string' },
+    git_branch: { type: 'string' },
+    gitBranch: { type: 'string' },
+    tag: { type: 'string' },
+    git_tag: { type: 'string' },
+    gitTag: { type: 'string' },
+};
+
 export const ReportSchema = {
     $schema: 'http://json-schema.org/draft-07/schema#',
     type: 'object',
@@ -1310,74 +1352,14 @@ export const ReportSchema = {
         cancelled: { type: 'boolean' },
         overview: {
             type: 'object',
-            properties: {
-                started_at: { type: 'string' },
-                timestamp: { type: 'string' },
-                finished_at: { type: 'string' },
-                ended_at: { type: 'string' },
-                duration: { type: 'string' },
-                checks: { type: 'integer' },
-                tests: { type: 'integer' },
-                passed: { type: 'integer' },
-                failed: { type: 'integer' },
-                iterations: { type: 'integer' },
-                requests: { type: 'integer' },
-                successes: { type: 'integer' },
-                failures: { type: 'integer' },
-                success_rate: { type: 'number' },
-                failed_rate: { type: 'number' },
-                error_rate: { type: 'number' },
-                throughput: { type: 'number' },
-                data_received: { type: 'number' },
-                data_sent: { type: 'number' },
-                errors: { type: 'integer' },
-                skipped: { type: 'integer' },
-                commit: { type: 'string' },
-                git_commit: { type: 'string' },
-                gitCommit: { type: 'string' },
-                branch: { type: 'string' },
-                git_branch: { type: 'string' },
-                gitBranch: { type: 'string' },
-                tag: { type: 'string' },
-                git_tag: { type: 'string' },
-                gitTag: { type: 'string' }
-            },
-            additionalProperties: false
+            properties: ReportOverviewPropertiesSchema,
+            // Allow suite `params` extras (e.g. version, build) alongside known fields.
+            additionalProperties: ReportOverviewParamValueSchema
         },
         summary: {
             type: 'object',
-            properties: {
-                started_at: { type: 'string' },
-                timestamp: { type: 'string' },
-                finished_at: { type: 'string' },
-                ended_at: { type: 'string' },
-                checks: { type: 'integer' },
-                tests: { type: 'integer' },
-                passed: { type: 'integer' },
-                failed: { type: 'integer' },
-                iterations: { type: 'integer' },
-                requests: { type: 'integer' },
-                successes: { type: 'integer' },
-                failures: { type: 'integer' },
-                success_rate: { type: 'number' },
-                failed_rate: { type: 'number' },
-                error_rate: { type: 'number' },
-                throughput: { type: 'number' },
-                data_received: { type: 'number' },
-                data_sent: { type: 'number' },
-                errors: { type: 'integer' },
-                skipped: { type: 'integer' },
-                commit: { type: 'string' },
-                git_commit: { type: 'string' },
-                gitCommit: { type: 'string' },
-                branch: { type: 'string' },
-                git_branch: { type: 'string' },
-                gitBranch: { type: 'string' },
-                tag: { type: 'string' },
-                git_tag: { type: 'string' },
-                gitTag: { type: 'string' }
-            },
-            additionalProperties: false
+            properties: ReportOverviewPropertiesSchema,
+            additionalProperties: ReportOverviewParamValueSchema
         },
         test: { type: 'string' },
         config: {
