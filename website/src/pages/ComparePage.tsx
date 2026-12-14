@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Check } from 'lucide-react'
+import PageHero from '../components/PageHero'
 import Seo from '../components/Seo'
 import { comparePageBySlug, comparePages } from '../data/comparePages'
 
@@ -8,36 +9,37 @@ const marketplace =
 
 export function CompareIndexPage() {
   return (
-    <>
+    <div className="bg-surface pb-24">
       <Seo
         title="Multimeter vs Postman, Bruno, Thunder Client, REST Client, Promptfoo"
         description="Compare Multimeter with Postman, Bruno, Thunder Client, REST Client, and Promptfoo. REST Client and API testing in VS Code. Same files in CI."
         path="/compare"
       />
-      <div className="pt-28 pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto">
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-4">
-            Compare Multimeter
-          </h1>
-          <p className="text-lg text-slate-400 mb-10">
-            Git-native API testing in VS Code. Same files in CI. No cloud account.
-          </p>
-          <ul className="space-y-4">
+      <PageHero
+        eyebrow="Compare"
+        title="Compare Multimeter"
+        lead="Git-native API testing in VS Code. Same files in CI. No cloud account."
+      />
+      <section className="taste-section border-t border-border !pt-10 !pb-0">
+        <div className="taste-wrap max-w-3xl">
+          <ul className="divide-y divide-border border-t border-border">
             {comparePages.map((page) => (
               <li key={page.slug}>
                 <Link
                   to={`/compare/${page.slug}`}
-                  className="block border border-border rounded-xl px-5 py-4 hover:border-primary/50 hover:bg-surface-light/40 transition-colors"
+                  className="taste-card-link block px-1 py-5 transition-transform hover:bg-surface-light/40"
                 >
-                  <span className="text-white font-semibold">Multimeter vs {page.name}</span>
-                  <p className="text-sm text-slate-400 mt-1">{page.description}</p>
+                  <span className="font-display font-medium tracking-tight text-ink">
+                    Multimeter vs {page.name}
+                  </span>
+                  <p className="mt-1 text-sm text-muted">{page.description}</p>
                 </Link>
               </li>
             ))}
           </ul>
         </div>
-      </div>
-    </>
+      </section>
+    </div>
   )
 }
 
@@ -47,54 +49,64 @@ export default function ComparePage() {
 
   if (!page) {
     return (
-      <>
+      <div className="bg-surface pb-24">
         <Seo
           title="Page not found — Compare Multimeter"
           description="This comparison page does not exist."
           path={`/compare/${slug ?? ''}`}
           noIndex
         />
-        <div className="pt-28 pb-24 px-4 max-w-3xl mx-auto">
-          <h1 className="text-3xl font-bold text-white mb-3">Page not found</h1>
-          <Link to="/compare" className="text-primary-light hover:underline">
-            All comparisons
-          </Link>
-        </div>
-      </>
+        <PageHero eyebrow="404" title="Page not found" lead="This comparison does not exist.">
+          <div className="mt-6">
+            <Link
+              to="/compare"
+              className="taste-btn taste-btn-primary inline-flex h-11 items-center justify-center px-5 text-[15px] font-medium"
+            >
+              All comparisons
+            </Link>
+          </div>
+        </PageHero>
+      </div>
     )
   }
 
   return (
-    <>
+    <div className="bg-surface pb-24">
       <Seo title={page.title} description={page.description} path={`/compare/${page.slug}`} />
-      <div className="pt-28 pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto">
-          <p className="text-primary text-sm font-semibold uppercase tracking-wider mb-3">
-            Comparison
-          </p>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-6">
+      <PageHero
+        eyebrow="Comparison"
+        title={
+          <>
             Multimeter vs {page.name}
-          </h1>
-          <p className="text-lg text-slate-400 leading-relaxed mb-10">{page.intro}</p>
+          </>
+        }
+        lead={page.intro}
+      />
 
-          <h2 className="text-2xl font-bold text-white mb-4">Why teams switch</h2>
-          <ul className="space-y-3 mb-12">
+      <section className="taste-section border-t border-border !pt-12 !pb-0">
+        <div className="taste-wrap max-w-3xl">
+          <h2 className="font-display mb-4 text-2xl font-medium tracking-tight text-ink">
+            Why teams switch
+          </h2>
+          <ul className="mb-12 space-y-3">
             {page.switchReasons.map((reason) => (
-              <li key={reason} className="flex items-start gap-3 text-slate-300">
-                <Check size={18} className="text-green-400 mt-0.5 shrink-0" />
+              <li key={reason} className="flex items-start gap-3 text-muted">
+                <Check size={18} className="mt-0.5 shrink-0 text-primary" />
                 <span>{reason}</span>
               </li>
             ))}
           </ul>
 
-          <h2 className="text-2xl font-bold text-white mb-4">Side by side</h2>
-          <div className="overflow-x-auto rounded-xl border border-border mb-12">
+          <h2 className="font-display mb-4 text-2xl font-medium tracking-tight text-ink">
+            Side by side
+          </h2>
+          <div className="mb-12 overflow-x-auto border border-border">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-surface border-b border-border">
-                  <th className="text-left px-4 py-3 text-slate-400 font-medium">Feature</th>
-                  <th className="text-left px-4 py-3 text-slate-400 font-medium">{page.name}</th>
-                  <th className="text-left px-4 py-3 text-primary-light font-medium">Multimeter</th>
+                <tr className="border-b border-border bg-surface">
+                  <th className="px-4 py-3 text-left font-medium text-muted">Feature</th>
+                  <th className="px-4 py-3 text-left font-medium text-muted">{page.name}</th>
+                  <th className="px-4 py-3 text-left font-medium text-primary">Multimeter</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,9 +115,9 @@ export default function ComparePage() {
                     key={row.feature}
                     className={index % 2 === 0 ? 'bg-surface-light/30' : 'bg-surface/50'}
                   >
-                    <td className="px-4 py-3 text-slate-300">{row.feature}</td>
-                    <td className="px-4 py-3 text-slate-400">{row.other}</td>
-                    <td className="px-4 py-3 text-white">{row.multimeter}</td>
+                    <td className="px-4 py-3 text-muted">{row.feature}</td>
+                    <td className="px-4 py-3 text-muted">{row.other}</td>
+                    <td className="px-4 py-3 text-ink">{row.multimeter}</td>
                   </tr>
                 ))}
               </tbody>
@@ -114,22 +126,26 @@ export default function ComparePage() {
 
           {page.speed ? (
             <>
-              <h2 className="text-2xl font-bold text-white mb-4">How runs stay fast</h2>
-              <p className="text-lg text-slate-400 leading-relaxed mb-12">{page.speed}</p>
+              <h2 className="font-display mb-4 text-2xl font-medium tracking-tight text-ink">
+                How runs stay fast
+              </h2>
+              <p className="mb-12 text-lg leading-relaxed text-muted">{page.speed}</p>
             </>
           ) : null}
 
           {page.sample ? (
             <>
-              <h2 className="text-2xl font-bold text-white mb-4">{page.sample.title}</h2>
-              <p className="text-lg text-slate-400 leading-relaxed mb-6">{page.sample.summary}</p>
-              <div className="overflow-x-auto rounded-xl border border-border mb-6">
+              <h2 className="font-display mb-4 text-2xl font-medium tracking-tight text-ink">
+                {page.sample.title}
+              </h2>
+              <p className="mb-6 text-lg leading-relaxed text-muted">{page.sample.summary}</p>
+              <div className="mb-6 overflow-x-auto border border-border">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-surface border-b border-border">
-                      <th className="text-left px-4 py-3 text-slate-400 font-medium">Metric</th>
-                      <th className="text-left px-4 py-3 text-slate-400 font-medium">{page.name}</th>
-                      <th className="text-left px-4 py-3 text-primary-light font-medium">Multimeter</th>
+                    <tr className="border-b border-border bg-surface">
+                      <th className="px-4 py-3 text-left font-medium text-muted">Metric</th>
+                      <th className="px-4 py-3 text-left font-medium text-muted">{page.name}</th>
+                      <th className="px-4 py-3 text-left font-medium text-primary">Multimeter</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -138,9 +154,9 @@ export default function ComparePage() {
                         key={row.feature}
                         className={index % 2 === 0 ? 'bg-surface-light/30' : 'bg-surface/50'}
                       >
-                        <td className="px-4 py-3 text-slate-300">{row.feature}</td>
-                        <td className="px-4 py-3 text-slate-400">{row.other}</td>
-                        <td className="px-4 py-3 text-white">{row.multimeter}</td>
+                        <td className="px-4 py-3 text-muted">{row.feature}</td>
+                        <td className="px-4 py-3 text-muted">{row.other}</td>
+                        <td className="px-4 py-3 text-ink">{row.multimeter}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -149,7 +165,7 @@ export default function ComparePage() {
               <p className="mb-12">
                 <a
                   href={page.sample.href}
-                  className="text-primary-light hover:underline"
+                  className="text-primary hover:underline"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -159,29 +175,32 @@ export default function ComparePage() {
             </>
           ) : null}
 
-          <div className="flex flex-col sm:flex-row gap-4 mb-12">
+          <div className="mb-12 flex flex-col gap-3 sm:flex-row">
             <a
               href={marketplace}
-              className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-xl font-semibold"
+              className="taste-btn taste-btn-primary group inline-flex h-11 items-center justify-center gap-2 px-5 text-[15px] font-medium"
             >
               Install in VS Code
-              <ArrowRight size={16} />
+              <ArrowRight
+                size={15}
+                className="m-arrow transition-transform group-hover:translate-x-[3px]"
+              />
             </a>
             <Link
               to="/docs/quick-start"
-              className="inline-flex items-center justify-center gap-2 border border-border hover:border-slate-500 text-white px-6 py-3 rounded-xl font-semibold"
+              className="taste-btn taste-btn-secondary inline-flex h-11 items-center justify-center gap-2 px-5 text-[15px] font-medium"
             >
               Get started
             </Link>
           </div>
 
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             Also compare:{' '}
             {comparePages
               .filter((item) => item.slug !== page.slug)
               .map((item, index, list) => (
                 <span key={item.slug}>
-                  <Link to={`/compare/${item.slug}`} className="text-primary-light hover:underline">
+                  <Link to={`/compare/${item.slug}`} className="text-primary hover:underline">
                     {item.name}
                   </Link>
                   {index < list.length - 1 ? ' · ' : ''}
@@ -189,7 +208,7 @@ export default function ComparePage() {
               ))}
           </p>
         </div>
-      </div>
-    </>
+      </section>
+    </div>
   )
 }

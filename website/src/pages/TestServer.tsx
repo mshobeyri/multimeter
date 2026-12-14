@@ -1,4 +1,5 @@
 import FadeIn from '../components/FadeIn'
+import PageHero from '../components/PageHero'
 import { ExternalLink } from 'lucide-react'
 import Seo from '../components/Seo'
 
@@ -37,102 +38,130 @@ const endpoints: Endpoint[] = [
 
 function methodColor(method: string): string {
   switch (method) {
-    case 'GET': return 'text-emerald-400'
-    case 'POST': return 'text-blue-400'
-    case 'PUT': return 'text-amber-400'
-    case 'DELETE': return 'text-red-400'
-    case 'WS': return 'text-purple-400'
-    default: return 'text-slate-400'
+    case 'GET':
+      return 'text-primary'
+    case 'POST':
+      return 'text-blue-400'
+    case 'PUT':
+      return 'text-primary'
+    case 'DELETE':
+      return 'text-primary'
+    case 'WS':
+      return 'text-primary'
+    default:
+      return 'text-muted'
   }
 }
 
 export default function TestServer() {
   return (
-    <div className="min-h-screen bg-background pt-32 pb-20">
+    <div className="bg-surface pb-20">
       <Seo
         title="Test server — Multimeter"
         description="Public HTTP echo test server at test.mmt.dev for trying Multimeter or any HTTP client."
         path="/test-server"
       />
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <FadeIn>
-          <div className="text-center mb-12">
-            <h1 className="text-3xl font-bold text-white mb-3">Test Server</h1>
-            <p className="text-slate-400 text-sm max-w-xl mx-auto">
-              A public HTTP test server at{' '}
-              <a
-                href={BASE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-accent hover:underline"
-              >
-                test.mmt.dev
-              </a>{' '}
-              — useful for trying out Multimeter or testing any HTTP client.
-              Full CORS support on all endpoints.
-            </p>
-          </div>
-        </FadeIn>
-
-        <FadeIn delay={0.1}>
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-sm text-left">
-              <thead>
-                <tr className="border-b border-border bg-surface">
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider w-16">Method</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Endpoint</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden sm:table-cell">Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {endpoints.map((ep, i) => {
-                  const href = `${BASE_URL}${ep.example ?? ep.path}`
-                  return (
-                    <tr
-                      key={i}
-                      className="border-b border-border/50 hover:bg-white/[0.03] transition-colors"
-                    >
-                      <td className="px-4 py-2.5">
-                        <span className={`font-mono text-xs font-medium ${methodColor(ep.method)}`}>
-                          {ep.method}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono text-xs text-white hover:text-accent transition-colors inline-flex items-center gap-1.5"
-                        >
-                          {ep.path}
-                          <ExternalLink size={11} className="opacity-40" />
-                        </a>
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-400 hidden sm:table-cell">
-                        {ep.description}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </FadeIn>
-
-        <FadeIn delay={0.2}>
-          <p className="text-center text-xs text-slate-500 mt-8">
-            Powered by Cloudflare Workers · source at{' '}
+      <PageHero
+        eyebrow="Public API"
+        title="Test server"
+        lead={
+          <>
+            HTTP echo at{' '}
             <a
-              href="https://github.com/mshobeyri/multimeter/blob/main/website/worker/testserver.ts"
+              href={BASE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-slate-400 underline"
+              className="text-primary hover:underline"
             >
-              testserver.ts
+              test.mmt.dev
             </a>
-          </p>
-        </FadeIn>
-      </div>
+            — useful for trying Multimeter or any HTTP client. Full CORS on every endpoint.
+          </>
+        }
+      >
+        <div className="mt-6">
+          <a
+            href={BASE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="taste-btn taste-btn-primary inline-flex h-11 items-center justify-center gap-2 px-5 text-[15px] font-medium"
+          >
+            Open test.mmt.dev
+            <ExternalLink size={14} aria-hidden="true" />
+          </a>
+        </div>
+      </PageHero>
+
+      <section className="taste-section border-t border-border !pt-10 !pb-0">
+        <div className="taste-wrap max-w-4xl">
+          <FadeIn>
+            <div className="overflow-x-auto border border-border">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-surface">
+                    <th className="w-16 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">
+                      Method
+                    </th>
+                    <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">
+                      Endpoint
+                    </th>
+                    <th className="hidden px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted sm:table-cell">
+                      Description
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {endpoints.map((ep, i) => {
+                    const href = `${BASE_URL}${ep.example ?? ep.path}`
+                    return (
+                      <tr
+                        key={i}
+                        className="border-b border-border/50 transition-colors hover:bg-surface-light"
+                      >
+                        <td className="px-4 py-2.5">
+                          <span
+                            className={`font-mono text-xs font-medium ${methodColor(ep.method)}`}
+                          >
+                            {ep.method}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 font-mono text-xs text-ink transition-colors hover:text-primary"
+                          >
+                            {ep.path}
+                            <ExternalLink size={11} className="opacity-40" aria-hidden="true" />
+                          </a>
+                        </td>
+                        <td className="hidden px-4 py-2.5 text-xs text-muted sm:table-cell">
+                          {ep.description}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </FadeIn>
+
+          <FadeIn delay={40}>
+            <p className="mt-8 text-center text-xs text-muted">
+              Powered by Cloudflare Workers · source at{' '}
+              <a
+                href="https://github.com/mshobeyri/multimeter/blob/main/website/worker/testserver.ts"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-ink"
+              >
+                testserver.ts
+              </a>
+            </p>
+          </FadeIn>
+        </div>
+      </section>
     </div>
   )
 }

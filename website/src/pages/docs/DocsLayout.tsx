@@ -13,9 +13,9 @@ import Codicon from '../../components/Codicon'
 import DocsSearch from './DocsSearch'
 
 const NAV_LINK_IDLE =
-  'text-slate-400 hover:text-white hover:bg-surface-light'
+  'text-muted hover:text-ink hover:bg-surface-lighter'
 const NAV_LINK_ACTIVE =
-  'bg-primary/25 text-white font-semibold ring-1 ring-inset ring-primary/50'
+  'bg-primary/15 text-ink font-semibold ring-1 ring-inset ring-primary/40'
 
 function NavLabel({ title, icon }: { title: string; icon?: string }) {
   return (
@@ -152,7 +152,7 @@ function NavEntry({
           type="button"
           aria-label={open ? 'Collapse' : 'Expand'}
           onClick={() => setOpen((v) => !v)}
-          className="p-1.5 rounded text-slate-500 hover:text-white"
+          className="p-1.5 rounded text-muted hover:text-ink"
         >
           <ChevronDown size={14} className={`transition-transform ${open ? '' : '-rotate-90'}`} />
         </button>
@@ -196,7 +196,7 @@ export default function DocsLayout() {
               <nav className="space-y-6 pb-8" aria-label="Docs">
                 {docsNav.map((section) => (
                   <div key={section.title}>
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">
                       {section.title}
                     </h2>
                     <ul className="space-y-0.5">

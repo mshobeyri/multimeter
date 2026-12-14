@@ -1,4 +1,5 @@
 import FadeIn from '../components/FadeIn'
+import PageHero from '../components/PageHero'
 import { Check, Clock, Circle } from 'lucide-react'
 import Seo from '../components/Seo'
 
@@ -193,7 +194,29 @@ const roadmap: RoadmapMonth[] = [
       { title: 'Anonymous usage telemetry (feature flags only; no API payloads)', status: 'done' },
       { title: 'Telemetry opt-out (VS Code + multimeter.telemetry.enabled)', status: 'done' },
       { title: 'Docs and privacy wording for usage telemetry', status: 'done' },
-      { title: 'Convert .mmt APIs/tests to Postman collection', status: 'in-progress' },
+      { title: 'Convert .mmt APIs/tests/suites/env to Postman (Collection v2.1)', status: 'done' },
+      { title: 'API tester Sandbox mode (Edit / Telescope / Sandbox)', status: 'done' },
+      { title: 'YAML context menu: copy request YAML and curl', status: 'done' },
+      { title: 'Soft Expect under Outputs; map toggle for imported snapshots', status: 'done' },
+      { title: 'Large-suite performance (skip, hierarchy pool, report spill)', status: 'done' },
+      { title: 'Suite partial-run status rollup and invalid classification', status: 'done' },
+      { title: 'Click suite fail icon to open the first failed case', status: 'done' },
+      { title: 'Open Food Facts, Shields.io, and PokéAPI example suites', status: 'done' },
+      { title: 'Stable 1.50.2 release (extension, Testlight CLI, MCP)', status: 'done' },
+    ],
+  },
+  {
+    month: 'December',
+    year: 2026,
+    items: [
+      { title: 'Stable 1.51.2 release (extension, Testlight CLI, MCP)', status: 'done' },
+      { title: 'Suite params for report overview extras', status: 'done' },
+      { title: 'Report every call/http step even without expect', status: 'done' },
+      { title: 'Curl and Postman export for XML and non-JSON bodies', status: 'done' },
+      { title: 'Suite FileStore warm on open for faster Start', status: 'done' },
+      { title: 'Suite autocomplete for environment and export', status: 'done' },
+      { title: 'Hide omit leaves in Telescope JSON/XML', status: 'done' },
+      { title: 'Website redesign (brand-matched mmt.dev)', status: 'in-progress' },
       { title: 'Response schema / contract validation (JSON Schema)', status: 'planned' },
       { title: 'Outbound HTTP(S) proxy support', status: 'planned' },
       { title: 'Cookie jar / session persistence across requests', status: 'planned' },
@@ -204,57 +227,48 @@ const roadmap: RoadmapMonth[] = [
 ]
 
 const statusConfig: Record<ItemStatus, { icon: typeof Check; color: string; bg: string; label: string }> = {
-  done: { icon: Check, color: 'text-green-400', bg: 'bg-green-400/10', label: 'Shipped' },
+  done: { icon: Check, color: 'text-primary', bg: 'bg-primary/10', label: 'Shipped' },
   'in-progress': { icon: Clock, color: 'text-yellow-400', bg: 'bg-yellow-400/10', label: 'In Progress' },
-  planned: { icon: Circle, color: 'text-slate-500', bg: 'bg-slate-500/10', label: 'Planned' },
+  planned: { icon: Circle, color: 'text-muted', bg: 'bg-slate-500/10', label: 'Planned' },
 }
 
 export default function Roadmap() {
   return (
-    <div className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+    <div className="bg-surface pb-24">
       <Seo
         title="Roadmap — Multimeter"
         description="What Multimeter has shipped and what is coming next for the AI-powered REST Client in VS Code."
         path="/roadmap"
       />
-      <div className="max-w-4xl mx-auto">
-        <FadeIn>
-          <div className="text-center mb-16">
-            <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-4">
-              Roadmap
-            </h1>
-            <p className="text-lg text-slate-400 max-w-2xl mx-auto">
-              What we&apos;ve shipped and what&apos;s coming next. Built in public, driven by the community.
-            </p>
-            {/* Legend */}
-            <div className="flex items-center justify-center gap-6 mt-6">
-              {Object.entries(statusConfig).map(([key, cfg]) => (
-                <div key={key} className="flex items-center gap-2 text-sm">
-                  <cfg.icon size={14} className={cfg.color} />
-                  <span className="text-slate-400">{cfg.label}</span>
-                </div>
-              ))}
+      <PageHero
+        eyebrow="Public build"
+        title="Roadmap"
+        lead="What we've shipped and what's coming next. Built in public, driven by the community."
+      >
+        <div className="mt-6 flex flex-wrap items-center gap-5">
+          {Object.entries(statusConfig).map(([key, cfg]) => (
+            <div key={key} className="flex items-center gap-2 text-sm">
+              <cfg.icon size={14} className={cfg.color} />
+              <span className="text-muted">{cfg.label}</span>
             </div>
-          </div>
-        </FadeIn>
+          ))}
+        </div>
+      </PageHero>
 
-        {/* Timeline */}
-        <div className="relative">
-          {/* Vertical line */}
-          <div className="absolute left-[19px] top-0 bottom-0 w-px bg-border hidden sm:block" />
-
-          <div className="space-y-12">
-            {[...roadmap].reverse().map((month, mi) => {
+      <section className="taste-section border-t border-border !pt-12 !pb-0">
+        <div className="taste-wrap max-w-4xl">
+          <div className="space-y-0">
+            {[...roadmap].reverse().map((month, mi, months) => {
               const allDone = month.items.every((i) => i.status === 'done')
               const hasInProgress = month.items.some((i) => i.status === 'in-progress')
+              const isLast = mi === months.length - 1
 
               return (
-                <FadeIn key={`${month.month}-${month.year}`} delay={mi * 80}>
+                <FadeIn key={`${month.month}-${month.year}`} delay={mi * 40}>
                   <div className="flex gap-6">
-                    {/* Timeline dot */}
-                    <div className="hidden sm:flex flex-col items-center shrink-0">
+                    <div className="hidden w-10 shrink-0 sm:flex sm:flex-col sm:items-center">
                       <div
-                        className={`w-10 h-10 rounded-full border-2 flex items-center justify-center shrink-0 bg-surface ${
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 bg-surface ${
                           allDone
                             ? 'border-green-400'
                             : hasInProgress
@@ -263,36 +277,38 @@ export default function Roadmap() {
                         }`}
                       >
                         {allDone ? (
-                          <Check size={18} className="text-green-400" />
+                          <Check size={18} className="text-primary" />
                         ) : hasInProgress ? (
                           <Clock size={18} className="text-yellow-400" />
                         ) : (
-                          <Circle size={18} className="text-slate-500" />
+                          <Circle size={18} className="text-muted" />
                         )}
                       </div>
+                      {!isLast ? (
+                        <div className="min-h-12 w-px flex-1 bg-border" aria-hidden />
+                      ) : null}
                     </div>
 
-                    {/* Content card */}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-xl font-bold text-white mb-1">
+                    <div className={`min-w-0 flex-1 ${isLast ? '' : 'pb-12'}`}>
+                      <h3 className="font-display mb-1 text-xl font-medium tracking-tight text-ink">
                         {month.month} {month.year}
                       </h3>
-                      <div className="bg-surface-light border border-border rounded-xl p-5 mt-3">
+                      <div className="mt-3 border border-border bg-surface-light/40 p-5">
                         <ul className="space-y-3">
                           {month.items.map((item) => {
                             const cfg = statusConfig[item.status]
                             return (
                               <li key={item.title} className="flex items-start gap-3">
-                                <div className={`mt-0.5 w-6 h-6 rounded-lg ${cfg.bg} flex items-center justify-center shrink-0`}>
+                                <div
+                                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${cfg.bg}`}
+                                >
                                   <cfg.icon size={14} className={cfg.color} />
                                 </div>
                                 <span
                                   className={
-                                    item.status === 'done'
-                                      ? 'text-slate-400'
-                                      : item.status === 'in-progress'
-                                        ? 'text-white font-medium'
-                                        : 'text-slate-300'
+                                    item.status === 'in-progress'
+                                      ? 'font-medium text-ink'
+                                      : 'text-muted'
                                   }
                                 >
                                   {item.title}
@@ -309,7 +325,7 @@ export default function Roadmap() {
             })}
           </div>
         </div>
-      </div>
+      </section>
     </div>
   )
 }

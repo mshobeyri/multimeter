@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import FadeIn from '../components/FadeIn'
-import { GitBranch } from 'lucide-react'
+import GitDiffIllustration from '../components/GitDiffIllustration'
 
 const COMMIT_TEXT = 'git commit -m "Add reflected message as output"'
 const CHAR_SPEED = 45
@@ -12,7 +12,9 @@ function TypingBox() {
 
   useEffect(() => {
     const el = ref.current
-    if (!el) { return }
+    if (!el) {
+      return
+    }
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -20,14 +22,18 @@ function TypingBox() {
           observer.unobserve(el)
         }
       },
-      { threshold: 0.3 }
+      { threshold: 0.3 },
     )
     observer.observe(el)
-    return () => { observer.disconnect() }
+    return () => {
+      observer.disconnect()
+    }
   }, [])
 
   useEffect(() => {
-    if (!inView) { return }
+    if (!inView) {
+      return
+    }
     const timeout = setTimeout(() => {
       const id = setInterval(() => {
         setCount((c) => {
@@ -38,9 +44,13 @@ function TypingBox() {
           return c + 1
         })
       }, CHAR_SPEED)
-      return () => { clearInterval(id) }
+      return () => {
+        clearInterval(id)
+      }
     }, 800)
-    return () => { clearTimeout(timeout) }
+    return () => {
+      clearTimeout(timeout)
+    }
   }, [inView])
 
   const visible = COMMIT_TEXT.slice(0, count)
@@ -63,67 +73,61 @@ function TypingBox() {
   }
 
   return (
-    <div ref={ref} className="bg-surface border border-[#F05032]/25 rounded-xl p-4 font-mono text-sm text-slate-300 overflow-x-auto whitespace-nowrap shadow-xl">
-      <span className="text-slate-500">$ </span>
+    <div
+      ref={ref}
+      className="overflow-x-auto whitespace-nowrap rounded-lg border border-border bg-panel p-4 font-mono text-sm text-ink shadow-lg"
+    >
+      <span className="text-muted">$ </span>
       <span>{before}</span>
-      {flag && <span>{flag}</span>}
-      {quoted && <span className="text-[#F05032]">{quoted}</span>}
-      {showCursor && <span className="inline-block w-[2px] h-[1.1em] bg-[#F05032] align-middle animate-pulse ml-[1px]" />}
+      {flag ? <span>{flag}</span> : null}
+      {quoted ? <span className="text-primary">{quoted}</span> : null}
+      {showCursor ? (
+        <span className="ml-[1px] inline-block h-[1.1em] w-[2px] animate-pulse align-middle bg-primary" />
+      ) : null}
     </div>
   )
 }
 
 const BULLETS = [
-  'Review tests in the same pull request as your code',
-  'Check out any branch — tests match that version',
-  'Share a repro as a committed file anyone can run',
+  'Review tests in the same pull request',
+  'Checkout a branch — tests match that version',
+  'Share a committed .mmt file anyone can run',
 ]
 
 export default function GitNative() {
   return (
-    <section id="git-native" className="scroll-mt-20 px-4 sm:px-6 lg:px-8 bg-surface-light/10">
-      <div className="max-w-7xl mx-auto">
+    <section
+      id="git-native"
+      className="taste-section scroll-mt-[calc(var(--nav)+12px)]"
+    >
+      <div className="taste-wrap">
         <FadeIn direction="up">
-          <div className="text-center mb-10 max-w-3xl mx-auto">
-            <span className="text-[#F05032] text-sm font-semibold uppercase tracking-wider flex items-center gap-2 justify-center">
-              <GitBranch size={16} />
-              Version Controlled
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mt-3 mb-4 leading-snug">
-              Tests live in Git, reviewed in pull requests.
+          <div className="mb-10 max-w-2xl">
+            <h2 className="taste-heading font-display mb-3 text-[clamp(1.75rem,2.4vw,3rem)] tracking-tight text-ink">
+              Tests live in Git
             </h2>
-            <p className="text-base sm:text-lg text-slate-400 leading-relaxed max-w-xl mx-auto">
-              No cloud collections. No proprietary formats. Just{' '}
-              <code className="text-orange-400 bg-[#F05032]/10 px-1.5 py-0.5 rounded text-sm">.mmt</code>{' '}
-              files in your repo, versioned beside the code they protect.
+            <p className="text-base leading-relaxed text-muted">
+              Same <code className="rounded bg-primary/10 px-1.5 py-0.5 text-sm text-primary">.mmt</code>{' '}
+              files in the PR — no cloud collections.
             </p>
           </div>
         </FadeIn>
 
         <FadeIn direction="up" delay={100}>
-          <div className="relative max-w-4xl mx-auto mb-10">
-            <div className="rounded-2xl overflow-hidden border border-[#F05032]/20 shadow-[0_0_60px_rgba(240,80,50,0.12)]">
-              <img
-                src="/screenshots/git.png"
-                alt="Multimeter tests versioned in Git"
-                className="w-full"
-              />
-            </div>
-            <div className="relative -mt-6 mx-4 sm:mx-8 lg:mx-12">
+          <div className="relative mx-auto mb-10 w-full max-w-4xl">
+            <GitDiffIllustration />
+            <div className="relative -mt-5 mx-4 sm:mx-8 lg:mx-12">
               <TypingBox />
             </div>
           </div>
         </FadeIn>
 
         <FadeIn direction="up" delay={180}>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto">
+          <div className="mx-auto grid max-w-4xl grid-cols-1 gap-x-8 gap-y-4 border-t border-border sm:grid-cols-3">
             {BULLETS.map((item) => (
-              <div
-                key={item}
-                className="flex items-start gap-3 bg-surface-light/60 border border-[#F05032]/20 rounded-xl px-4 py-4"
-              >
-                <span className="mt-1.5 w-2 h-2 rounded-full bg-[#F05032] shrink-0" />
-                <span className="text-slate-300 text-sm sm:text-base">{item}</span>
+              <div key={item} className="flex items-start gap-3 pt-5">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                <span className="text-sm text-muted sm:text-base">{item}</span>
               </div>
             ))}
           </div>

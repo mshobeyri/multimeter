@@ -137,8 +137,8 @@ export function ExamplesIndexPage() {
         description="Sample YAML .mmt API and test files from the Multimeter repo."
         path="/docs/examples"
       />
-      <h1 className="text-3xl font-bold text-white mb-3">Examples</h1>
-      <p className="text-slate-400 mb-8">
+      <h1 className="text-3xl font-bold text-ink mb-3">Examples</h1>
+      <p className="text-muted mb-8">
         Real folders from the Multimeter repo. Open one to read the README and browse every{' '}
         <code className="text-accent">.mmt</code> file.
       </p>
@@ -146,7 +146,7 @@ export function ExamplesIndexPage() {
       <div className="space-y-10">
         {groups.map((group) => (
           <section key={group.tier}>
-            <h2 className="text-lg font-semibold text-white mb-4">{group.label}</h2>
+            <h2 className="text-lg font-semibold text-ink mb-4">{group.label}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {group.items.map((item) => (
                 <Link
@@ -159,11 +159,11 @@ export function ExamplesIndexPage() {
                       <FolderOpen size={18} className="text-primary-light" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-medium text-white mb-1">{item.title}</h3>
+                      <h3 className="font-medium text-ink mb-1">{item.title}</h3>
                       {item.description ? (
-                        <p className="text-sm text-slate-400 line-clamp-2">{item.description}</p>
+                        <p className="text-sm text-muted line-clamp-2">{item.description}</p>
                       ) : (
-                        <p className="text-sm text-slate-500 font-mono">{item.slug}</p>
+                        <p className="text-sm text-muted font-mono">{item.slug}</p>
                       )}
                     </div>
                   </div>
@@ -241,7 +241,7 @@ function FileTreeNode({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="w-full flex items-center gap-1 text-left text-sm text-slate-400 hover:text-white py-0.5"
+          className="w-full flex items-center gap-1 text-left text-sm text-muted hover:text-ink py-0.5"
           style={{ paddingLeft: depth * 12 }}
         >
           <ChevronRight size={14} className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
@@ -267,7 +267,7 @@ function FileTreeNode({
       type="button"
       onClick={() => node.path && onSelect(node.path)}
       className={`w-full flex items-center gap-1.5 text-left text-sm py-0.5 truncate ${
-        active ? 'text-primary-light' : 'text-slate-400 hover:text-white'
+        active ? 'text-primary-light' : 'text-muted hover:text-ink'
       }`}
       style={{ paddingLeft: depth * 12 + 14 }}
     >
@@ -315,7 +315,7 @@ export function ExampleDetailPage() {
           path={`/docs/examples/${tier ?? ''}/${slug ?? ''}`}
           noIndex
         />
-        <h1 className="text-2xl font-bold text-white mb-2">Example not found</h1>
+        <h1 className="text-2xl font-bold text-ink mb-2">Example not found</h1>
         <Link to="/docs/examples" className="text-primary-light hover:underline">
           Back to examples
         </Link>
@@ -339,10 +339,10 @@ export function ExampleDetailPage() {
             Examples
           </Link>
           <span className="text-slate-600 mx-1.5">/</span>
-          <span className="capitalize text-slate-400">{example.tier}</span>
+          <span className="capitalize text-muted">{example.tier}</span>
         </p>
-        <h1 className="text-3xl font-bold text-white mb-2">{example.title}</h1>
-        {example.description ? <p className="text-slate-400">{example.description}</p> : null}
+        <h1 className="text-3xl font-bold text-ink mb-2">{example.title}</h1>
+        {example.description ? <p className="text-muted">{example.description}</p> : null}
       </div>
 
       {readme ? (
@@ -356,8 +356,8 @@ export function ExampleDetailPage() {
 
       <div className="rounded-xl border border-border overflow-hidden">
         <div className="px-4 py-2.5 border-b border-border bg-surface-light/50 flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-white">Files</span>
-          <span className="text-xs text-slate-500 font-mono truncate">{selected?.path}</span>
+          <span className="text-sm font-medium text-ink">Files</span>
+          <span className="text-xs text-muted font-mono truncate">{selected?.path}</span>
         </div>
         <div className="grid lg:grid-cols-[220px_1fr] min-h-[280px]">
           <div className="border-b lg:border-b-0 lg:border-r border-border p-3 bg-surface/80 max-h-[420px] overflow-y-auto">
@@ -375,7 +375,7 @@ export function ExampleDetailPage() {
             {selected ? (
               <HighlightedExampleFile path={selected.path} content={selected.content} />
             ) : (
-              <p className="p-4 text-slate-500 text-sm">Select a file</p>
+              <p className="p-4 text-muted text-sm">Select a file</p>
             )}
           </div>
         </div>

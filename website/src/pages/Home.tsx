@@ -25,16 +25,18 @@ export default function Home() {
         description="Define multi-step API test flows declaratively in concise YAML — not scripts. Same files in VS Code and CI. Apache 2.0. No account."
         path="/"
       />
-      <Hero />
-      <div className="relative bg-surface [&>section]:py-24 lg:[&>section]:py-28">
+      <div className="bg-surface">
+        <Hero />
         <Features />
-        <AITestGen />
-        <WhyAiIntegrity />
-        <GitNative />
-        <MockAndDocs />
-        <FasterThanPostman />
-        <Comparison />
-        <FAQ />
+        <div className="[&>section]:border-t [&>section]:border-border">
+          <AITestGen />
+          <WhyAiIntegrity />
+          <GitNative />
+          <MockAndDocs />
+          <FasterThanPostman />
+          <Comparison />
+          <FAQ />
+        </div>
         <CTA />
       </div>
     </>

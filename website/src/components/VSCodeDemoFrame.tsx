@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import Codicon from './Codicon'
 
 type ActivityItem =
@@ -15,24 +15,50 @@ const ACTIVITY_ITEMS: ActivityItem[] = [
   { kind: 'codicon', name: 'extensions', title: 'Extensions' },
 ]
 
-export function VSCodeLogo() {
+/** Official VS Code mark (same geometry as Downloads). Unique mask id per instance. */
+export function VSCodeLogo({ size = 18 }: { size?: number }) {
+  const uid = useId().replace(/:/g, '')
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M17.4 3.2 8.7 11 3.8 7.3 2 8.6l4.9 3.5L2 15.8l1.8 1.3 4.9-3.7 8.7 7.4L22 18.9V5.1l-4.6-1.9Z"
-        fill="#38BDF8"
-      />
-      <path d="M17.4 7.1v9.8l-6.3-4.8 6.3-5Z" fill="#0EA5E9" />
-      <path d="M17.4 3.2v17.6L22 18.9V5.1l-4.6-1.9Z" fill="#0284C7" />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 256 256"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="hero-vscode-logo shrink-0"
+    >
+      <mask id={`${uid}-m`} maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M181.534 254.252a15.934 15.934 0 0 0 12.7-.488l52.706-25.361a16.002 16.002 0 0 0 9.06-14.42V42.018a16 16 0 0 0-9.06-14.42L194.233 2.236a15.939 15.939 0 0 0-18.185 3.3l-100.9 92.052L33.6 64.07a10.665 10.665 0 0 0-13.626.975L2.467 81.03a10.668 10.668 0 0 0-.005 15.931L41.243 128 2.462 159.039a10.668 10.668 0 0 0 .005 15.931l17.507 15.986a10.665 10.665 0 0 0 13.626.975l41.548-33.518 100.9 92.052a15.912 15.912 0 0 0 5.486 3.787ZM192.001 69.39 115.456 128l76.545 58.61V69.39Z"
+          fill="#fff"
+        />
+      </mask>
+      <g mask={`url(#${uid}-m)`}>
+        <path
+          d="M246.94 27.638 194.193 2.241a15.947 15.947 0 0 0-18.194 3.3L2.453 159.039a10.667 10.667 0 0 0 .005 15.931l17.511 15.986a10.667 10.667 0 0 0 13.625.975L237.054 18.2a10.666 10.666 0 0 1 16.946 8.63v-1.205a16 16 0 0 0-7.06-7.988Z"
+          fill="#0065A9"
+        />
+        <path
+          d="M246.94 228.362 194.193 253.76a15.946 15.946 0 0 1-18.194-3.3L2.453 96.961A10.667 10.667 0 0 1 2.458 81.03l17.511-15.986a10.666 10.666 0 0 1 13.625-.975l203.46 173.731a10.667 10.667 0 0 0 16.946-8.63v1.205a16.001 16.001 0 0 1-7.06 7.987Z"
+          fill="#007ACC"
+        />
+        <path
+          d="M194.196 253.763A15.955 15.955 0 0 1 176 250.461c5.9 5.9 16 1.722 16-6.627V12.166c0-8.349-10.1-12.528-16-6.627a15.955 15.955 0 0 1 18.196-3.302l52.746 25.399A16 16 0 0 1 256 42.056v171.888a16 16 0 0 1-9.058 14.42l-52.746 25.399Z"
+          fill="#1F9CF0"
+        />
+      </g>
     </svg>
   )
 }
 
 export function VSCodeActivityBar() {
   return (
-    <div className="hero-activity-bar pt-5 pb-3 gap-1 border-r border-border bg-surface-light/70">
-      <div className="mb-4 flex h-9 w-9 items-center justify-center" title="VS Code">
-        <VSCodeLogo />
+    <div className="hero-activity-bar border-r border-border bg-surface-light/70">
+      <div className="hero-activity-bar-logo" title="VS Code">
+        <VSCodeLogo size={18} />
       </div>
       {ACTIVITY_ITEMS.map((item) => {
         const active = Boolean(item.active)
@@ -142,7 +168,7 @@ export function YamlLine({ line, colonIdx }: { line: string; colonIdx: number })
 
 export function YamlEditorPane({ lines }: { lines: string[] }) {
   return (
-    <div className="flex flex-col flex-1 min-w-0 min-h-[240px] sm:min-h-0 bg-[#0b1220]">
+    <div className="flex min-h-[240px] min-w-0 flex-1 flex-col bg-panel sm:min-h-0">
       <div className="flex-1 overflow-auto p-3 sm:p-4 font-mono text-[11px] sm:text-xs leading-6 text-left">
         {lines.map((line, i) => {
           const colonIdx = line.indexOf(':')
@@ -202,10 +228,10 @@ export default function VSCodeDemoFrame({
   minHeightClass?: string
 }) {
   return (
-    <div className="glow rounded-2xl overflow-clip border border-border bg-surface">
-      <div className={`flex ${minHeightClass}`}>
+    <div className="glow overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className={`flex min-h-0 overflow-hidden ${minHeightClass}`}>
         <VSCodeActivityBar />
-        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
       </div>
     </div>
   )

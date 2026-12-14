@@ -1,16 +1,44 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --color-primary: #6366f1;
-  --color-primary-light: #818cf8;
-  --color-primary-dark: #4f46e5;
+  /*
+   * design-taste-frontend deal (software / developer) + Multimeter logo
+   * Logo gradient: #818cf8 → #06b6d4. Accent = logo cyan on night ground.
+   */
+  --font-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-ink: #e9edf3;
+  --color-muted: #9196a0;
+  --color-primary: #06b6d4;
+  --color-primary-light: #22d3ee;
+  --color-primary-dark: #0891b2;
+  --color-brand-indigo: #818cf8;
   --color-accent: #06b6d4;
   --color-accent-light: #22d3ee;
-  --color-surface: #0f172a;
-  --color-surface-light: #1e293b;
-  --color-surface-lighter: #334155;
-  --color-border: #334155;
+  /* One cool-charcoal family — avoid blue slabs next to pure black */
+  --color-surface: #0a0d12;
+  --color-surface-light: #12161e;
+  --color-surface-lighter: #181e28;
+  --color-border: #2a3140;
+  --color-panel: #0c1018;
+  --color-panel-raised: #141922;
+  --color-panel-border: #2a3140;
+}
+
+:root {
+  --nav: 64px;
+  /* Equal vertical pads so section seams (end → next) stay aligned */
+  --padt: 96px;
+  --padb: 96px;
+  --hgap: 28px;
+  --hpadb: 48px;
+  --bar: 0px;
+  --container: 1280px;
+  --gut: clamp(1.25rem, 4vw, 5rem);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 180ms;
+  --r-btn: 8px;
 }
 
 summary {
@@ -28,8 +56,8 @@ summary::-webkit-details-marker {
   max-width: calc(100vw - 1rem);
   pointer-events: none;
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #0b1220;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-light);
   padding: 0.5rem 0.75rem;
   text-align: left;
   font-size: 0.75rem;
@@ -37,26 +65,219 @@ summary::-webkit-details-marker {
   line-height: 1.5;
   letter-spacing: normal;
   text-transform: none;
-  color: #cbd5e1;
-  box-shadow: 0 20px 40px rgba(2, 6, 23, 0.55);
+  color: var(--color-muted);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
 }
 
 html {
-  scroll-behavior: smooth;
+  color-scheme: dark;
+  scroll-behavior: auto;
+  scroll-padding-top: calc(var(--nav) + env(safe-area-inset-top, 0px) + 12px);
   overflow-x: clip;
   max-width: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 body {
   font-family: var(--font-sans);
   background-color: var(--color-surface);
-  color: #e2e8f0;
+  color: var(--color-ink);
   margin: 0;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
   overscroll-behavior-x: none;
   max-width: 100%;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+/* design-taste-frontend layout shell (adapted for React + mobile).
+   Non-hero sections size to content with equal --padt/--padb so seams align.
+   Opt into one-screen min-height with style="--h: 1" only when content fills it. */
+.taste-section {
+  position: relative;
+  min-height: calc(var(--h, 0) * 100svh);
+  height: auto;
+  padding-top: calc(var(--padt) + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--padb) + var(--bar) + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  scroll-margin-top: calc(var(--nav) + env(safe-area-inset-top, 0px) + 12px);
+  overflow: visible;
+}
+
+.taste-section[data-enter] {
+  padding-top: 0;
+  padding-bottom: 0;
+  min-height: 100svh;
+  height: auto;
+  overflow: visible;
+}
+
+.taste-wrap {
+  width: min(100%, var(--container));
+  margin-inline: auto;
+  padding-inline: max(var(--gut), env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+}
+
+@media (min-width: 1024px) {
+  .taste-section[data-enter] {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+}
+
+.taste-hero-ground {
+  background:
+    radial-gradient(
+      ellipse 68% 48% at 50% 0%,
+      color-mix(in srgb, var(--color-primary) 12%, transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 48% 36% at 78% 16%,
+      color-mix(in srgb, var(--color-brand-indigo) 8%, transparent) 0%,
+      transparent 52%
+    ),
+    linear-gradient(
+      180deg,
+      var(--color-surface-light) 0%,
+      var(--color-surface) 62%
+    );
+}
+
+.taste-hero-window {
+  /* No fade mask — product UI (expects / request / response) must stay fully readable */
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+.taste-btn {
+  border-radius: var(--r-btn);
+  touch-action: manipulation;
+  transition:
+    transform var(--dur) var(--ease),
+    background-color 150ms var(--ease),
+    border-color 150ms var(--ease),
+    color 150ms var(--ease),
+    box-shadow 150ms var(--ease);
+}
+
+.taste-btn:focus {
+  outline: none;
+}
+
+.taste-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.taste-btn-primary {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.taste-btn-secondary {
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  color: var(--color-ink);
+  background: transparent;
+}
+
+.taste-heading {
+  text-wrap: balance;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .taste-btn-primary:hover {
+    background: color-mix(in srgb, var(--color-primary) 86%, var(--color-surface));
+    transform: translateY(-1px);
+  }
+
+  .taste-btn-secondary:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    transform: translateY(-1px);
+  }
+
+  .taste-btn:active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  a.taste-card-link:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes taste-hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-hero-enter] > * {
+  animation: taste-hero-enter 0.7s var(--ease) both;
+}
+
+[data-hero-enter] > *:nth-child(1) { animation-delay: 0.05s; }
+[data-hero-enter] > *:nth-child(2) { animation-delay: 0.16s; }
+[data-hero-enter] > *:nth-child(3) { animation-delay: 0.28s; }
+[data-hero-enter] > *:nth-child(4) { animation-delay: 0.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-hero-enter] > * {
+    animation: none;
+  }
+
+  .taste-btn:hover,
+  .taste-btn:active,
+  a.taste-card-link:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --padt: 48px;
+    --padb: 48px;
+    --hgap: 8px;
+    --gut: 1rem;
+  }
+
+  .taste-section[data-enter] {
+    min-height: auto;
+  }
+
+  .taste-section:not([data-enter]) {
+    min-height: 0;
+  }
+
+  .taste-hero-frame {
+    margin-top: 1.25rem;
+  }
+
+  .taste-hero-window {
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+}
+
+.site-nav {
+  padding-top: env(safe-area-inset-top, 0px);
+  height: calc(var(--nav) + env(safe-area-inset-top, 0px));
 }
 
 #root {
@@ -81,14 +302,38 @@ body {
   overflow-y: auto;
 }
 
-/* Always flex — do not use Tailwind `hidden sm:flex`. Chrome clips that
-   pattern on left columns (same bug as the docs sidebar). */
+/* Activity bar: hide on phones so the product frame stays readable.
+   From sm up, keep display:flex (avoid Tailwind hidden/flex toggles that
+   Chrome has clipped on this site's left columns before).
+   Top/side inset clears the parent rounded-2xl overflow clip on the VS Code mark. */
 .hero-activity-bar {
-  display: flex;
+  display: none;
   width: 3rem;
   flex-shrink: 0;
   flex-direction: column;
   align-items: center;
+  padding: 1.35rem 0 0.75rem;
+  gap: 0.25rem;
+  box-sizing: border-box;
+}
+
+.hero-activity-bar-logo {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  margin-bottom: 0.75rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-vscode-logo {
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .hero-activity-bar {
+    display: flex;
+  }
 }
 
 /* Site navbar layout only — show/hide of desktop vs mobile chrome is done in
@@ -171,13 +416,12 @@ body {
   padding: 0.1rem 0.45rem;
   border: 1px solid var(--color-border);
   border-radius: 0.375rem;
-  background: color-mix(in srgb, var(--color-surface-light) 80%, transparent);
-  color: #e2e8f0;
+  background: var(--color-surface-lighter);
+  color: var(--color-ink);
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 
 .docs-ui-btn-label {
@@ -234,12 +478,15 @@ body {
   background: var(--color-surface);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-surface-lighter);
+  background: #b8c4d4;
   border-radius: 4px;
 }
 
 .gradient-text {
-  color: #818cf8;
+  background-image: linear-gradient(115deg, #818cf8 0%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Waiting = off-screen. In-view FadeIn always flips to `.is-in` so content cannot stay invisible. */
@@ -322,18 +569,18 @@ body {
   height: 2.75rem;
   padding: 0;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(2, 6, 23, 0.85);
-  color: #fff;
-  box-shadow: 0 12px 30px rgba(2, 12, 27, 0.4);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 15%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  color: var(--color-ink);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--color-surface) 40%, transparent);
   backdrop-filter: blur(8px);
   transform: translateY(-50%);
   cursor: pointer;
 }
 
 .playlist-next:hover {
-  border-color: rgba(56, 189, 248, 0.4);
-  color: #bae6fd;
+  border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  color: var(--color-primary-light);
 }
 
 .compare-mobile {
@@ -481,15 +728,53 @@ body {
 }
 
 .glow {
-  box-shadow: 0 0 60px rgba(99, 102, 241, 0.15), 0 0 120px rgba(6, 182, 212, 0.08);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--color-surface) 55%, transparent);
+}
+
+/* Git section — diagonal hatch for missing lines in side-by-side diff */
+.git-diff-hatch {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 3px,
+    color-mix(in srgb, var(--color-border) 65%, transparent) 3px,
+    color-mix(in srgb, var(--color-border) 65%, transparent) 4px
+  );
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
 }
 
 .hero-glow {
-  background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+  background:
+    radial-gradient(
+      ellipse 68% 48% at 50% 0%,
+      color-mix(in srgb, var(--color-primary) 12%, transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 48% 36% at 78% 16%,
+      color-mix(in srgb, var(--color-brand-indigo) 8%, transparent) 0%,
+      transparent 52%
+    );
+}
+
+.brand-atmosphere {
+  background:
+    radial-gradient(
+      ellipse 68% 48% at 85% 0%,
+      color-mix(in srgb, var(--color-primary) 10%, transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 48% 36% at 0% 30%,
+      color-mix(in srgb, var(--color-brand-indigo) 7%, transparent) 0%,
+      transparent 52%
+    );
 }
 
 .docs-prose {
-  color: #cbd5e1;
+  color: var(--color-muted);
   font-size: 0.975rem;
   line-height: 1.7;
 }
@@ -499,7 +784,8 @@ body {
 }
 
 .docs-prose h1 {
-  color: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -508,7 +794,8 @@ body {
 }
 
 .docs-prose h2 {
-  color: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 700;
   margin: 2rem 0 0.75rem;
@@ -516,7 +803,7 @@ body {
 }
 
 .docs-prose h3 {
-  color: #f1f5f9;
+  color: var(--color-ink);
   font-size: 1.1rem;
   font-weight: 600;
   margin: 1.5rem 0 0.5rem;
@@ -527,7 +814,7 @@ body {
 }
 
 .docs-prose a {
-  color: #818cf8;
+  color: var(--color-primary-dark);
   text-decoration: none;
 }
 
@@ -581,8 +868,8 @@ body {
   padding: 1rem 2.75rem 1rem 1.1rem;
   overflow-x: auto;
   border-radius: 0.75rem;
-  border: 1px solid #334155;
-  background: #0b1220;
+  border: 1px solid var(--color-border);
+  background: var(--color-panel);
 }
 
 .docs-prose .docs-codeblock-copy {
@@ -597,9 +884,9 @@ body {
   height: 1.85rem;
   padding: 0;
   border-radius: 0.4rem;
-  border: 1px solid #334155;
-  background: rgba(15, 23, 42, 0.92);
-  color: #94a3b8;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface-light) 92%, transparent);
+  color: var(--color-muted);
   cursor: pointer;
   opacity: 0.55;
   transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
@@ -611,13 +898,13 @@ body {
 }
 
 .docs-prose .docs-codeblock-copy:hover {
-  color: #e2e8f0;
-  border-color: #475569;
-  background: #1e293b;
+  color: var(--color-ink);
+  border-color: var(--color-border);
+  background: var(--color-surface-lighter);
 }
 
 .docs-prose .docs-codeblock-copy:focus-visible {
-  outline: 2px solid #22d3ee;
+  outline: 2px solid var(--color-primary-light);
   outline-offset: 2px;
 }
 
@@ -717,24 +1004,24 @@ body {
 
 .docs-prose th,
 .docs-prose td {
-  border: 1px solid #334155;
+  border: 1px solid var(--color-border);
   padding: 0.55rem 0.75rem;
   text-align: left;
   vertical-align: top;
 }
 
 .docs-prose th {
-  background: #1e293b;
-  color: #f8fafc;
+  background: var(--color-surface-lighter);
+  color: var(--color-ink);
   font-weight: 600;
 }
 
 .docs-prose blockquote {
   margin: 1rem 0;
   padding: 0.5rem 1rem;
-  border-left: 3px solid #6366f1;
-  color: #94a3b8;
-  background: rgba(30, 41, 59, 0.4);
+  border-left: 3px solid var(--color-primary);
+  color: var(--color-muted);
+  background: var(--color-surface-lighter);
 }
 
 .docs-prose hr {
@@ -751,8 +1038,8 @@ body {
   max-width: 100%;
   margin: 1.25rem 0;
   border-radius: 0.75rem;
-  border: 1px solid #334155;
-  background: #0b1220;
+  border: 1px solid var(--color-border);
+  background: var(--color-panel);
 }
 
 .docs-prose .docs-video,

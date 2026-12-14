@@ -17,7 +17,7 @@ const CELLS: Cell[] = [
   {
     id: 'mock-server',
     eyebrow: 'Mock Server',
-    eyebrowClass: 'text-pink-400',
+    eyebrowClass: 'text-primary',
     icon: <Server size={16} />,
     title: 'Mock APIs in YAML',
     description: (
@@ -32,12 +32,12 @@ const CELLS: Cell[] = [
       'Reflect mode and template variables — no extra tools',
       'Start from suites, tests, or the VS Code panel',
     ],
-    bulletClass: 'bg-pink-400',
+    bulletClass: 'bg-primary',
   },
   {
     id: 'documentation',
     eyebrow: 'API Documentation',
-    eyebrowClass: 'text-sky-400',
+    eyebrowClass: 'text-primary',
     icon: <FileText size={16} />,
     title: 'Docs that never go stale.',
     description: (
@@ -52,18 +52,18 @@ const CELLS: Cell[] = [
       'Interactive examples with dark and light themes',
       'Export HTML or Markdown when you need to share',
     ],
-    bulletClass: 'bg-sky-400',
+    bulletClass: 'bg-primary',
   },
   {
     id: 'test-flows',
     eyebrow: 'Test Flows',
-    eyebrowClass: 'text-[#facc15]',
+    eyebrowClass: 'text-primary',
     icon: <Workflow size={16} />,
     title: 'Declarative flows. Not scripts.',
     description: (
       <>
         Multi-step API scenarios as first-class{' '}
-        <code className="text-[#facc15] bg-[#facc15]/10 px-1.5 py-0.5 rounded text-sm">.mmt</code>{' '}
+        <code className="text-primary bg-primary/10 px-1.5 py-0.5 rounded text-sm">.mmt</code>{' '}
         YAML — readable, concise, and easy for humans and AI tools to understand and modify.
       </>
     ),
@@ -72,19 +72,19 @@ const CELLS: Cell[] = [
       'Review paths in a flowchart — edit as code when you need to',
       'Same files in VS Code and CI with testlight',
     ],
-    bulletClass: 'bg-[#facc15]',
+    bulletClass: 'bg-primary',
   },
   {
     id: 'ci-cd',
     eyebrow: 'CI/CD Ready',
-    eyebrowClass: 'text-green-400',
+    eyebrowClass: 'text-primary',
     icon: <Terminal size={16} />,
     title: 'Same tests. Any pipeline.',
     description: (
       <>
-        <code className="text-green-400 bg-green-400/10 px-1.5 py-0.5 rounded text-sm">testlight</code>{' '}
+        <code className="text-primary bg-primary/10 px-1.5 py-0.5 rounded text-sm">testlight</code>{' '}
         runs the same{' '}
-        <code className="text-green-400 bg-green-400/10 px-1.5 py-0.5 rounded text-sm">.mmt</code>{' '}
+        <code className="text-primary bg-primary/10 px-1.5 py-0.5 rounded text-sm">.mmt</code>{' '}
         files you edit in VS Code — no duplicate config.
       </>
     ),
@@ -93,7 +93,7 @@ const CELLS: Cell[] = [
       'JUnit XML and HTML reports for pipeline gates',
       'Env files and presets for dev, staging, and production',
     ],
-    bulletClass: 'bg-green-400',
+    bulletClass: 'bg-primary',
   },
 ]
 
@@ -106,13 +106,13 @@ function FeatureCell({ cell }: { cell: Cell }) {
         {cell.icon}
         {cell.eyebrow}
       </span>
-      <h2 className="text-2xl sm:text-3xl font-semibold text-white mt-3 mb-3">{cell.title}</h2>
-      <p className="text-sm sm:text-base text-slate-400 mb-4 leading-relaxed">{cell.description}</p>
+      <h2 className="font-display text-2xl sm:text-3xl font-semibold text-ink mt-3 mb-3 tracking-tight">{cell.title}</h2>
+      <p className="text-sm sm:text-base text-muted mb-4 leading-relaxed">{cell.description}</p>
       <ul className="space-y-2.5">
         {cell.bullets.map((item) => (
           <li key={item} className="flex items-start gap-3">
             <span className={`mt-1.5 w-1.5 h-1.5 rounded-full ${cell.bulletClass} shrink-0`} />
-            <span className="text-slate-400 text-sm">{item}</span>
+            <span className="text-muted text-sm">{item}</span>
           </li>
         ))}
       </ul>
@@ -122,8 +122,8 @@ function FeatureCell({ cell }: { cell: Cell }) {
 
 export default function MockAndDocs() {
   return (
-    <section className="scroll-mt-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
+    <section className="taste-section scroll-mt-[calc(var(--nav)+12px)]">
+      <div className="taste-wrap">
         <FadeIn>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-12 lg:gap-x-14 lg:gap-y-14">
             {CELLS.map((cell) => (

@@ -8,7 +8,7 @@ import MultimeterLogoMark from './MultimeterLogoMark'
  * Template: Magic UI Orbiting Circles (MIT). Marks: Simple Icons paths.
  */
 
-const GRADIENT = 'linear-gradient(135deg,#22d3ee,#818cf8 40%,#a78bfa 70%,#f472b6)'
+const GRADIENT = 'linear-gradient(115deg,#818cf8 0%,#06b6d4 100%)'
 
 type BrandIcon = { name: string; path?: string; image?: string }
 
@@ -83,7 +83,7 @@ function OrbitChip({ icon, size }: { icon: BrandIcon; size: 'sm' | 'md' }) {
   const glyph = size === 'md' ? 'size-5 sm:size-6' : 'size-4 sm:size-5'
   return (
     <div
-      className={`${box} rounded-full border border-white/10 bg-surface/85 backdrop-blur-sm shadow-lg shadow-purple-500/15 flex items-center justify-center`}
+      className={`${box} rounded-full border border-border bg-surface-light shadow-sm flex items-center justify-center`}
     >
       <span className={glyph}>
         <GradientBrand path={icon.path} image={icon.image} name={icon.name} />
@@ -112,7 +112,7 @@ export default function AiOrbitGraphic({ className = '' }: { className?: string 
       <div className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle,rgba(129,140,248,0.12)_0%,transparent_65%)]" />
 
       <div className="absolute z-10 flex items-center justify-center">
-        <MultimeterLogoMark className="relative size-24 sm:size-28 drop-shadow-[0_4px_12px_rgba(15,23,42,0.45)]" />
+        <MultimeterLogoMark className="relative size-24 sm:size-28 drop-shadow-[0_8px_24px_rgba(8,145,178,0.25)]" />
       </div>
 
       <div className="absolute inset-0 overflow-visible">

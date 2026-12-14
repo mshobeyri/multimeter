@@ -134,22 +134,22 @@ const features: FeatureRow[] = [
 function CellValue({ value }: { value: CompareCell }) {
   if (typeof value === 'string') {
     return (
-      <span className="inline-block max-w-[10rem] text-[13px] leading-snug text-slate-300">
+      <span className="inline-block max-w-[9.5rem] text-[12px] leading-snug text-muted">
         {value}
       </span>
     )
   }
   if (value) {
-    return <Check size={18} className="text-emerald-400 mx-auto" />
+    return <Check size={16} className="mx-auto text-primary" />
   }
-  return <X size={16} className="text-slate-600 mx-auto" />
+  return <X size={14} className="mx-auto text-slate-600" />
 }
 
 function ToolMark({ tool }: { tool: (typeof tools)[number] }) {
   if (tool.logo) {
-    return <img src={tool.logo} alt="" className="w-6 h-6 object-contain" />
+    return <img src={tool.logo} alt="" className="h-5 w-5 object-contain" />
   }
-  return <FileCode size={20} className="text-slate-400" />
+  return <FileCode size={18} className="text-muted" />
 }
 
 function FeatureHelpTip({
@@ -202,7 +202,7 @@ function FeatureLabel({ feature, help }: { feature: string; help?: string }) {
       <span>{feature}</span>
       <button
         type="button"
-        className="inline-flex shrink-0 rounded-full text-slate-400 hover:text-white focus:outline-none focus-visible:text-white"
+        className="inline-flex shrink-0 rounded-full text-muted hover:text-ink focus:outline-none focus-visible:text-ink"
         aria-label={`About ${feature}`}
         aria-describedby={anchor ? tipId : undefined}
         onMouseEnter={(e) => {
@@ -227,44 +227,47 @@ function FeatureLabel({ feature, help }: { feature: string; help?: string }) {
 
 export default function Comparison() {
   return (
-    <section id="comparison" className="scroll-mt-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto">
+    <section
+      id="comparison"
+      className="taste-section scroll-mt-[calc(var(--nav)+12px)]"
+    >
+      <div className="taste-wrap mx-auto max-w-5xl">
         <FadeIn>
-          <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
+          <div className="mb-5 text-center">
+            <h2 className="taste-heading font-display mb-1.5 text-[clamp(1.6rem,2.2vw,2.5rem)] font-bold tracking-tight text-ink">
               How Multimeter compares
             </h2>
-            <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+            <p className="mx-auto max-w-2xl text-sm text-muted sm:text-base">
               Files in Git, inside VS Code — not a cloud collection or a second desktop app.
             </p>
-            <p className="text-sm text-slate-500 mt-6 flex flex-wrap justify-center gap-x-8 gap-y-3">
-              <Link to="/compare/postman" className="text-primary-light hover:text-white">vs Postman</Link>
-              <Link to="/compare/bruno" className="text-primary-light hover:text-white">vs Bruno</Link>
-              <Link to="/compare/rest-client" className="text-primary-light hover:text-white">vs REST Client</Link>
+            <p className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted">
+              <Link to="/compare/postman" className="text-primary hover:text-primary-dark">vs Postman</Link>
+              <Link to="/compare/bruno" className="text-primary hover:text-primary-dark">vs Bruno</Link>
+              <Link to="/compare/rest-client" className="text-primary hover:text-primary-dark">vs REST Client</Link>
             </p>
           </div>
         </FadeIn>
 
         <FadeIn delay={200}>
-          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#101827] shadow-[0_20px_60px_rgba(2,6,23,0.35)]">
-            <table className="w-full min-w-[720px] border-collapse">
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface-light">
+            <table className="w-full min-w-[720px] border-collapse text-[13px] leading-snug">
               <thead>
-                <tr className="border-b border-white/10">
-                  <th className="sticky left-0 z-10 bg-[#1a2336] text-left px-5 py-4 text-xs font-medium uppercase tracking-wider text-slate-500 min-w-44">
+                <tr className="border-b border-border">
+                  <th className="sticky left-0 z-10 min-w-36 bg-surface-lighter px-3 py-2 text-left text-[10px] font-medium uppercase tracking-wider text-muted sm:px-4">
                     Feature
                   </th>
                   {tools.map((tool) => (
                     <th
                       key={tool.key}
-                      className={`px-4 py-4 text-center min-w-[8.5rem] ${
+                      className={`min-w-[7rem] px-2 py-2 text-center ${
                         tool.highlight
-                          ? 'bg-indigo-500/15 border-x border-indigo-400/20'
-                          : 'bg-[#1a2336]'
+                          ? 'border-x border-primary/25 bg-primary/15'
+                          : 'bg-surface-lighter'
                       }`}
                     >
-                      <div className="flex flex-col items-center gap-2">
+                      <div className="flex items-center justify-center gap-1.5">
                         <ToolMark tool={tool} />
-                        <span className={`text-sm font-semibold ${tool.highlight ? 'text-white' : 'text-slate-300'}`}>
+                        <span className={`text-xs font-semibold ${tool.highlight ? 'text-ink' : 'text-muted'}`}>
                           {tool.name}
                         </span>
                       </div>
@@ -274,19 +277,19 @@ export default function Comparison() {
               </thead>
               <tbody>
                 {features.map((row, index) => {
-                  const zebra = index % 2 === 0 ? 'bg-[#151d2f]' : 'bg-[#101827]'
+                  const zebra = index % 2 === 0 ? 'bg-surface-light' : 'bg-surface'
                   return (
-                    <tr key={row.feature} className={`border-b border-white/5 last:border-0 ${zebra}`}>
-                      <td className={`sticky left-0 z-10 px-5 py-3.5 text-sm text-slate-200 ${zebra}`}>
+                    <tr key={row.feature} className={`border-b border-border last:border-0 ${zebra}`}>
+                      <td className={`sticky left-0 z-10 px-3 py-1.5 text-ink sm:px-4 ${zebra}`}>
                         <FeatureLabel feature={row.feature} help={row.help} />
                       </td>
                       {tools.map((tool) => (
                         <td
                           key={tool.key}
-                          className={`px-4 py-3.5 text-center ${
+                          className={`px-2 py-1.5 text-center ${
                             tool.highlight
-                              ? 'bg-indigo-500/10 text-white border-x border-indigo-400/15'
-                              : 'text-slate-400'
+                              ? 'border-x border-primary/20 bg-primary/10 text-ink'
+                              : 'text-muted'
                           }`}
                         >
                           <CellValue value={row.values[tool.key]} />

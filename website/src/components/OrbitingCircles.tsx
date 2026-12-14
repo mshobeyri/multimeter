@@ -54,8 +54,8 @@ export function OrbitingCircles({
             <linearGradient id={ringId} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.6" />
               <stop offset="35%" stopColor="#818cf8" stopOpacity="0.5" />
-              <stop offset="70%" stopColor="#a78bfa" stopOpacity="0.5" />
-              <stop offset="100%" stopColor="#f472b6" stopOpacity="0.6" />
+              <stop offset="70%" stopColor="#818cf8" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.6" />
             </linearGradient>
           </defs>
           <circle
