@@ -130,16 +130,12 @@ body {
 }
 
 .taste-hero-ground {
+  /* Cyan wash only — no indigo orb (brand / anti-vibe) */
   background:
     radial-gradient(
-      ellipse 68% 48% at 50% 0%,
-      color-mix(in srgb, var(--color-primary) 12%, transparent) 0%,
+      ellipse 70% 46% at 50% 0%,
+      color-mix(in srgb, var(--color-primary) 10%, transparent) 0%,
       transparent 58%
-    ),
-    radial-gradient(
-      ellipse 48% 36% at 78% 16%,
-      color-mix(in srgb, var(--color-brand-indigo) 8%, transparent) 0%,
-      transparent 52%
     ),
     linear-gradient(
       180deg,
@@ -732,34 +728,6 @@ body {
   );
   border-top: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
-}
-
-.hero-glow {
-  background:
-    radial-gradient(
-      ellipse 68% 48% at 50% 0%,
-      color-mix(in srgb, var(--color-primary) 12%, transparent) 0%,
-      transparent 58%
-    ),
-    radial-gradient(
-      ellipse 48% 36% at 78% 16%,
-      color-mix(in srgb, var(--color-brand-indigo) 8%, transparent) 0%,
-      transparent 52%
-    );
-}
-
-.brand-atmosphere {
-  background:
-    radial-gradient(
-      ellipse 68% 48% at 85% 0%,
-      color-mix(in srgb, var(--color-primary) 10%, transparent) 0%,
-      transparent 58%
-    ),
-    radial-gradient(
-      ellipse 48% 36% at 0% 30%,
-      color-mix(in srgb, var(--color-brand-indigo) 7%, transparent) 0%,
-      transparent 52%
-    );
 }
 
 .docs-prose {

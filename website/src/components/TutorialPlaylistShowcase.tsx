@@ -95,7 +95,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
             href={linkMatch[2]}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sky-300 underline decoration-sky-400/40 underline-offset-4 hover:text-sky-200"
+            className="text-primary-light underline decoration-primary/40 underline-offset-4 hover:text-primary"
           >
             {linkMatch[1]}
           </a>,
@@ -105,20 +105,20 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
       nodes.push(
         <code
           key={`${keyPrefix}-${match.index}`}
-          className="rounded bg-white/8 px-1.5 py-0.5 text-[0.92em] text-sky-100"
+          className="rounded bg-panel px-1.5 py-0.5 text-[0.92em] text-primary-light"
         >
           {token.slice(1, -1)}
         </code>,
       )
     } else if (token.startsWith('**')) {
       nodes.push(
-        <strong key={`${keyPrefix}-${match.index}`} className="font-semibold text-white">
+        <strong key={`${keyPrefix}-${match.index}`} className="font-semibold text-ink">
           {token.slice(2, -2)}
         </strong>,
       )
     } else if (token.startsWith('*')) {
       nodes.push(
-        <em key={`${keyPrefix}-${match.index}`} className="italic text-slate-200">
+        <em key={`${keyPrefix}-${match.index}`} className="italic text-muted">
           {token.slice(1, -1)}
         </em>,
       )
@@ -129,7 +129,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
           href={token}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sky-300 underline decoration-sky-400/40 underline-offset-4 hover:text-sky-200 break-all"
+          className="break-all text-primary-light underline decoration-primary/40 underline-offset-4 hover:text-primary"
         >
           {token}
         </a>,
@@ -319,33 +319,33 @@ export default function TutorialPlaylistShowcase({
 
         return (
           <FadeIn key={video.id} delay={videoIndex * 75}>
-            <div className="overflow-hidden rounded-[30px] border border-white/10 bg-slate-900/60 transition-all duration-300">
+            <div className="overflow-hidden rounded-[30px] border border-border bg-surface-light/40 transition-all duration-300">
               <div className="grid grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="flex flex-col justify-between p-7 sm:p-8 xl:p-10">
                   <div>
                     {showPrefixBadge && (
-                      <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs uppercase tracking-[0.24em] text-sky-200">
+                      <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs uppercase tracking-[0.24em] text-primary-light">
                         <MonitorPlay size={12} />
                         {meta.prefix}
                       </div>
                     )}
-                    <h3 className="mt-5 text-2xl font-bold leading-tight text-white sm:text-3xl">
+                    <h3 className="mt-5 text-2xl font-bold leading-tight text-ink sm:text-3xl">
                       {displayTitle}
                     </h3>
                     <div className="mt-5">
                       <div className={`relative pr-1 ${canCollapse && !isExpanded ? 'max-h-[18rem] overflow-hidden' : ''}`}>
-                        <div className="space-y-4 text-sm">
+                        <div className="space-y-4 text-sm text-muted">
                           {renderMarkdown(video.description)}
                         </div>
                         {canCollapse && !isExpanded && (
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-900/95 via-slate-900/70 to-transparent" />
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface via-surface/80 to-transparent" />
                         )}
                       </div>
                       {canCollapse && (
                         <button
                           type="button"
                           onClick={() => toggleExpanded(video.id)}
-                          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-sky-300 transition-colors hover:text-sky-200"
+                          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-primary-light"
                         >
                           {isExpanded ? 'See less' : 'See more'}
                         </button>
@@ -376,18 +376,18 @@ export default function TutorialPlaylistShowcase({
 
       <section className="px-4 sm:px-0 lg:px-0">
         <FadeIn>
-          <div className="mx-auto max-w-4xl rounded-[32px] border border-white/10 bg-[linear-gradient(135deg,rgba(14,165,233,0.16),rgba(99,102,241,0.14),rgba(15,23,42,0.88))] p-12 text-center shadow-[0_20px_80px_rgba(2,12,27,0.35)]">
-            <h2 className="mb-4 text-2xl font-bold text-white sm:text-3xl">
+          <div className="mx-auto max-w-4xl rounded-[32px] border border-border bg-surface-light/50 p-12 text-center">
+            <h2 className="mb-4 text-2xl font-bold text-ink sm:text-3xl">
               Want to run these flows in your own repo?
             </h2>
-            <p className="mb-8 text-slate-400">
+            <p className="mb-8 text-muted">
               Install Multimeter, open one of the sample projects, and start building API and test flows without leaving VS Code.
             </p>
             <a
               href="https://marketplace.visualstudio.com/items?itemName=mshobeyri.multimeter"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-8 py-3.5 text-base font-semibold text-white transition-all shadow-lg shadow-primary/25 hover:bg-primary-dark"
+              className="taste-btn taste-btn-primary inline-flex items-center gap-2 px-8 py-3.5 text-base font-semibold"
             >
               Install VS Code Extension
               <ArrowRight size={16} />

@@ -109,7 +109,13 @@ export default function AiOrbitGraphic({ className = '' }: { className?: string 
       className={`relative mx-auto flex h-[440px] w-full max-w-lg items-center justify-center sm:h-[520px] ${className}`}
       aria-hidden="true"
     >
-      <div className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle,rgba(129,140,248,0.12)_0%,transparent_65%)]" />
+      <div
+        className="absolute inset-[6%] rounded-full"
+        style={{
+          background:
+            'radial-gradient(circle, color-mix(in srgb, var(--color-primary) 12%, transparent) 0%, transparent 65%)',
+        }}
+      />
 
       <div className="absolute z-10 flex items-center justify-center">
         <MultimeterLogoMark className="relative size-24 sm:size-28 drop-shadow-[0_8px_24px_rgba(8,145,178,0.25)]" />

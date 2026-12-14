@@ -37,8 +37,7 @@ export default function Replaces() {
             Open Source
           </span>
           <h2 className="text-3xl sm:text-4xl font-bold text-ink mt-3 mb-4">
-            100% free and{' '}
-            <span className="gradient-text">open source</span>
+            100% free and open source
           </h2>
           <p className="text-lg text-muted max-w-2xl mx-auto mb-12">
             Multimeter is open source under the Apache License 2.0. Use it for any project,

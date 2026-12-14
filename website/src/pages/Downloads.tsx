@@ -259,11 +259,7 @@ export default function Downloads() {
 
       <PageHero
         eyebrow="Install"
-        title={
-          <>
-            Get <span className="gradient-text">Multimeter</span>
-          </>
-        }
+        title="Get Multimeter"
         lead="Editor extension for VS Code and Cursor, MCP for agents, and the testlight CLI for CI."
       >
         <div className="mt-6 flex flex-wrap gap-3">

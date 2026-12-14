@@ -3,8 +3,6 @@ import FadeIn from '../components/FadeIn'
 import AiOrbitGraphic from '../components/AiOrbitGraphic'
 import { ArrowRight, Orbit } from 'lucide-react'
 
-const LOGO_GRADIENT = 'linear-gradient(115deg,#818cf8 0%,#06b6d4 100%)'
-
 const POINTS = [
   'Small Git-native files — agents open one area, not a giant Postman collection',
   'API files as a proxy — many tests share one inputs/outputs contract',
@@ -29,8 +27,7 @@ export default function WhyAiIntegrity() {
                 AI integrity
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-bold text-ink mt-3 mb-4 leading-snug tracking-tight">
-                Other tools can use AI too.{' '}
-                <span className="gradient-text">Multimeter keeps you in control.</span>
+                Other tools can use AI too. Multimeter keeps you in control.
               </h2>
               <p className="text-base sm:text-lg text-muted mb-5 leading-relaxed">
                 With first-class flows and short YAML files, you can immediately see what a test
@@ -46,8 +43,7 @@ export default function WhyAiIntegrity() {
               </ul>
               <Link
                 to="/why-ai"
-                className="group inline-flex items-center justify-center gap-3 text-white px-7 sm:px-9 py-3.5 sm:py-4 rounded-lg text-base sm:text-lg font-semibold transition-opacity hover:opacity-90"
-                style={{ backgroundImage: LOGO_GRADIENT }}
+                className="taste-btn taste-btn-primary group inline-flex items-center justify-center gap-3 px-7 sm:px-9 py-3.5 sm:py-4 text-base sm:text-lg font-semibold"
               >
                 Why Multimeter is better with AI
                 <ArrowRight

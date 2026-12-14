@@ -43,8 +43,7 @@ export default function Reports() {
               Test Reports
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold text-ink mt-3 mb-4">
-              Reports that fit your{' '}
-              <span className="gradient-text">workflow</span>
+              Reports that fit your workflow
             </h2>
             <p className="text-lg text-muted max-w-2xl mx-auto leading-relaxed">
               Generate structured functional and beta load test reports from every run — in the IDE,
