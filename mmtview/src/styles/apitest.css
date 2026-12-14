@@ -1051,12 +1051,28 @@
   box-sizing: border-box;
 }
 
-/* Edit / Telescope / Sandbox — icon-only trigger; dropdown lists icon + name. */
+/* Edit / Telescope / Sandbox — expanded icon row when space allows; else menu. */
 .apitest-mode-menu {
   position: relative;
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  gap: 2px;
+}
+
+.apitest-mode-menu.is-expanded {
+  gap: 2px;
+}
+
+.apitest-mode-inline-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.apitest-mode-inline-btn .apitest-mode-custom-icon {
+  width: 19.2px;
+  height: 19.2px;
 }
 
 .apitest-mode-menu-panel {
@@ -1133,7 +1149,7 @@
   flex-shrink: 0;
 }
 
-/* Sandbox: whole tester is dimmed and framed — scratch edits, YAML still drives. */
+/* Sandbox: frame the API tester only (no opacity dim). */
 @property --sandbox-neon-angle {
   syntax: "<angle>";
   inherits: false;
@@ -1142,7 +1158,6 @@
 
 .apitest-root--sandbox {
   position: relative;
-  opacity: 0.85;
   /* soft base frame; neon beam rides on top via ::before */
   box-shadow: inset 0 0 0 1px rgba(194, 163, 90, 0.35);
   border-radius: 10px;

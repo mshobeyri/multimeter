@@ -479,8 +479,9 @@
       },
       {
         "command": "multimeter.environment.focus",
-        "title": "Focus Environment Variables",
-        "category": "Multimeter"
+        "title": "Show Environment Variables",
+        "category": "Multimeter",
+        "icon": "$(globe)"
       },
       {
         "command": "multimeter.environment.clear",
@@ -671,6 +672,11 @@
           "command": "multimeter.mmt.show.yaml",
           "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor",
           "group": "navigation@12"
+        },
+        {
+          "command": "multimeter.environment.focus",
+          "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor",
+          "group": "navigation@13"
         },
         {
           "command": "multimeter.mmt.show.as.mmt",

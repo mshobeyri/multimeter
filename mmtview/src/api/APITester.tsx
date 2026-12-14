@@ -45,7 +45,7 @@ import ResponseDuration from "../components/ResponseDuration";
 import ResponseStatus from "../components/ResponseStatus";
 import VEditor from "../components/VEditor";
 import { FileContext } from "../fileContext";
-import { showEnvironmentPanel, showHistoryPanel } from "../vsAPI";
+import { showHistoryPanel } from "../vsAPI";
 import { useAPITesterLogic } from "./useAPITesterLogic";
 import RequestModeDrawer, {
   type RequestViewMode,
@@ -1713,15 +1713,6 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           mode={requestViewMode}
           onChange={(mode) => { void handleRequestViewModeChange(mode); }}
         />
-        <button
-          type="button"
-          className="button-icon no-shrink section-edit-toggle apitest-header-tool-btn"
-          onClick={() => showEnvironmentPanel()}
-          title="Show Environment Variables"
-          aria-label="Show Environment Variables"
-        >
-          <span className="codicon codicon-globe" aria-hidden />
-        </button>
       </div>
       <FadePane paneKey={editorTab} className="apitest-pane-fill" durationMs={100}>
 
