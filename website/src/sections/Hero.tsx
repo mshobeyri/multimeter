@@ -7,29 +7,28 @@ export default function Hero() {
   return (
     <section
       className="taste-section relative"
-      style={{ ['--h' as string]: 1 }}
       data-enter
       aria-label="Multimeter"
     >
       <div className="absolute inset-0 -z-10 taste-hero-ground" aria-hidden="true" />
 
-      <div className="taste-wrap flex min-h-[100svh] flex-col items-center pt-[calc(var(--nav)+env(safe-area-inset-top,0px)+var(--hgap))] pb-8 lg:pb-10">
+      <div className="taste-wrap flex flex-col items-center pt-[calc(var(--nav)+env(safe-area-inset-top,0px)+var(--hgap))] pb-12 sm:pb-14 lg:pb-16">
         <div
           className="taste-hero-text mx-auto w-full max-w-[55rem] shrink-0 text-center"
           data-hero-enter
         >
-          <p className="mb-2 inline-flex items-center justify-center gap-2 font-display text-[clamp(1.25rem,2.8vw,1.75rem)] font-semibold tracking-[-0.03em] text-ink sm:mb-3">
+          <p className="mb-3 inline-flex items-center justify-center gap-2 font-display text-[clamp(1.25rem,2.8vw,1.75rem)] font-semibold tracking-[-0.03em] text-ink sm:mb-4">
             <MultimeterLogoMark className="h-6 w-6 sm:h-7 sm:w-7" />
             Multimeter
           </p>
           <h1 className="taste-heading font-display mx-auto max-w-[18ch] text-[clamp(1.45rem,5.5vw,2.85rem)] font-medium leading-[1.05] tracking-[-0.035em] text-ink sm:max-w-[16ch]">
             Git-native API test flows in your editor
           </h1>
-          <p className="taste-hero-lead mx-auto mt-1.5 hidden max-w-[40ch] text-[0.9rem] leading-relaxed text-muted sm:mt-2 sm:block sm:max-w-[52ch] sm:text-[clamp(0.9rem,1vw,1.05rem)]">
+          <p className="taste-hero-lead mx-auto mt-3 hidden max-w-[40ch] text-[0.9rem] leading-relaxed text-muted sm:mt-4 sm:block sm:max-w-[52ch] sm:text-[clamp(0.9rem,1vw,1.05rem)]">
             Declarative YAML scenarios — not scripts. Same files for humans, agents, and CI.
             Apache 2.0. No account.
           </p>
-          <div className="mt-3 flex w-full flex-col items-stretch gap-2 sm:mt-3.5 sm:w-auto sm:flex-row sm:items-center sm:justify-center sm:gap-2.5">
+          <div className="mt-5 flex w-full flex-col items-stretch gap-2 sm:mt-6 sm:w-auto sm:flex-row sm:items-center sm:justify-center sm:gap-2.5">
             <a
               href="https://marketplace.visualstudio.com/items?itemName=mshobeyri.multimeter"
               target="_blank"
@@ -50,7 +49,7 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="taste-hero-frame relative mt-3 w-full max-w-[80rem] sm:mt-5 lg:mt-5">
+        <div className="taste-hero-frame relative mt-8 w-full max-w-[80rem] sm:mt-10 lg:mt-12">
           <div className="taste-hero-window mx-auto w-full max-w-[72rem] px-0 sm:px-2">
             <HeroIllustration />
           </div>

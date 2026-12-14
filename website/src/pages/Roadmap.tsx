@@ -270,10 +270,10 @@ export default function Roadmap() {
                       <div
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 bg-surface ${
                           allDone
-                            ? 'border-green-400'
+                            ? 'border-primary'
                             : hasInProgress
                               ? 'border-yellow-400'
-                              : 'border-slate-600'
+                              : 'border-border'
                         }`}
                       >
                         {allDone ? (
