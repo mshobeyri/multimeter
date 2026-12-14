@@ -2,6 +2,7 @@ import {yamlToAPIStrict} from '../parse/apiParsePack';
 import {parseExpectValue} from '../jser/JSerTestFlow';
 import {
   applyOmitToOutgoingRequest,
+  dropOmitForDisplay,
   isOmitSentinel,
   normalizeOmitToNull,
   OMIT_SENTINEL,
@@ -159,6 +160,20 @@ describe('omit in a request built at runtime', () => {
     expect(JSON.parse(stripOmitFromBody(body, 'json'))).toEqual({
       tags: [null, 'stable'],
     });
+  });
+
+  it('drops omit from objects and arrays for telescope display', () => {
+    expect(dropOmitForDisplay({
+      middle: OMIT_SENTINEL,
+      nick: 'bob',
+      tags: [OMIT_SENTINEL, 'stable'],
+      keep_null: null,
+    })).toEqual({
+      nick: 'bob',
+      tags: ['stable'],
+      keep_null: null,
+    });
+    expect(dropOmitForDisplay(OMIT_SENTINEL)).toBeUndefined();
   });
 
   it('drops urlencoded pairs', () => {

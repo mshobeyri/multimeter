@@ -347,4 +347,24 @@ describe('generateJunitXml', () => {
     const xml = generateJunitXml(results);
     expect(xml).not.toContain('load.snapshots');
   });
+
+  it('emits params as properties and overrides git defaults', () => {
+    const results: CollectedResults = {
+      type: 'test',
+      testRuns: [{
+        runId: '1',
+        result: 'passed',
+        steps: [],
+      }],
+    };
+    const xml = generateJunitXml(results, {
+      gitBranch: 'main',
+      gitCommit: 'abcdef12',
+      exportParams: {commit: 'override', version: '1.2.3'},
+    });
+    expect(xml).toContain('<property name="branch" value="main"/>');
+    expect(xml).toContain('<property name="commit" value="override"/>');
+    expect(xml).toContain('<property name="version" value="1.2.3"/>');
+    expect(xml).not.toContain('value="abcdef12"');
+  });
 });

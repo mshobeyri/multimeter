@@ -434,11 +434,17 @@ program.command('run')
           };
           const serializer = serializers[reportFormat];
           if (typeof serializer === 'function') {
+            const cliExportParams = (mmtcore as any).reportExportParams?.resolveExportParams?.(
+                (runOutcome as any)?.suiteExportParams ??
+                    (runOutcome as any)?.suiteExports?.exportParams,
+                (runOutcome as any)?.envVarsUsed || {},
+            );
             reportContent = serializer(collectedResults, {
               projectRoot: reportProjectRoot,
               gitCommit: reportGit.commit,
               gitBranch: reportGit.branch,
               gitTag: reportGit.tag,
+              exportParams: cliExportParams,
             });
           }
           if (reportContent) {
@@ -513,11 +519,16 @@ program.command('run')
                 console.log(`Exporting results to ${resolvedPath}`);
               }
               const git = resolveGitCurrentSnapshot(projectRoot || suiteDir);
+              const exportParams = (mmtcore as any).reportExportParams?.resolveExportParams?.(
+                  suiteExports.exportParams,
+                  (runOutcome as any)?.envVarsUsed || {},
+              );
               const content = serializer(suiteExports.collectedResults, {
                 projectRoot,
                 gitCommit: git.commit,
                 gitBranch: git.branch,
                 gitTag: git.tag,
+                exportParams,
               });
 
               // Create parent directories if they don't exist

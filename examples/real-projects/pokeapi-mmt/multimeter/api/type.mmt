@@ -1,0 +1,16 @@
+type: api
+title: Type
+description: Fetch a type by name or id (damage relations + Pokémon list).
+inputs:
+  name: e:type_name
+outputs:
+  http_status: status
+  id: body[id]
+  name: body[name]
+  double_damage_to_0: body[damage_relations][double_damage_to][0][name]
+  double_damage_from_0: body[damage_relations][double_damage_from][0][name]
+  pokemon_count: body[pokemon]
+url: <<e:base_url>>/type/<<i:name>>
+method: get
+format: json
+timeout: 20000

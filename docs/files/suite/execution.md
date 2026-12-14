@@ -35,7 +35,7 @@ A suite or test run keeps one **public running-server list**. Starting a mock th
 
 #### Suite-level servers (`servers:` field)
 
-Use the top-level `servers:` field to start mock servers at the **beginning of that suite**, before any `items`. Nested suites do the same when that nested suite starts. `environment:` and `export:` stay root-only.
+Use the top-level `servers:` field to start mock servers at the **beginning of that suite**, before any `items`. Nested suites do the same when that nested suite starts. `environment:`, `export:`, and `params:` stay root-only.
 
 ```yaml
 type: suite

@@ -1,0 +1,23 @@
+type: api
+title: Taxonomy suggestions
+description: Autocomplete suggestions for a taxonomy (categories, brands, …).
+inputs:
+  tagtype: categories
+  string: choc
+  lc: en
+outputs:
+  http_status: status
+  api_status: body[status]
+  first_suggestion: body[suggestions][0]
+  suggestion_count: body[suggestions]
+url: <<e:base_url>>/api/v3/taxonomy_suggestions
+query:
+  tagtype: i:tagtype
+  string: i:string
+  lc: i:lc
+method: get
+format: json
+timeout: 30000
+headers:
+  User-Agent: e:user_agent
+

@@ -131,39 +131,9 @@ const groupOrder = [
   'video',
 ]
 
-const groupFrameStyles: Record<string, string> = {
-  api: 'border-sky-400/35 bg-[linear-gradient(180deg,rgba(14,165,233,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(14,165,233,0.08)]',
-  test: 'border-emerald-400/35 bg-[linear-gradient(180deg,rgba(16,185,129,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(16,185,129,0.08)]',
-  environment: 'border-amber-400/35 bg-[linear-gradient(180deg,rgba(245,158,11,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(245,158,11,0.08)]',
-  suite: 'border-fuchsia-400/35 bg-[linear-gradient(180deg,rgba(217,70,239,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(217,70,239,0.08)]',
-  documentation: 'border-violet-400/35 bg-[linear-gradient(180deg,rgba(167,139,250,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(167,139,250,0.08)]',
-  'mock server': 'border-rose-400/35 bg-[linear-gradient(180deg,rgba(251,113,133,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(251,113,133,0.08)]',
-  'load test': 'border-red-400/35 bg-[linear-gradient(180deg,rgba(248,113,113,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(248,113,113,0.08)]',
-  websocket: 'border-cyan-400/35 bg-[linear-gradient(180deg,rgba(34,211,238,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(34,211,238,0.08)]',
-  graphql: 'border-indigo-400/35 bg-[linear-gradient(180deg,rgba(129,140,248,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(129,140,248,0.08)]',
-  grpc: 'border-blue-400/35 bg-[linear-gradient(180deg,rgba(96,165,250,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(96,165,250,0.08)]',
-  flow: 'border-teal-400/35 bg-[linear-gradient(180deg,rgba(45,212,191,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(45,212,191,0.08)]',
-  report: 'border-orange-400/35 bg-[linear-gradient(180deg,rgba(251,146,60,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(251,146,60,0.08)]',
-  tutorial: 'border-lime-400/35 bg-[linear-gradient(180deg,rgba(163,230,53,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(163,230,53,0.08)]',
-  video: 'border-slate-300/25 bg-[linear-gradient(180deg,rgba(148,163,184,0.08),rgba(15,23,42,0.82))] shadow-[0_16px_60px_rgba(148,163,184,0.06)]',
-}
-
-const groupCardStyles: Record<string, string> = {
-  api: 'border-sky-400/35 hover:border-sky-400/55',
-  test: 'border-emerald-400/35 hover:border-emerald-400/55',
-  environment: 'border-amber-400/35 hover:border-amber-400/55',
-  suite: 'border-fuchsia-400/35 hover:border-fuchsia-400/55',
-  documentation: 'border-violet-400/35 hover:border-violet-400/55',
-  'mock server': 'border-rose-400/35 hover:border-rose-400/55',
-  'load test': 'border-red-400/35 hover:border-red-400/55',
-  websocket: 'border-cyan-400/35 hover:border-cyan-400/55',
-  graphql: 'border-indigo-400/35 hover:border-indigo-400/55',
-  grpc: 'border-blue-400/35 hover:border-blue-400/55',
-  flow: 'border-teal-400/35 hover:border-teal-400/55',
-  report: 'border-orange-400/35 hover:border-orange-400/55',
-  tutorial: 'border-lime-400/35 hover:border-lime-400/55',
-  video: 'border-slate-300/25 hover:border-slate-300/40',
-}
+const GROUP_FRAME =
+  'border-border bg-surface-light/50 shadow-[0_16px_48px_color-mix(in_srgb,var(--color-surface)_40%,transparent)]'
+const GROUP_CARD = 'border-border hover:border-primary/40'
 
 function normalizeSpacing(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
@@ -271,12 +241,12 @@ function getGroupMeta(prefix: string): GroupMeta {
   }
 }
 
-function getGroupFrameStyle(groupKey: string): string {
-  return groupFrameStyles[groupKey] || groupFrameStyles.video
+function getGroupFrameStyle(_groupKey: string): string {
+  return GROUP_FRAME
 }
 
-function getGroupCardStyle(groupKey: string): string {
-  return groupCardStyles[groupKey] || groupCardStyles.video
+function getGroupCardStyle(_groupKey: string): string {
+  return GROUP_CARD
 }
 
 function groupVideos(videos: PlaylistVideo[]): Array<{ key: string; meta: GroupMeta; videos: GroupedVideo[] }> {
@@ -577,7 +547,7 @@ export default function PlaylistShowcase({
                 return (
                   <FadeIn key={video.id} delay={0} direction="none" className="playlist-slide">
                     <div
-                      className={`w-full overflow-hidden rounded-2xl border bg-slate-900/60 transition-colors duration-300 hover:bg-slate-900/82 sm:rounded-[30px] ${cardSizeClass} ${getGroupCardStyle(group.key)}`}
+                      className={`w-full overflow-hidden rounded-2xl border bg-panel transition-colors duration-300 hover:bg-surface-lighter sm:rounded-[30px] ${cardSizeClass} ${getGroupCardStyle(group.key)}`}
                     >
                       <div className="grid h-full grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1.2fr)_minmax(24rem,1.8fr)]">
                         <div className="grid min-h-0 grid-rows-[auto_1fr] p-4 sm:p-7 xl:p-8">
@@ -629,18 +599,18 @@ export default function PlaylistShowcase({
 
       <section className="px-0 sm:px-0 lg:px-0">
         <FadeIn>
-          <div className="max-w-4xl mx-auto text-center rounded-2xl border border-white/10 bg-[linear-gradient(135deg,rgba(14,165,233,0.16),rgba(99,102,241,0.14),rgba(15,23,42,0.88))] p-6 shadow-[0_20px_80px_rgba(2,12,27,0.35)] sm:rounded-[32px] sm:p-12">
-            <h2 className="text-xl sm:text-3xl font-bold text-white mb-4">
+          <div className="mx-auto max-w-4xl rounded-2xl border border-border bg-surface-light/50 p-6 text-center sm:rounded-[32px] sm:p-12">
+            <h2 className="mb-4 text-xl font-bold text-ink sm:text-3xl">
               Want to run these flows in your own repo?
             </h2>
-            <p className="text-sm text-slate-400 mb-6 sm:mb-8 sm:text-base">
+            <p className="mb-6 text-sm text-muted sm:mb-8 sm:text-base">
               Install Multimeter, open one of the sample projects, and start building API and test flows without leaving VS Code.
             </p>
             <a
               href="https://marketplace.visualstudio.com/items?itemName=mshobeyri.multimeter"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white px-5 py-3 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-primary/25 sm:px-8 sm:py-3.5 sm:text-base"
+              className="taste-btn taste-btn-primary inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold sm:px-8 sm:py-3.5 sm:text-base"
             >
               Install VS Code Extension
               <ArrowRight size={16} />

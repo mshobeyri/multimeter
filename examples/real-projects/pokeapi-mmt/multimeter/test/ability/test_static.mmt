@@ -1,0 +1,18 @@
+type: test
+title: Ability — static
+import:
+  fixtures: +/fixtures.json
+  api: +/api/ability.mmt
+steps:
+  - call: api
+    id: ability
+    inputs:
+      id_or_name: ${fixtures.ability.static.name}
+    expect:
+      http_status: 200
+      id: 9
+      name: static
+      is_main_series: true
+      generation: generation-iii
+      pokemon_count: >=# 1
+    report: all

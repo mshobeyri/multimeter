@@ -1,6 +1,10 @@
 import type { CollectedResults, TestRunResult, TestStepResult } from './reportCollector';
 import {formatReportNumber, roundReportNumbersDeep} from './reportFormat';
 import {normalizeReportGitBranch, normalizeReportGitCommit, normalizeReportGitTag} from './reportGitCommit';
+import {
+  mergeReportOverviewParams,
+  type ReportExportParams,
+} from './reportExportParams';
 import {applyProjectRootPaths} from './reportPaths';
 import {reportStepTitle} from './reportStepTitle';
 import {
@@ -29,6 +33,8 @@ export interface JunitXmlOptions {
   gitBranch?: string;
   /** Optional git tag(s) on HEAD; emitted as a testsuites property when available. */
   gitTag?: string;
+  /** Suite `params` (already resolved); overrides / appends properties. */
+  exportParams?: ReportExportParams;
 }
 
 function formatTime(ms?: number): string {
@@ -187,19 +193,18 @@ export function generateJunitXml(results: CollectedResults, options?: JunitXmlOp
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
   xml += `<testsuites name="${suiteName}" tests="${totalTests}" failures="${totalFailures}" errors="0" skipped="${totalSkipped}" time="${totalTime}"${timestamp}>\n`;
 
-  if (results.suiteRun?.cancelled || results.load || gitCommit || gitBranch || gitTag) {
+  const exportParams = options?.exportParams;
+  const metaRows = mergeReportOverviewParams([
+    {key: 'cancelled', value: results.suiteRun?.cancelled ? true : undefined},
+    {key: 'branch', value: gitBranch},
+    {key: 'commit', value: gitCommit},
+    {key: 'tag', value: gitTag},
+  ], exportParams);
+  const hasLoadProps = !!results.load;
+  if (metaRows.length > 0 || hasLoadProps) {
     xml += `    <properties>\n`;
-    if (results.suiteRun?.cancelled) {
-      xml += `        <property name="cancelled" value="true"/>\n`;
-    }
-    if (gitBranch) {
-      xml += `        <property name="branch" value="${escapeXml(gitBranch)}"/>\n`;
-    }
-    if (gitCommit) {
-      xml += `        <property name="commit" value="${escapeXml(gitCommit)}"/>\n`;
-    }
-    if (gitTag) {
-      xml += `        <property name="tag" value="${escapeXml(gitTag)}"/>\n`;
+    for (const row of metaRows) {
+      xml += `        <property name="${escapeXml(row.key)}" value="${escapeXml(String(row.value))}"/>\n`;
     }
     if (results.load) {
       const loadProps: Array<[string, any]> = [

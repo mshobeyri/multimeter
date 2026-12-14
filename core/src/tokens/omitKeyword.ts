@@ -89,10 +89,43 @@ export function restoreOmitKeywordInText(text: string): string {
 }
 
 /**
+ * Telescope / editor preview: drop omit leaves entirely (object keys and
+ * array slots). Real `null` values stay. Unlike {@link stripOmitFromRequest},
+ * array holes are not filled with `null` — omitted means not shown.
+ */
+export function dropOmitForDisplay(value: unknown): unknown {
+  if (isOmitSentinel(value)) {
+    return undefined;
+  }
+  if (Array.isArray(value)) {
+    const items: unknown[] = [];
+    for (const item of value) {
+      const next = dropOmitForDisplay(item);
+      if (next !== undefined) {
+        items.push(next);
+      }
+    }
+    return items;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      const next = dropOmitForDisplay(child);
+      if (next !== undefined) {
+        out[key] = next;
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
  * Drop omit-marked fields from a request tree.
  * Whole-value omit in `headers` is kept as the sentinel so the HTTP client
  * can block Multimeter/axios defaults (same as deprecated `_`).
  * Embedded omit inside a header string still removes that header.
+ * Array slots become `null` so wire index shape is preserved.
  */
 export function stripOmitFromRequest(value: any): any {
   if (isOmitSentinel(value)) {

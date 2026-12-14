@@ -11,11 +11,18 @@ import {
   handleRunCurrentDocument,
   panelHasActiveRun,
 } from './mmtAPI/run';
+import {getPanelId} from './mmtAPI/panelId';
 import {stopMocksBoundToEditor} from './mmtAPI/mockRunner';
 import {buildThemeTokenMessage} from './themeTokenColors';
 import {getOnboarding, coachTargetForTask, OnboardingTaskId} from './onboarding';
 import {resolveSourceFormat} from './mmtSourceFormat';
 import {brunoWebviewExtras} from './brunoCollection';
+import {trackEditorOpen} from './telemetry/telemetry';
+import {JSer} from 'mmt-core';
+import {
+  onSuiteRootContentChanged,
+  releaseSuiteSession,
+} from './mmtAPI/suiteFileStore';
 
 export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
   private static instance: MmtEditorProvider|null = null;
@@ -176,6 +183,11 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
     // Add this panel to the active panels set
     this.activeWebviewPanels.add(webviewPanel);
     this.lastOpened = {document, panel: webviewPanel};
+    try {
+      trackEditorOpen(document.getText());
+    } catch {
+      // ignore telemetry failures
+    }
     getOnboarding()?.onOpenedMmt();
 
     // Remove panel when it's disposed
@@ -183,6 +195,12 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
       // Closing the editor aborts any run still bound to this panel.
       if (panelHasActiveRun(webviewPanel)) {
         abortRunsForPanel(webviewPanel);
+      }
+      // Drop suite FileStore RAM when no panel still holds this suite open.
+      try {
+        releaseSuiteSession(document.uri.fsPath, getPanelId(webviewPanel));
+      } catch {
+        // ignore
       }
       // UI-started mocks are bound to this editor; panel-started ones are not.
       stopMocksBoundToEditor(document.uri);
@@ -256,14 +274,22 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
             return;
           }
           // External change (undo, revert, etc.) – push new content.
+          const nextText = document.getText();
           webviewPanel.webview.postMessage({
             command: 'documentContentChanged',
             uri: document.uri.toString(),
-            content: document.getText(),
+            content: nextText,
             ...brunoWebviewExtras(
-                resolveSourceFormat(document.getText(), document.uri.fsPath),
+                resolveSourceFormat(nextText, document.uri.fsPath),
                 document.uri.fsPath),
           });
+          try {
+            if (JSer.fileType(document.uri.fsPath, nextText) === 'suite') {
+              onSuiteRootContentChanged(document.uri.fsPath, nextText);
+            }
+          } catch {
+            // ignore
+          }
         });
 
     const themeListener = vscode.window.onDidChangeActiveColorTheme(() => {
@@ -310,6 +336,16 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
       }
       if (applied && origin === 'host') {
         this.syncWebviewDocument(document);
+      }
+      // Webview edits skip the onDidChangeTextDocument echo; still refresh FileStore.
+      if (applied) {
+        try {
+          if (JSer.fileType(document.uri.fsPath, normalized) === 'suite') {
+            onSuiteRootContentChanged(document.uri.fsPath, normalized);
+          }
+        } catch {
+          // ignore
+        }
       }
       return applied;
     });

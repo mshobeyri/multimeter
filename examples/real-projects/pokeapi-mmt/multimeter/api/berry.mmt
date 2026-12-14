@@ -1,0 +1,17 @@
+type: api
+title: Berry
+description: Fetch a berry by id or name.
+inputs:
+  id_or_name: e:berry_id
+outputs:
+  http_status: status
+  id: body[id]
+  name: body[name]
+  growth_time: body[growth_time]
+  max_harvest: body[max_harvest]
+  firmness: body[firmness][name]
+  natural_gift_type: body[natural_gift_type][name]
+url: <<e:base_url>>/berry/<<i:id_or_name>>
+method: get
+format: json
+timeout: 20000

@@ -12,6 +12,12 @@ export interface ResolveApiRequestOptions {
   refreshRuntimeTokens?: boolean;
   /** Keep YAML/JSON object bodies structured for UI format switching (still resolves e:/i:/r:/c:). */
   preserveStructuredBody?: boolean;
+  /**
+   * Drop omit-marked leaves (default true — wire / Send shape).
+   * Telescope UI passes false so `i:` → omit still shows as `omit` instead of
+   * vanishing (object keys) or becoming `null` (array slots).
+   */
+  stripOmit?: boolean;
 }
 
 /**
@@ -33,7 +39,9 @@ export function resolveApiRequest(
       {
         refreshRuntimeTokens: options.refreshRuntimeTokens,
       }) as Request & {auth?: unknown};
-  request = stripOmitFromRequest(request) as Request & {auth?: unknown};
+  if (options.stripOmit !== false) {
+    request = stripOmitFromRequest(request) as Request & {auth?: unknown};
+  }
 
   if (request.auth) {
     const applied = applyAuthToRequest(

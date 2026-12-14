@@ -1,0 +1,20 @@
+type: api
+title: Attribute groups
+description: Preference attribute groups (Nutri-Score, NOVA, allergens, …) for a locale.
+inputs:
+  lc: en
+outputs:
+  http_status: status
+  api_status: body[status]
+  first_group_id: body[attribute_groups][0][id]
+  first_group_name: body[attribute_groups][0][name]
+  first_attribute_id: body[attribute_groups][0][attributes][0][id]
+url: <<e:base_url>>/api/v3/attribute_groups
+query:
+  lc: i:lc
+method: get
+format: json
+timeout: 30000
+headers:
+  User-Agent: e:user_agent
+

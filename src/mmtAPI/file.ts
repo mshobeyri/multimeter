@@ -9,8 +9,10 @@ import {generateJunitXml} from 'mmt-core/report/junitXml';
 import {generateMmtReport} from 'mmt-core/report/mmtReport';
 import {generateReportHtml} from 'mmt-core/report/reportHtml';
 import {generateReportMarkdown, generateReportMarkdownDetailed} from 'mmt-core/report/reportMarkdown';
+import {resolveExportParams} from 'mmt-core/report/reportExportParams';
 import type {CollectedResults, TestStepResult, TestRunResult} from 'mmt-core/report/reportCollector';
 import type {TestStepStatus} from 'mmt-core/runner/runConfig';
+import {yamlToSuite} from 'mmt-core/parse/suiteParsePack';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import * as fs from 'fs';
@@ -22,6 +24,9 @@ import {resolveSourceFormat} from '../mmtSourceFormat';
 import {brunoWebviewExtras} from '../brunoCollection';
 import {resolveGitCurrentSnapshot} from './gitCommitShort';
 import {textMayNeedGitCurrentSnapshot} from 'mmt-core/tokens/Current';
+import {JSer} from 'mmt-core';
+import {acquireSuiteSession} from './suiteFileStore';
+import {getPanelId} from './panelId';
 
 const DEFAULT_OUTPUT_KEYS = Array.isArray(outputExtractor.DEFAULT_OUTPUT_KEYS) ?
   outputExtractor.DEFAULT_OUTPUT_KEYS : ['body', 'headers', 'cookies', 'status', 'duration'];
@@ -212,6 +217,21 @@ export async function handleLoadDocumentContent(
     gitSnapshot,
     ...brunoWebviewExtras(sourceFormat, document.uri.fsPath),
   });
+
+  // Suite open: show file first (above), then warm FileStore + full hierarchy in
+  // background. Start joins the same pipeline; closing the panel clears RAM.
+  try {
+    if (JSer.fileType(document.uri.fsPath, content) === 'suite') {
+      acquireSuiteSession({
+        suitePath: document.uri.fsPath,
+        panelId: getPanelId(webviewPanel),
+        rootText: content,
+        projectRoot,
+      });
+    }
+  } catch {
+    // ignore warmup kick failures — open must stay instant
+  }
 
   // Send theme token colors with document load (avoids race with early theme post).
   try {
@@ -738,13 +758,36 @@ export async function handleExportMarkdown(message: any) {
   }
 }
 
-const reportSerializers: Record<ReportFormat, (r: CollectedResults, o?: {projectRoot?: string; gitCommit?: string; gitBranch?: string; gitTag?: string}) => string> = {
+const reportSerializers: Record<ReportFormat, (r: CollectedResults, o?: {
+  projectRoot?: string;
+  gitCommit?: string;
+  gitBranch?: string;
+  gitTag?: string;
+  exportParams?: Record<string, string | number | boolean>;
+}) => string> = {
   junit: generateJunitXml,
   mmt: generateMmtReport,
   html: generateReportHtml,
   md: generateReportMarkdown,
   'md-detailed': generateReportMarkdownDetailed,
 };
+
+function resolveDocumentExportParams(
+    document: vscode.TextDocument,
+    envVars: Record<string, unknown> = {},
+): Record<string, string | number | boolean> | undefined {
+  try {
+    const raw = document.getText();
+    const type = String(parseYaml(raw)?.type || '').trim();
+    if (type !== 'suite') {
+      return undefined;
+    }
+    const suite = yamlToSuite(raw);
+    return resolveExportParams(suite.params, envVars);
+  } catch {
+    return undefined;
+  }
+}
 
 const reportDefaults: Record<ReportFormat, {name: string; filters: Record<string, string[]>}> = {
   junit: {name: 'test-results.xml', filters: {'JUnit XML': ['xml']}},
@@ -881,7 +924,11 @@ function webviewDataToCollectedResults(data: any): CollectedResults {
   return {type: 'test', testRuns: []};
 }
 
-export async function handleExportReport(message: any, document: vscode.TextDocument) {
+export async function handleExportReport(
+    message: any,
+    document: vscode.TextDocument,
+    envVars: Record<string, unknown> = {},
+) {
   try {
     const format = message.format as ReportFormat;
     if (!reportSerializers[format]) {
@@ -891,11 +938,13 @@ export async function handleExportReport(message: any, document: vscode.TextDocu
     const results = webviewDataToCollectedResults(message.data || {});
     const projectRoot = findProjectRoot(document.uri.fsPath);
     const git = resolveGitCurrentSnapshot(projectRoot || path.dirname(document.uri.fsPath));
+    const exportParams = resolveDocumentExportParams(document, envVars);
     const content = reportSerializers[format](results, {
       projectRoot,
       gitCommit: git.commit,
       gitBranch: git.branch,
       gitTag: git.tag,
+      exportParams,
     });
     const defaults = reportDefaults[format];
     const docDir = path.dirname(document.uri.fsPath);

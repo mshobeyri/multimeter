@@ -15,7 +15,7 @@ Edit mode shows a tab bar with six tabs:
 | {{btn:filter:Filter}} | `filter.only` / `filter.skip` tags that decide which items run |
 | {{btn:server-environment:Servers}} | Mock server files (`type: server`) started at the beginning of this suite |
 | {{btn:symbol-namespace:Environment}} | Preset, env file, and inline variable overrides for the suite run |
-| {{btn:export:Exports}} | Report export paths (HTML, JSON, Markdown, MMT, JUnit) |
+| {{btn:export:Exports}} | Report export paths (HTML, Markdown, MMT, JUnit) and `params` |
 
 ### Overview
 
@@ -51,7 +51,14 @@ Configure `environment.preset`, `environment.file`, and optional inline `environ
 
 ### Exports
 
-Add output paths for generated reports after a suite run.
+Two sections in the Exports tab:
+
+| Section | YAML field | What you edit |
+|---|---|---|
+| **Files** | `export:` | Report output paths (`.html`, `.xml`, `.md`, `.mmt`). Relative to the suite file, or `+/` for project root. Supports `c:` tokens in paths. |
+| **Params** | `params:` | Extra overview key/values written into every report format. Can override defaults such as `commit`, `branch`, and `tag`. Values are string/number/bool; strings may use `e:` env tokens. |
+
+See [Exports](./exports.md).
 
 ---
 

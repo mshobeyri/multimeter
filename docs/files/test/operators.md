@@ -69,6 +69,7 @@ expect:
 | Numbers in a band | `>=` / `<=` / `<` / `>` (list form) | temperature `>= -80` and `<= 60`, `aqi: >= 0`, `score: >= 0.8` |
 | Fuzzy text | `>N%` | `message: >80% Hello world` |
 | Length / count | `=#`, `>=#`, … | `items: >=# 1`, `hourly.time: =# 24` |
+| Exact list / array value | `check` / `assert` object form | See [Comparing to a list](#comparing-to-a-list) — do **not** use expect list form for this |
 | Presence only (last resort) | `!= null` | Unknown opaque tokens, optional upstream fields |
 
 ```yaml
@@ -90,6 +91,53 @@ expect:
 ```
 
 Pick the tightest expect that stays stable for the API (fixed env dates, public fair-use ranges, documented enums). Loosen only where the upstream value is legitimately free to move.
+
+### Comparing to a list
+
+A YAML list under `expect` / `require` is **multi-check** (several comparisons on the same field), not deep equality to that array. Every entry must pass (AND):
+
+```yaml
+# Wrong if you meant xxx == [1, 2]
+# This runs xxx == 1 and xxx == 2 as two separate checks
+expect:
+  xxx:
+    - 1
+    - 2
+
+# Same multi-check idea with explicit operators (ranges, etc.)
+expect:
+  weather_code:
+    - >= 0
+    - <= 99
+```
+
+Objects still deep-equal fine in `expect` (`body: { message: hello }`). Scalar arrays are the special case.
+
+To assert **deep equality** to a list such as `[1, 2]`, use a [check](./steps/check.md) / [assert](./steps/assert.md) **object form** — there the YAML list is the expected value:
+
+```yaml
+- check:
+    actual: ${step.xxx}
+    operator: ==
+    expected:
+      - 1
+      - 2
+```
+
+Other options:
+
+```yaml
+# Element-wise under expect (plus length when the exact shape matters)
+expect:
+  xxx: =# 2
+  xxx.0: 1
+  xxx.1: 2
+
+# Compare two list-valued outputs
+- check: ${a.xxx} == ${b.xxx}
+```
+
+Membership / substring-style checks (`=@`, `=C`) coerce both sides to string (objects/arrays via JSON); they are not ordered deep equality.
 
 ## Output-path behavior
 

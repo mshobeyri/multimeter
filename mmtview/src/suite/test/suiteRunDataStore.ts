@@ -22,26 +22,32 @@ const EMPTY_OVERVIEW: SuiteRunOverview = {
   hasRunState: false,
 };
 
-function isSkippedDescendant(nodeId: string, ancestorId: string): boolean {
-  if (nodeId === ancestorId) {
-    return false;
-  }
-  return nodeId.startsWith(`${ancestorId}.`);
-}
-
+/**
+ * Skipped nodes that have no skipped ancestor (ancestor = id prefix ending before a '.').
+ * Walks each id's prefixes against a set: O(n * depth), not O(n^2).
+ */
 function countSkipped(runStateById: Record<string, StepStatus>): number {
-  const skippedIds = Object.entries(runStateById)
-    .filter(([, status]) => status === 'skipped')
-    .map(([id]) => id);
+  const skippedIds = new Set<string>();
+  for (const id in runStateById) {
+    if (runStateById[id] === 'skipped') {
+      skippedIds.add(id);
+    }
+  }
   let skipped = 0;
-  for (const id of skippedIds) {
-    const hasSkippedAncestor = skippedIds.some(
-      (other) => other !== id && isSkippedDescendant(id, other),
-    );
+  skippedIds.forEach((id) => {
+    let hasSkippedAncestor = false;
+    let dot = id.lastIndexOf('.');
+    while (dot > 0) {
+      if (skippedIds.has(id.slice(0, dot))) {
+        hasSkippedAncestor = true;
+        break;
+      }
+      dot = id.lastIndexOf('.', dot - 1);
+    }
     if (!hasSkippedAncestor) {
       skipped += 1;
     }
-  }
+  });
   return skipped;
 }
 
@@ -69,6 +75,11 @@ export class SuiteRunDataStore {
   private overview: SuiteRunOverview = { ...EMPTY_OVERVIEW };
   private treeVersion = 0;
   private overviewVersion = 0;
+  /**
+   * Bumped by every reset. Async work that started earlier (report spilling) must not
+   * write results back after a new run reset the store, or stale counts reappear.
+   */
+  private resetEpoch = 0;
   private treeListeners = new Set<() => void>();
   private overviewListeners = new Set<() => void>();
 
@@ -92,6 +103,10 @@ export class SuiteRunDataStore {
 
   getOverview = (): SuiteRunOverview => {
     return this.overview;
+  };
+
+  getResetEpoch = (): number => {
+    return this.resetEpoch;
   };
 
   getReportsById(): Record<string, StepReportItem[]> {
@@ -214,6 +229,7 @@ export class SuiteRunDataStore {
   }
 
   resetReportsAndSpill(): void {
+    this.resetEpoch += 1;
     this.leafReportsById = {};
     this.reportStatsById = {};
     this.spilledReportIds = new Set();
@@ -223,6 +239,7 @@ export class SuiteRunDataStore {
   }
 
   resetAll(): void {
+    this.resetEpoch += 1;
     this.leafReportsById = {};
     this.leafRunStateById = {};
     this.reportStatsById = {};
@@ -232,9 +249,20 @@ export class SuiteRunDataStore {
     this.bumpTree();
   }
 
-  resetPartial(targets: readonly string[]): void {
+  /**
+   * Clear reports/stats under `targets` but keep run state, so `pending` icons
+   * primed by the Run click survive until core emits `running`.
+   */
+  resetPartialReports(targets: readonly string[]): void {
+    this.resetPartial(targets, { keepRunState: true });
+  }
+
+  resetPartial(targets: readonly string[], opts?: { keepRunState?: boolean }): void {
+    this.resetEpoch += 1;
     this.leafReportsById = resetLeafStateMap(this.leafReportsById, targets);
-    this.leafRunStateById = resetLeafStateMap(this.leafRunStateById, targets);
+    if (!opts?.keepRunState) {
+      this.leafRunStateById = resetLeafStateMap(this.leafRunStateById, targets);
+    }
     this.reportStatsById = resetLeafStateMap(this.reportStatsById, targets);
     const spilledRecord = Object.fromEntries(
       Array.from(this.spilledReportIds).map((id) => [id, true]),
@@ -327,11 +355,19 @@ export class SuiteRunDataStore {
     return next;
   }
 
+  /**
+   * Apply a finished spill. Pass the epoch read before the spill started; when a reset
+   * happened in between (new run), the result is stale and is ignored.
+   */
   applySpill(
     spilled: Set<string>,
     stats: Record<string, ReportStepStats>,
     clearedIds: readonly string[],
-  ): void {
+    expectedEpoch?: number,
+  ): boolean {
+    if (expectedEpoch !== undefined && expectedEpoch !== this.resetEpoch) {
+      return false;
+    }
     const next = { ...this.leafReportsById };
     clearedIds.forEach((id) => {
       next[id] = [];
@@ -341,9 +377,11 @@ export class SuiteRunDataStore {
     this.reportStatsById = { ...stats };
     this.syncOverviewFlags();
     this.bumpTree();
+    return true;
   }
 
   clearSpillState(): void {
+    this.resetEpoch += 1;
     this.spilledReportIds = new Set();
     this.reportStatsById = {};
     this.loadingReportIds = new Set();

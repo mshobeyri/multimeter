@@ -1,0 +1,18 @@
+type: test
+title: Type — electric
+import:
+  fixtures: +/fixtures.json
+  api: +/api/type.mmt
+steps:
+  - call: api
+    id: t
+    inputs:
+      name: ${fixtures.type.electric.name}
+    expect:
+      http_status: 200
+      id: 13
+      name: electric
+      double_damage_to_0: =@ flying,water
+      double_damage_from_0: ground
+      pokemon_count: >=# 1
+    report: all

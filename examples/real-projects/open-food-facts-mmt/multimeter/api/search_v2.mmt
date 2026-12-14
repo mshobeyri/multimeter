@@ -1,0 +1,33 @@
+type: api
+title: Search (v2 structured)
+description: Filter products by code / category / brand / Nutri-Score (not full-text). Prefer code= for reliable demos — category search is often slow on production.
+inputs:
+  code: omit
+  categories_tags_en: omit
+  brands_tags: omit
+  nutrition_grades_tags: omit
+  page_size: "5"
+  fields: code,product_name,brands,nutriscore_grade
+outputs:
+  http_status: status
+  count: body[count]
+  page: body[page]
+  page_size: body[page_size]
+  page_count: body[page_count]
+  first_code: body[products][0][code]
+  first_name: body[products][0][product_name]
+  first_brands: body[products][0][brands]
+  second_code: body[products][1][code]
+url: <<e:base_url>>/api/v2/search
+query:
+  code: i:code
+  categories_tags_en: i:categories_tags_en
+  brands_tags: i:brands_tags
+  nutrition_grades_tags: i:nutrition_grades_tags
+  page_size: i:page_size
+  fields: i:fields
+method: get
+format: json
+timeout: 60000
+headers:
+  User-Agent: e:user_agent

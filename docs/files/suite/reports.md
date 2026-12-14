@@ -53,7 +53,7 @@ Stress example: [Suite memory stress](../../../examples/intermediate/30_suite_me
 
 When the suite YAML has parse errors, schema problems, or keys out of canonical order (including misplaced `filter:`), the run bar shows **YAML ERROR**. Click it to jump to the problem in the YAML editor. The runner keeps showing the last valid suite content until the file parses again.
 
-Use {{btn:export:Export}} on the run bar to export the combined suite report. See [Exports](./exports.md) and [Report overview](../report/index.md).
+Use {{btn:export:Export}} on the run bar to export the combined suite report. Suite `params:` (if set) are merged into the report overview the same way as for `export:` auto-writes. See [Exports](./exports.md) and [Report overview](../report/index.md).
 
 ---
 

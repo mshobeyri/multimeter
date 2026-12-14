@@ -1,0 +1,20 @@
+type: api
+title: Pokémon list
+description: Paginated Pokémon list.
+inputs:
+  limit: "3"
+  offset: "0"
+outputs:
+  http_status: status
+  count: body[count]
+  next: body[next]
+  first_name: body[results][0][name]
+  first_url: body[results][0][url]
+  result_count: body[results]
+url: <<e:base_url>>/pokemon
+query:
+  limit: i:limit
+  offset: i:offset
+method: get
+format: json
+timeout: 20000

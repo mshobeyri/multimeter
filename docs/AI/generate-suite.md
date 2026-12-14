@@ -39,9 +39,12 @@ environment:                     # optional, root-only: configure env for suite 
 
 export:                          # optional, root-only: generate reports after completion
   - path/to/report.xml           # supported: .xml (JUnit), .html, .md, .mmt
+
+params:                          # optional, root-only: extra / override report overview fields
+  <name>: <string|number|boolean>  # strings may use e: env tokens
 ```
 
-> **Root-only fields**: `environment` and `export` only take effect when the suite is run directly. When imported by another suite, these fields are ignored. `servers:` on a nested suite start when that nested suite runs (as if those files were at the start of its `items`).
+> **Root-only fields**: `environment`, `export`, and `params` only take effect when the suite is run directly. When imported by another suite, these fields are ignored. `servers:` on a nested suite start when that nested suite runs (as if those files were at the start of its `items`).
 
 > **Legacy alias**: `tests` is still accepted as an alias for `items`, but new suites should use `items`.
 
@@ -149,10 +152,14 @@ title: CI Suite
 export:
   - ./reports/results.xml
   - ./reports/results.html
+params:
+  version: e:version
 items:
   - ./tests/login.mmt
   - ./tests/profile.mmt
 ```
+
+`params` adds overview fields (or overrides `commit` / `branch` / `tag`) in HTML, Markdown, MMT, and JUnit. Use the field name `params` — not `export_params`.
 
 ### 7. Suite with tag filter
 

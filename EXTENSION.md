@@ -26,7 +26,7 @@
   <img src="res/intro.png" alt="Multimeter — Get Started, YAML, and API tester" width="1200" />
 </p>
 
-## 🚀 Start with a request. Grow into a platform.
+## Start with a request. Grow into a platform.
 ---
 
 **Multimeter** is Git-native API testing in VS Code. Requests, tests, mocks, and docs are YAML `.mmt` files in your repo.
@@ -35,33 +35,33 @@ Start with a single HTTP request. Grow into tests, suites, mocks, reports, docum
 
 All in the same tool. No migration. No second product.
 
-## 🎯 What you get
+## What you get
 ---
 
 **Simple by default**
 
-- ✔️ Git-native, file-based YAML
-- ✔️ Lightweight — no account, no cloud lock-in
-- ✔️ Collaboration through pull requests, like code
-- ✔️ The same files locally and in CI
+- Git-native, file-based YAML
+- Lightweight — no account, no cloud lock-in (optional anonymous usage counts only; never your API payloads — see [Telemetry](https://mmt.dev/docs/features/telemetry))
+- Collaboration through pull requests, like code
+- The same files locally and in CI
 
 **A full testing platform when you need it**
 
-- ✔️ HTTP, WebSocket, GraphQL, and gRPC
-- ✔️ Multi-step flows and test suites
-- ✔️ Mock servers
-- ✔️ Generated documentation
-- ✔️ Reports
-- ✔️ CI with `testlight`
+- HTTP, WebSocket, GraphQL, and gRPC
+- Multi-step flows and test suites
+- Mock servers
+- Generated documentation
+- Reports
+- CI with `testlight`
 
 **AI in the same files**
 
-- ✔️ Generate tests from an API or a description (Cursor, Copilot, Claude via MCP)
-- ✔️ Judge replies — semantic similarity, or open-ended checks like how funny a response is
-- ✔️ Bring your own model (Ollama or cloud)
-- ➕ [More features](https://mmt.dev/#features)
+- Generate tests from an API or a description (Cursor, Copilot, Claude via MCP)
+- Judge replies — semantic similarity, or open-ended checks like how funny a response is
+- Bring your own model (Ollama or cloud)
+- [More features](https://mmt.dev/#features)
 
-## 🪜 Start simple, grow easily...
+## Start simple, grow easily
 ---
 
 Multimeter is a VS Code-native extension. All you need is:
@@ -105,11 +105,11 @@ As your project grows, Multimeter grows with it.
 - Workflow execution
 - Structured reporting
 - CI artifacts
-- [& More...](https://github.com/mshobeyri/multimeter/tree/dev/examples)
+- [More examples](https://github.com/mshobeyri/multimeter/tree/dev/examples)
 
 Add only when you need them. **Everything stays in the same ecosystem.** 
 
-## 🤖 MCP, AI generation, and AI judges
+## MCP, AI generation, and AI judges
 ---
 
 Cursor, Copilot, and Claude write and run the same `.mmt` files you edit in VS Code. MCP (`mmt-mcp`) gives them `scaffold_test`, `validate`, `format`, and `run` — generate tests from an API or a description, then keep them in Git.
@@ -118,7 +118,7 @@ Cursor, Copilot, and Claude write and run the same `.mmt` files you edit in VS C
 
 See [MCP docs](https://mmt.dev/docs/features/mcp) · [Judge docs](https://mmt.dev/docs/files/judge)
 
-## 🔁 Built for reliable CI
+## Built for reliable CI
 ---
 
 Multimeter validates test definitions before execution.
@@ -157,12 +157,12 @@ Your code, tests, mocks, documentation, reports, and environment settings live i
 - Code and tests evolve together
 - Reviewable through pull requests
 - Easy to move and share
-- No platform lock-in
+- No platform lock-in — plain YAML in Git, plus Convert to Postman when you need an exit
 - AI can update code and tests together
 - Environment variables never go missing
 - Historical test results stay with the project
 
-## 🧠 Philosophy
+## Philosophy
 ---
 
 Most API tools focus on requests. Multimeter focuses on **behavior**.

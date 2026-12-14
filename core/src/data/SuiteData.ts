@@ -26,6 +26,11 @@ export interface SuiteData {
   environment?: SuiteEnvironment;
   /** Export file paths to generate after suite completion (root-only) */
   export?: string[];
+  /**
+   * Extra / override overview parameters for generated reports (root-only).
+   * Values are basic scalars; strings may use `e:` env tokens.
+   */
+  params?: Record<string, string | number | boolean>;
 }
 
 export type SuiteServerItemNode =
@@ -56,6 +61,7 @@ export type SuiteHierarchyRootNode = Extract<SuiteHierarchyNode, {kind: 'suite'}
   servers?: string[];
   environment?: SuiteEnvironment;
   export?: string[];
+  params?: Record<string, string | number | boolean>;
 };
 
 /** Cached tree: a suite root, or a single test/server/api leaf. */

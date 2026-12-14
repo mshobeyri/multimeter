@@ -2,6 +2,286 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.52.1-pre]
+
+Pre-release. VS Code extension `1.52.1`; Testlight CLI and MCP `1.52.1-pre` on `@pre`.
+
+### Suite performance
+
+- Warm a shared suite FileStore (`path → content`) after open so Start can join the same hierarchy pipeline instead of cold-loading every nested file via `openTextDocument`
+- Prefer open editor buffers, reload on stamp change, clear FileStore when the suite tab closes, and drop import JS cache at suite run end
+
+### Reports
+
+- Allow dynamic suite `params` extras on `type: report` overview / summary in the YAML schema (string | number | boolean)
+- Refresh report-generation example outputs for suite params / tagged pre-release
+
+## [1.52.0-pre]
+
+Pre-release. VS Code extension `1.52.0`; Testlight CLI and MCP `1.52.0-pre` on `@pre`.
+
+### Reports / tests
+
+- Report every `call` / `http` step even when it has no `expect` / `require` (`report:` still controls all / fails / none)
+
+### Suite
+
+- Add root suite `params` for extra report overview fields (resolved at export; overrides defaults across HTML / Markdown / MMT / JUnit)
+- Add suite autocomplete for environment and export
+
+### Convert / export
+
+- Fix curl and Postman export for XML and other non-JSON body formats
+
+### API tester
+
+- Hide omit leaves in Telescope JSON/XML instead of showing null
+
+## [1.51.2]
+
+Stable release of the 1.51.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.51.2` on `@latest`.
+
+### API tester / examples
+
+- Soft **Expect** checks live under **Outputs** (view + edit); show actual output values beside field keys
+- For imported Postman / Bruno / OpenAPI example snapshots, replace the response Expect tab with a **map** icon that toggles live vs expected status / headers / body (expected values at 50% opacity)
+- Fix multi-value Expect pass/fail icons; drop standalone Outputs ticks
+- Align empty-state padding under Outputs (Expect / Setenv) with Doc description
+- Add Open Food Facts, Shields.io, and PokéAPI real-project Multimeter example suites
+
+### Suite
+
+- Keep pending icons when starting a partial run; disable row Run while a run is active
+- Refresh the suite tree on run so edited imported suites show up
+- Roll up parent suite and group status after partial runs
+- Settle pending items at run end; handle stop before a partial run starts
+- Classify invalid suite status via typed validation errors; unify status rollup in core
+- Mark leftover running suite nodes invalid instead of failed
+- Click the fail icon on a suite tree row to open the boxes down to the first failed case
+- Add a hover animation to the clickable fail icon
+- Fix the passed count not resetting on a new run (sometimes seen on Windows) by ignoring stale async report-spill results
+
+### Performance (large suites)
+
+- Speed up the skipped count for suites with thousands of skipped items
+- Cache report size estimates so spill checks no longer re-serialize every flush
+- Batch hierarchy UI updates while loading so the tree is not rebuilt for every response
+- Limit hierarchy requests to the extension host to 8 at a time, with first sections served before deep loads
+- Write spilled reports to storage in batches instead of one node at a time
+
+### Convert / export
+
+- Harden **Convert to Postman** export fidelity and coverage
+
+### Docs
+
+- Document deep equality to lists vs expect multi-check (use check/assert object form for `== [1, 2]`)
+- Restore the intro image on the Marketplace extension readme
+
+## [1.51.1-pre]
+
+Pre-release. VS Code extension `1.51.1`; Testlight CLI and MCP `1.51.1-pre` on `@pre`.
+
+### API tester / examples
+
+- Soft **Expect** checks live under **Outputs** (view + edit); show actual output values beside field keys
+- For imported Postman / Bruno / OpenAPI example snapshots, replace the response Expect tab with a **map** icon that toggles live vs expected status / headers / body (expected values at 50% opacity)
+- Fix multi-value Expect pass/fail icons; drop standalone Outputs ticks
+- Align empty-state padding under Outputs (Expect / Setenv) with Doc description
+
+### Suite
+
+- Keep pending icons when starting a partial run; disable row Run while a run is active
+- Refresh the suite tree on run so edited imported suites show up
+- Roll up parent suite and group status after partial runs
+- Settle pending items at run end; handle stop before a partial run starts
+- Classify invalid suite status via typed validation errors; unify status rollup in core
+- Mark leftover running suite nodes invalid instead of failed
+
+## [1.51.0-pre]
+
+Pre-release. VS Code extension `1.51.0`; Testlight CLI and MCP `1.51.0-pre` on `@pre`.
+
+### Suite hierarchy
+
+- Click the fail icon on a suite tree row to open the boxes down to the first failed case
+- Add a hover animation to the clickable fail icon
+- Fix the passed count not resetting on a new run (sometimes seen on Windows) by ignoring stale async report-spill results
+
+### Performance (large suites)
+
+- Speed up the skipped count for suites with thousands of skipped items
+- Cache report size estimates so spill checks no longer re-serialize every flush
+- Batch hierarchy UI updates while loading so the tree is not rebuilt for every response
+- Limit hierarchy requests to the extension host to 8 at a time, with first sections served before deep loads
+- Write spilled reports to storage in batches instead of one node at a time
+
+### Convert / export
+
+- Harden **Convert to Postman** export fidelity and coverage
+
+### Website / docs
+
+- Restore the intro image on the Marketplace extension readme
+
+## [1.50.2]
+
+Stable release of the 1.50.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.50.2` on `@latest`.
+
+### Convert / export
+
+- Add **Convert to Postman** exit export for `.mmt` files (api/test/suite → Collection v2.1; env → Postman environment JSON)
+
+### API tester
+
+- Add isolated **Sandbox** request mode beside Edit and Telescope (icon dropdown)
+- Sandbox clones the current YAML for Send without writing the file; YAML edits and **Reset** re-clone from the file
+- Soft sand-yellow frame (curved, 20% opacity) while Sandbox is active; slow dual neon border animation
+- Fix sandbox body resolve lagging one keystroke behind live YAML edits
+- Add YAML context menu to copy trimmed request YAML and a platform-appropriate curl command
+- Document request modes (Edit / Telescope / Sandbox)
+
+### Telemetry
+
+- Add anonymous extension usage telemetry via App Insights (feature flags only; no API payloads)
+- Document opt-out and privacy on docs, FAQ, roadmap, and privacy pages
+
+### Website / docs
+
+- Emphasize reviewable YAML and declarative test flows in hero and AI agent docs
+- Add adoption AI docs for IDE, CI, and migration fit
+- Show Multimeter demo as an inline README video; nudge hero test.mmt tab clicks
+- Update roadmap
+
+### Release
+
+- Allow `chatProvider` proposed API when publishing to the VS Code Marketplace
+
+## [1.50.1-pre]
+
+Pre-release. VS Code extension `1.50.1`; Testlight CLI and MCP `1.50.1-pre` on `@pre`.
+
+### Convert / export
+
+- Add **Convert to Postman** exit export for `.mmt` files (api/test/suite → Collection v2.1; env → Postman environment JSON)
+
+### API tester
+
+- Add YAML context menu to copy trimmed request YAML and a platform-appropriate curl command
+- Add a slow dual neon border animation for Sandbox mode
+
+### Telemetry
+
+- Add anonymous extension usage telemetry via App Insights (feature flags only; no API payloads)
+- Document opt-out and privacy on docs, FAQ, roadmap, and privacy pages
+
+### Website / docs
+
+- Emphasize reviewable YAML and declarative test flows in hero and AI agent docs
+- Add adoption AI docs for IDE, CI, and migration fit
+- Show Multimeter demo as an inline README video; nudge hero test.mmt tab clicks
+- Update roadmap
+
+## [1.50.0-pre]
+
+Pre-release. VS Code extension `1.50.0`; Testlight CLI and MCP `1.50.0-pre` on `@pre`.
+
+### API tester
+
+- Add isolated **Sandbox** request mode beside Edit and Telescope (icon dropdown)
+- Sandbox clones the current YAML for Send without writing the file; YAML edits and **Reset** re-clone from the file
+- Soft sand-yellow frame (curved, 20% opacity) while Sandbox is active
+- Fix sandbox body resolve lagging one keystroke behind live YAML edits
+- Document request modes (Edit / Telescope / Sandbox)
+
+## [1.49.2]
+
+Stable release of the 1.49.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.49.2` on `@latest`.
+
+### Checks / expect
+
+- Preserve types for whole-value `${…}` refs in expect, check, var/set, and templates (no longer string-wrapped)
+- Only unwrap a single whole-value `${…}` as a typed ref; any second `${` (e.g. `${a}_${b}`, `${a}${b}`, `<<i:a>>_<<i:b>>`) stays a string template
+- Mixed text like `${x}other` stays a string template; YAML numbers and bare text keep prior behavior
+
+### Tokens / timing
+
+- Fix `e:` / `i:` resolution on delay and repeat
+- Fix list-item token highlight
+- Fix `c:` future/past args leaking as a literal postfix
+
+### Website
+
+- Refresh comparison table with help tips and clearer rows
+
+## [1.49.1-pre]
+
+Pre-release. VS Code extension `1.49.1`; Testlight CLI and MCP `1.49.1-pre` on `@pre`.
+
+- Only unwrap a single whole-value `${…}` as a typed ref; any second `${` (e.g. `${a}_${b}`, `${a}${b}`, `<<i:a>>_<<i:b>>`) stays a string template
+
+## [1.49.0-pre]
+
+Pre-release. VS Code extension `1.49.0`; Testlight CLI and MCP `1.49.0-pre` on `@pre`.
+
+### Checks / expect
+
+- Preserve types for whole-value `${…}` refs in expect, check, var/set, and templates (no longer string-wrapped)
+- Mixed text like `${x}other` stays a string template; YAML numbers and bare text keep prior behavior
+
+### Tokens / timing
+
+- Fix `e:` / `i:` resolution on delay and repeat
+- Fix list-item token highlight
+- Fix `c:` future/past args leaking as a literal postfix
+
+### Website
+
+- Refresh comparison table with help tips and clearer rows
+
+## [1.48.4]
+
+Stable release. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.48.4` on `@latest`.
+
+- Release CI: build macOS arm64 on `macos-15` ( `macos-14` jobs were cancelling with no runner, blocking GitHub Release / npm)
+
+## [1.48.3]
+
+Stable release. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.48.3` on `@latest`.
+
+- Fix incomplete `package-lock.json` so `npm ci` works with workspaces (unblocks Release testlight / npm publish after 1.48.2)
+
+*(1.48.3 tag builds passed `npm ci`, but the workflow was cancelled when the macOS arm64 job never got a runner; use 1.48.4.)*
+
+## [1.48.2]
+
+Stable release of the 1.48.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.48.2` on `@latest`.
+
+*(GitHub Release / npm for 1.48.2 did not publish — CI `npm ci` failed on a broken lockfile; use 1.48.3.)*
+
+### Panels
+
+- Default Environment Variables and History to the bottom Multimeter panel with a single collapsed **Views** dock
+- **Reset panels state** (Views list + command) restores sidebar vs bottom layout
+- Remove the duplicate sidebar Views dock
+
+### Editor / tokens
+
+- YAML hover for `e:` / `r:` / `c:` shows resolved values with BodyView-style instant tips
+- Reuse the field-preview cache for hover so samples match telescope / Send
+- Ctrl+click `e:` tokens opens the Environment panel focused on that variable
+- Fix live `e:` under API Tester Send for file-backed env targets and for XML, urlencoded, and text bodies
+
+### Environment
+
+- OS `$VAR` env refs; defer OS refs through API resolve like live `./` paths; docs and examples
+
+### Website
+
+- Home layout: speed section, 2×2 capabilities, clearer FAQ, compact CTA panel
+- Why AI page with orbit graphic; Environment / History dock grouping
+- Remove unused images; add demo screenshots
+
 ## [1.48.1-pre]
 
 Pre-release. VS Code extension `1.48.1`; Testlight CLI and MCP `1.48.1-pre` on `@pre`.

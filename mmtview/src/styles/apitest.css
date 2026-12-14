@@ -386,6 +386,11 @@
   flex-shrink: 0;
 }
 
+/* Imported snapshot overlay — dim so it reads as expected, not live. */
+.apitest-response-expected {
+  opacity: 0.5;
+}
+
 .apitest-response-meta {
   display: flex;
   align-items: center;
@@ -989,12 +994,8 @@
   word-break: break-word;
 }
 
+/* Match Doc description empty inset (MdViewer: 12px + 12px). */
 .apitest-section .apitest-empty {
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.apitest-section--doc .apitest-empty {
   padding: 8px 12px 8px 24px;
 }
 
@@ -1008,7 +1009,7 @@
 }
 
 .button-icon.is-active:hover,
-.button-icon.is-active:focus {
+.button-icon.is-active:focus-visible {
   color: var(--vscode-foreground, #cccccc);
   background: color-mix(in srgb, currentColor 26%, transparent);
 }
@@ -1041,11 +1042,175 @@
   font-size: 9.6px;
 }
 
-/* Same padding idle/active so the tint bg does not shift neighbors. */
+/* Same size idle/active so tint bg and mode icon swaps do not shift neighbors. */
 .section-edit-toggle.apitest-header-tool-btn {
   padding: 2px;
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
   box-sizing: border-box;
+}
+
+/* Edit / Telescope / Sandbox — expanded icon row when space allows; else menu. */
+.apitest-mode-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.apitest-mode-menu.is-expanded {
+  gap: 2px;
+}
+
+.apitest-mode-inline-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.apitest-mode-inline-btn .apitest-mode-custom-icon {
+  width: 19.2px;
+  height: 19.2px;
+}
+
+.apitest-mode-menu-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  min-width: 132px;
+  padding: 4px 0;
+  border: 1px solid var(--vscode-editorWidget-border, #454545);
+  border-radius: var(--mmt-control-radius, 6px);
+  background: var(--vscode-dropdown-background, var(--vscode-editor-background, #1e1e1e));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.apitest-mode-menu-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 10px;
+  border: none;
+  background: transparent;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground, #cccccc));
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.apitest-mode-menu-option:hover,
+.apitest-mode-menu-option:focus,
+.apitest-mode-menu-option.is-selected {
+  background: var(--vscode-list-hoverBackground, rgba(90, 93, 94, 0.31));
+}
+
+.apitest-mode-menu-option:focus-visible {
+  outline: none;
+}
+
+.apitest-mode-menu-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19.2px;
+  height: 19.2px;
+  flex-shrink: 0;
+  color: var(--vscode-descriptionForeground, #9d9d9d);
+}
+
+.apitest-mode-menu-option.is-selected .apitest-mode-menu-option-icon,
+.apitest-mode-menu-option:hover .apitest-mode-menu-option-icon {
+  color: var(--vscode-foreground, #cccccc);
+}
+
+.apitest-mode-menu-option-icon .codicon {
+  font-size: 19.2px;
+}
+
+.apitest-mode-menu-option-icon .apitest-mode-custom-icon {
+  width: 19.2px;
+  height: 19.2px;
+}
+
+.apitest-mode-menu-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.apitest-mode-custom-icon {
+  display: block;
+  width: 19.2px;
+  height: 19.2px;
+  flex-shrink: 0;
+}
+
+/* Sandbox: frame the API tester only (no opacity dim). */
+@property --sandbox-neon-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.apitest-root--sandbox {
+  position: relative;
+  /* soft base frame; neon beam rides on top via ::before */
+  box-shadow: inset 0 0 0 1px rgba(194, 163, 90, 0.35);
+  border-radius: 10px;
+}
+
+.apitest-root--sandbox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 6;
+  background: conic-gradient(
+    from var(--sandbox-neon-angle),
+    transparent 0deg,
+    rgba(194, 163, 90, 0.15) 20deg,
+    rgba(255, 233, 168, 0.55) 40deg,
+    #ffe9a8 50deg,
+    #c2a35a 58deg,
+    transparent 70deg,
+    transparent 180deg,
+    rgba(194, 163, 90, 0.15) 200deg,
+    rgba(255, 233, 168, 0.55) 220deg,
+    #ffe9a8 230deg,
+    #c2a35a 238deg,
+    transparent 250deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 4px rgba(194, 163, 90, 0.55));
+  animation: sandbox-neon-spin 28s linear infinite;
+}
+
+@keyframes sandbox-neon-spin {
+  to {
+    --sandbox-neon-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apitest-root--sandbox::before {
+    animation: none;
+    --sandbox-neon-angle: 320deg;
+  }
 }
 
 .section-edit-toggle.apitest-header-tool-btn .codicon {
@@ -1053,7 +1218,7 @@
 }
 
 .section-edit-toggle:hover,
-.section-edit-toggle:focus {
+.section-edit-toggle:focus-visible {
   background: transparent !important;
   border: none !important;
   opacity: 1;
@@ -1071,9 +1236,9 @@
 }
 
 .section-edit-toggle.is-active:hover,
-.section-edit-toggle.is-active:focus,
+.section-edit-toggle.is-active:focus-visible,
 .section-edit-toggle.button-icon.is-active:hover,
-.section-edit-toggle.button-icon.is-active:focus {
+.section-edit-toggle.button-icon.is-active:focus-visible {
   color: var(--vscode-foreground, #cccccc);
   background: color-mix(in srgb, currentColor 26%, transparent) !important;
   border: none !important;
@@ -1374,6 +1539,35 @@
 
 .tree-view-box-row-label-link:hover {
   opacity: 0.8;
+}
+
+/* The label clips overflow for text ellipsis; give the growing icon room (layout unchanged). */
+.tree-view-box-row-label:has(.status-glyph-action) {
+  padding: 6px 0 6px 6px;
+  margin: -6px 0 -6px -6px;
+}
+
+/* Clickable status icon (failed icon in the suite tree): grows a little on hover. */
+.status-glyph-action {
+  display: inline-block;
+  cursor: pointer;
+  transition: transform 0.15s ease-out, filter 0.15s ease-out;
+}
+
+.status-glyph-action:hover,
+.status-glyph-action:focus-visible {
+  transform: scale(1.35);
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+.status-glyph-action:active {
+  transform: scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-glyph-action {
+    transition: none;
+  }
 }
 
 .tree-group-label {

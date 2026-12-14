@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiTestBlock } from "mmt-core/data/APIData";
 import type { ApiTestExpectItem } from "mmt-core/runner/apiTestEval";
+import { resolveApiOutputField } from "mmt-core/runner/apiTestEval";
 import {
   applyExpectUiRowChange,
   createEmptyExpectUiRow,
   expectMapToUiRows,
+  expectStoredToDisplay,
   uiRowsToExpectMap,
 } from "mmt-core/api-edit/expectUi";
 import CheckClauseList, {
@@ -14,6 +16,9 @@ import CheckClauseList, {
   type CheckClauseRow,
 } from "../components/CheckClauseList";
 import type { RuntimeTokenValueContext } from "mmt-core/api-edit/apiBodyEdit";
+import { shortValueTypeLabel, yamlValueToInputBox } from "mmt-core/parse/yamlValueConvert";
+import type { JSONValue } from "mmt-core/data/CommonData";
+import { fieldTrailingLayout } from "../components/FieldWithRemove";
 
 const DEFAULT_FIELDS = [
   "status",
@@ -29,11 +34,28 @@ export interface ApiTestsEditorProps {
   onChange: (test: ApiTestBlock | undefined) => void;
   /** Result rows from the last Send / run (optional). */
   results?: ApiTestExpectItem[] | null;
+  /** Last run outputs — used in view mode as key(actual). */
+  runOutputs?: Record<string, any> | null;
   /** Suggested field names (e.g. declared outputs) — shown first in the field select. */
   fieldSuggestions?: string[];
   /** Expected values: resolved/token dual-mode when they contain tokens. */
   canContainToken?: boolean;
   valueContext?: RuntimeTokenValueContext;
+  /** Edit mode shows clause editors; view mode shows non-selectable values. */
+  editing?: boolean;
+  /** When true, omit the built-in Expect label (parent SectionEditLabel owns it). */
+  hideLabel?: boolean;
+}
+
+function formatActualValue(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  try {
+    return yamlValueToInputBox(value as JSONValue);
+  } catch {
+    return String(value);
+  }
 }
 
 function buildExpectBlock(expectRows: CheckClauseRow[]): ApiTestBlock | undefined {
@@ -48,13 +70,20 @@ function expectSourceSig(expect: ApiTestBlock["expect"] | undefined): string {
   return JSON.stringify(expect ?? null);
 }
 
+function rowOperator(row: CheckClauseRow): string {
+  return row.explicitOperator || row.op !== "==" ? row.op : "==";
+}
+
 const ApiTestsEditor: React.FC<ApiTestsEditorProps> = ({
   test,
   onChange,
   results,
+  runOutputs,
   fieldSuggestions,
   canContainToken = false,
   valueContext,
+  editing = true,
+  hideLabel = false,
 }) => {
   const sourceSig = useMemo(
     () => expectSourceSig(test?.expect),
@@ -109,10 +138,20 @@ const ApiTestsEditor: React.FC<ApiTestsEditorProps> = ({
     if (!results || results.length === 0) {
       return undefined;
     }
-    const op = row.explicitOperator || row.op !== "==" ? row.op : "==";
+    const op = rowOperator(row);
+    const expectedDisplay = canContainToken
+      ? expectStoredToDisplay(row.expected)
+      : row.expected;
+    // Match each check on its own comparison — never fall back to "any result
+    // for this field", or multi-expect fields steal each other's pass/fail.
     const comparison = `${row.field} ${op} ${row.expected}`;
+    const comparisonDisplay = `${row.field} ${op} ${expectedDisplay}`;
     return resultByComparison.get(comparison) ||
-        results.find(r => r.level === "expect" && r.comparison.startsWith(`${row.field} `));
+        resultByComparison.get(comparisonDisplay) ||
+        results.find(r => (
+          r.level === "expect" &&
+          (r.comparison === comparison || r.comparison === comparisonDisplay)
+        ));
   };
 
   const resultIcon = (row: CheckClauseRow) => {
@@ -132,6 +171,62 @@ const ApiTestsEditor: React.FC<ApiTestsEditorProps> = ({
     );
   };
 
+  if (!editing) {
+    if (rows.length === 0) {
+      return <div className="apitest-empty">No expect checks.</div>;
+    }
+    return (
+      <div className="apitest-tests apitest-tests--view">
+        <div className="check-clause-table is-readonly">
+          {rows.map((row) => {
+            const op = rowOperator(row);
+            const expectedDisplay = canContainToken
+              ? expectStoredToDisplay(row.expected)
+              : row.expected;
+            const typeLabel = row.expected.trim() !== ""
+              ? shortValueTypeLabel(row.valueKind || "string")
+              : undefined;
+            const { paddingRight, typeRight, typeText } = fieldTrailingLayout({
+              typeLabel,
+              buttonCount: 0,
+            });
+            const result = resultForRow(row);
+            const actualRaw = result && Object.prototype.hasOwnProperty.call(result, "actual")
+              ? result.actual
+              : (runOutputs ? resolveApiOutputField(runOutputs, row.field) : undefined);
+            const actualText = formatActualValue(actualRaw);
+            const fieldLabel = actualText !== undefined
+              ? `${row.field}(${actualText})`
+              : row.field;
+            return (
+              <div key={row.rowId} className="check-clause-row is-readonly">
+                <div className="check-clause-status">{resultIcon(row)}</div>
+                <div className="check-clause-view-box" title={fieldLabel}>
+                  <span className="check-clause-view-box-text">{fieldLabel}</span>
+                </div>
+                <div className="check-clause-view-box is-op" title={op}>
+                  <span className="check-clause-view-box-text">{op}</span>
+                </div>
+                <div className="check-clause-view-box" style={{ paddingRight }}>
+                  <span className="check-clause-view-box-text">{expectedDisplay}</span>
+                  {typeText ? (
+                    <span
+                      className="field-type-affix"
+                      style={{ right: typeRight }}
+                      title="Value type"
+                    >
+                      {typeText}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="apitest-tests">
       <CheckClauseList
@@ -140,6 +235,7 @@ const ApiTestsEditor: React.FC<ApiTestsEditorProps> = ({
         fieldOptions={fieldOptions}
         canContainToken={canContainToken}
         valueContext={valueContext}
+        hideLabel={hideLabel}
         renderStatus={resultIcon}
         onPartChange={(index, part, val) => {
           emit(rows.map((row, i) => (

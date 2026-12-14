@@ -1,0 +1,19 @@
+type: test
+title: Berry — Cheri
+import:
+  fixtures: +/fixtures.json
+  api: +/api/berry.mmt
+steps:
+  - call: api
+    id: berry
+    inputs:
+      id_or_name: ${fixtures.berry.cheri.id}
+    expect:
+      http_status: 200
+      id: 1
+      name: cheri
+      growth_time: >= 1
+      max_harvest: >= 1
+      firmness: soft
+      natural_gift_type: fire
+    report: all

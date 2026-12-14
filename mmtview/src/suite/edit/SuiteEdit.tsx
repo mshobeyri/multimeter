@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useState } from 're
 import { parseYaml } from 'mmt-core/parse/markupConvertor';
 import { suiteToYaml, yamlToSuite } from 'mmt-core/parse/suiteParsePack';
 import { parseSuiteYamlFilter } from 'mmt-core/suite/suiteTagFilter';
+import { JSONRecord } from 'mmt-core/data/CommonData';
 import { SuiteData, SuiteEnvironment, SuiteYamlFilter } from 'mmt-core/data/SuiteData';
 import { SuiteEntry, SuiteGroup } from '../types';
 import SuiteEditTree from './SuiteEditTree';
@@ -238,9 +239,37 @@ const buildExportsFromContent = (content: string): string[] => {
     .filter(Boolean);
 };
 
+const buildParamsFromContent = (content: string): Record<string, string | number | boolean> => {
+  const parsed = parseYaml(content);
+  const raw = parsed?.params;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+  const out: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    const name = String(key || '').trim();
+    if (!name) {
+      continue;
+    }
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      out[name] = value;
+    }
+  }
+  return out;
+};
+
 const updateSuiteContentWithExports = (content: string, exports: string[]): string | null => {
   return rewriteSuiteYaml(content, (suite) => {
     suite.export = exports.length > 0 ? exports : undefined;
+  });
+};
+
+const updateSuiteContentWithParams = (
+  content: string,
+  params: Record<string, string | number | boolean>,
+): string | null => {
+  return rewriteSuiteYaml(content, (suite) => {
+    suite.params = Object.keys(params).length > 0 ? params : undefined;
   });
 };
 
@@ -260,6 +289,9 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
   const [servers, setServers] = useState<string[]>(() => buildServersFromContent(content));
   const [environment, setEnvironment] = useState<SuiteEnvironment | null>(() => buildEnvironmentFromContent(content));
   const [exports, setExports] = useState<string[]>(() => buildExportsFromContent(content));
+  const [params, setParams] = useState<Record<string, string | number | boolean>>(
+    () => buildParamsFromContent(content),
+  );
   const [missingFiles, setMissingFiles] = useState<Set<string>>(new Set());
   const [itemServerFiles, setItemServerFiles] = useState<string[]>([]);
 
@@ -280,6 +312,7 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
     setServers(buildServersFromContent(content));
     setEnvironment(buildEnvironmentFromContent(content));
     setExports(buildExportsFromContent(content));
+    setParams(buildParamsFromContent(content));
   }, [content]);
 
   const persistGroups = useCallback(
@@ -434,6 +467,31 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
     const next = exports.map((s, i) => i === index ? value : s);
     persistExports(next);
   }, [exports, persistExports]);
+
+  const persistParams = useCallback(
+    (nextParams: Record<string, string | number | boolean>) => {
+      setParams(nextParams);
+      const updated = updateSuiteContentWithParams(content, nextParams);
+      if (updated) {
+        setContent(updated);
+      }
+    },
+    [content, setContent],
+  );
+
+  const handleParamsChange = useCallback((value: JSONRecord) => {
+    const next: Record<string, string | number | boolean> = {};
+    for (const [key, raw] of Object.entries(value)) {
+      const name = String(key || '').trim();
+      if (!name) {
+        continue;
+      }
+      if (typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean') {
+        next[name] = raw;
+      }
+    }
+    persistParams(next);
+  }, [persistParams]);
 
   const allPaths = useMemo(() => collectSuitePaths(groups), [groups]);
   const duplicateServerKeys = useMemo(
@@ -648,6 +706,7 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
 
   const exportsTabContent = (
     <div className="edit-section">
+      <div className="label is-field">Files</div>
       <div className="actions-end">
         <PrimaryButton icon="add" onClick={handleAddExport} title="Add export path">
           Add export
@@ -674,6 +733,21 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
       <div className="hint-text is-block">
         <div>Supported formats: <code>.html</code>, <code>.xml</code> (JUnit), <code>.md</code>, <code>.mmt</code></div>
         <div className="field-block is-tight">Paths are relative to the suite file. Use <code>+/</code> prefix for project root.</div>
+      </div>
+      <div className="field-block">
+        <KSVEditor
+          label="Params"
+          value={params}
+          typedValues
+          onChange={handleParamsChange}
+          keyPlaceholder="param name"
+          valuePlaceholder="value or e:name"
+          canContainToken
+        />
+        <div className="hint-text is-block">
+          Extra overview fields for reports (and overrides like <code>commit</code> / <code>branch</code>).
+          Strings may use <code>e:</code> env tokens.
+        </div>
       </div>
     </div>
   );

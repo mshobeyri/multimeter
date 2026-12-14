@@ -33,6 +33,7 @@ HTML and JUnit exports use the same tree rules.
   - `errors:` number (always `0` in current output)
   - `skipped:` number — count of skipped suite/test entries (e.g. tag filter)
   - `checks:` number — total check/assert steps
+  - additional keys from suite `params:` (root-only) — extras appended after the defaults; matching keys such as `commit` / `branch` / `tag` override the built-in values. Same merge applies to HTML, Markdown, and JUnit exports. See [Suite exports — Params](../suite/exports.md#params).
 - `checks:` array of check entries (suite / test / step)
 
 ### Check entry (suite or test)

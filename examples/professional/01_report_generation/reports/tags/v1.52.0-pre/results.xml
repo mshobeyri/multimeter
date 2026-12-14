@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Report Generation Suite" tests="3" failures="1" errors="0" skipped="1" time="0.098" timestamp="2026-12-13T09:31:09.857Z">
+    <properties>
+        <property name="branch" value="dev"/>
+        <property name="commit" value="5e1a3500"/>
+        <property name="tag" value="v1.52.0-pre"/>
+        <property name="demo" value="report-generation"/>
+        <property name="build" value="1"/>
+    </properties>
+    <testsuite name="Skipped Test" tests="1" failures="0" errors="0" skipped="1" time="0.000" file="+/test/skip_test.mmt">
+      <testcase name="Skipped Test" classname="Skipped Test" time="0.000"><skipped/></testcase>
+    </testsuite>
+    <testsuite name="Passing Test" tests="1" failures="0" errors="0" skipped="0" time="0.000" file="+/test/pass_test.mmt" timestamp="2026-12-13T09:31:09.954Z">
+    <testcase name="Assert" classname="Passing Test" time="0.000"/>
+    </testsuite>
+    <testsuite name="Failing Test" tests="1" failures="1" errors="0" skipped="0" time="0.000" file="+/test/fail_test.mmt" timestamp="2026-12-13T09:31:09.946Z">
+    <testcase name="Check" classname="Failing Test" time="0.000">
+        <failure message="expected: 999, actual: 200, operator: result.status_code == 999" type="check">expected: 999
+actual: 200
+operator: result.status_code == 999</failure>
+      </testcase>
+    </testsuite>
+</testsuites>

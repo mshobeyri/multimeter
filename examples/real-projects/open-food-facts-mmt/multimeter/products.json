@@ -1,0 +1,15 @@
+{
+  "nutella": {
+    "code": "3017620422003",
+    "name": "Nutella",
+    "brand": "Ferrero"
+  },
+  "coca_cola": {
+    "code": "5449000000996",
+    "name": "Coca-Cola Original",
+    "brand": "COCA-COLA"
+  },
+  "invalid": {
+    "code": "0000000000000"
+  }
+}

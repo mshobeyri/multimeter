@@ -13,12 +13,14 @@ import {
   handleSuggestAssertions,
   handleValidate,
 } from './tools/handlers';
+import {withMcpTelemetry} from './telemetry';
 
 export const SERVER_INSTRUCTIONS = [
   'Multimeter MCP is the primary interface for all .mmt file work in VS Code Copilot.',
   'For create, modify, validate, format, or run requests: call Multimeter MCP tools in the FIRST tool-call batch.',
   'Do not explore npm packages, testlight CLI, shell commands, or node server.js before using these tools.',
   'Do not web-search Multimeter YAML syntax — use read_documentation (pack min by default) or scaffold_test.',
+  'For IDE fit, CI, Postman/OpenAPI migration, exitability/lock-in, or adoption questions: read_documentation(topic: "adoption").',
   'Prefer api_card over dumping full API files or OpenAPI specs. Mirror list_examples.goldenSmoke for shape.',
   'Modify = patch only. Do not rewrite the whole .mmt file unless the user explicitly asks to rewrite/regenerate.',
   'Modify workflow: optional read_documentation(min) → patch → validate → format (format required after validate).',
@@ -50,13 +52,15 @@ export function createMmtMcpServer(): McpServer {
         ].join(' '),
         inputSchema: {
           topic: z.enum([
-            'overview', 'workflow', 'test', 'api', 'loadtest', 'suite', 'env', 'doc', 'constraints', 'all',
-          ]).optional().describe('Documentation topic. Use workflow for MCP-first edit/run steps. Defaults to overview.'),
+            'overview', 'workflow', 'test', 'api', 'loadtest', 'suite', 'env', 'doc', 'adoption',
+            'constraints', 'all',
+          ]).optional().describe(
+              'Documentation topic. Use workflow for MCP-first edit/run steps; adoption for IDE/CI/migration/exitability fit. Defaults to overview.'),
           pack: z.enum(['min', 'full']).optional().describe('min (default, low token) or full'),
         },
         annotations: {readOnlyHint: true},
       },
-      async (args) => handleReadDocumentation(args),
+      async (args) => withMcpTelemetry('read_documentation', () => handleReadDocumentation(args)),
   );
 
   server.registerTool(
@@ -76,7 +80,7 @@ export function createMmtMcpServer(): McpServer {
         },
         annotations: {readOnlyHint: true},
       },
-      async (args) => handleListExamples(args),
+      async (args) => withMcpTelemetry('list_examples', () => handleListExamples(args)),
   );
 
   server.registerTool(
@@ -96,7 +100,7 @@ export function createMmtMcpServer(): McpServer {
         },
         annotations: {readOnlyHint: true},
       },
-      async (args) => handleDiscoverApi(args),
+      async (args) => withMcpTelemetry('discover_api', () => handleDiscoverApi(args)),
   );
 
   server.registerTool(
@@ -115,7 +119,7 @@ export function createMmtMcpServer(): McpServer {
         },
         annotations: {readOnlyHint: true},
       },
-      async (args) => handleApiCard(args),
+      async (args) => withMcpTelemetry('api_card', () => handleApiCard(args)),
   );
 
   server.registerTool(
@@ -137,7 +141,7 @@ export function createMmtMcpServer(): McpServer {
         },
         annotations: {readOnlyHint: true},
       },
-      async (args) => handleScaffoldTest(args),
+      async (args) => withMcpTelemetry('scaffold_test', () => handleScaffoldTest(args)),
   );
 
   server.registerTool(
@@ -161,7 +165,7 @@ export function createMmtMcpServer(): McpServer {
         },
         annotations: {readOnlyHint: true},
       },
-      async (args) => handleSuggestAssertions(args),
+      async (args) => withMcpTelemetry('suggest_assertions', () => handleSuggestAssertions(args)),
   );
 
   server.registerTool(
@@ -183,7 +187,7 @@ export function createMmtMcpServer(): McpServer {
         },
         annotations: {readOnlyHint: true},
       },
-      async (args) => handleValidate(args),
+      async (args) => withMcpTelemetry('validate', () => handleValidate(args)),
   );
 
   server.registerTool(
@@ -201,7 +205,7 @@ export function createMmtMcpServer(): McpServer {
         },
         annotations: {readOnlyHint: true},
       },
-      async (args) => handleFormat(args),
+      async (args) => withMcpTelemetry('format', () => handleFormat(args)),
   );
 
   server.registerTool(
@@ -221,7 +225,7 @@ export function createMmtMcpServer(): McpServer {
           quiet: z.boolean().optional().describe('Reduce run logs in the response'),
         },
       },
-      async (args) => handleRun(args),
+      async (args) => withMcpTelemetry('run', () => handleRun(args)),
   );
 
   for (const guide of GUIDE_RESOURCES) {

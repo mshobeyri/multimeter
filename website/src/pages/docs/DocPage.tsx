@@ -10,7 +10,7 @@ function OnThisPage({ headings }: { headings: Array<{ id: string; text: string; 
   }
   return (
     <aside className="docs-toc">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted mb-3">
         On this page
       </h2>
       <ul className="space-y-1.5 border-l border-border">
@@ -18,7 +18,7 @@ function OnThisPage({ headings }: { headings: Array<{ id: string; text: string; 
           <li key={h.id}>
             <a
               href={`#${h.id}`}
-              className={`block text-sm text-slate-500 hover:text-primary-light transition-colors ${
+              className={`block text-sm text-muted hover:text-primary-light transition-colors ${
                 h.level === 3 ? 'pl-5' : 'pl-3'
               }`}
             >
@@ -46,8 +46,8 @@ export default function DocPage() {
           path={basePath}
           noIndex
         />
-        <h1 className="text-2xl font-bold text-white mb-2">Page not found</h1>
-        <p className="text-slate-400 mb-4">No docs page for {basePath}</p>
+        <h1 className="text-2xl font-bold text-ink mb-2">Page not found</h1>
+        <p className="text-muted mb-4">No docs page for {basePath}</p>
         <Link to="/docs/quick-start" className="text-primary-light hover:underline">
           Back to Getting Started
         </Link>
@@ -67,8 +67,8 @@ export default function DocPage() {
           path={basePath}
           noIndex
         />
-        <h1 className="text-2xl font-bold text-white mb-2">Page not found</h1>
-        <p className="text-slate-400 mb-4">Missing content: {contentPath}</p>
+        <h1 className="text-2xl font-bold text-ink mb-2">Page not found</h1>
+        <p className="text-muted mb-4">Missing content: {contentPath}</p>
         <Link to="/docs/quick-start" className="text-primary-light hover:underline">
           Back to Getting Started
         </Link>

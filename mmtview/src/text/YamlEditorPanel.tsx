@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import parseYaml, { parseYamlDoc } from "mmt-core/parse/markupConvertor";
 import { apiToYaml } from "mmt-core/parse/apiParsePack";
@@ -11,10 +11,16 @@ import { safeList } from "mmt-core/util/safer";
 import { opsList } from "mmt-core/data/TestData";
 import { openRelativeFile, openUntitledMmt, showEnvironmentPanel } from "../vsAPI";
 import { loadEnvVariables } from "../workspaceStorage";
+import { FileContext } from "../fileContext";
 import {
   getTokenValueHoverTipAtPosition,
   setTokenHoverEnvVariables,
 } from "./tokenValueHover";
+import {
+  copyAsContextMenuOptions,
+  copyCurlCommand,
+  copyTrimmedRequestYaml,
+} from "../api/copyRequestActions";
 import { useImportValidation } from "./useImportValidation";
 import { useDocFileValidation } from "./useDocFileValidation";
 import { useSuiteTestsValidation } from "./useSuiteTestsValidation";
@@ -205,6 +211,7 @@ const YamlEditorPanel: React.FC<YamlEditorPanelProps> = ({
   language = "yaml",
   sourceFormat = "mmt"
 }) => {
+  const { mmtFilePath } = useContext(FileContext);
   const monacoRef = useRef<any>(null);
   const editorRef = useRef<any>(null);
   const decorationsRef = useRef<string[]>([]);
@@ -1092,10 +1099,35 @@ const YamlEditorPanel: React.FC<YamlEditorPanelProps> = ({
       run: () => reorderDocument(),
     });
 
+    // Own section before Command Palette (`z_commands`): Copy as Trimmed / Curl …
+    const copyAsActions = copyAsContextMenuOptions().map((option, index) =>
+      editor.addAction({
+        id: `mmt.copyAs.${option.id}`,
+        label: option.label,
+        contextMenuGroupId: "y_copyas",
+        contextMenuOrder: 1 + index,
+        run: () => {
+          const yamlText = editor.getValue() ?? contentRef.current ?? "";
+          if (option.shell) {
+            copyCurlCommand({
+              shell: option.shell,
+              yamlText,
+              filePath: mmtFilePath,
+            });
+            return;
+          }
+          void copyTrimmedRequestYaml({ yamlText, filePath: mmtFilePath });
+        },
+      }),
+    );
+
     return () => {
       formatAction.dispose();
+      for (const action of copyAsActions) {
+        action.dispose();
+      }
     };
-  }, [editorReady, reorderDocument]);
+  }, [editorReady, reorderDocument, mmtFilePath]);
 
   // Ctrl/Cmd hover + click: open imports/calls, or select API example by name
   useEffect(() => {

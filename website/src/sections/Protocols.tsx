@@ -30,14 +30,14 @@ export default function Protocols() {
       <div className="max-w-7xl mx-auto">
         <FadeIn>
           <div className="text-center mb-16">
-            <span className="text-cyan-400 text-sm font-semibold uppercase tracking-wider flex items-center gap-2 justify-center">
+            <span className="text-primary text-sm font-semibold uppercase tracking-wider flex items-center gap-2 justify-center">
               <Network size={16} />
               Multi-Protocol
             </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mt-3 mb-4">
+            <h2 className="text-3xl sm:text-4xl font-bold text-ink mt-3 mb-4">
               Every protocol you need
             </h2>
-            <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+            <p className="text-lg text-muted max-w-2xl mx-auto">
               Test REST APIs, WebSocket connections, GraphQL endpoints, gRPC services, and SOAP endpoints — all
               from the same tool. Existing .http and Bruno request files can run as test flows too.
             </p>
@@ -55,10 +55,10 @@ export default function Protocols() {
                     className="w-8 h-8"
                   />
                 </div>
-                <h3 className="text-lg font-semibold text-white mb-2">
+                <h3 className="text-lg font-semibold text-ink mb-2">
                   {protocol.name}
                 </h3>
-                <p className="text-sm text-slate-400">{protocol.description}</p>
+                <p className="text-sm text-muted">{protocol.description}</p>
               </div>
             </FadeIn>
           ))}

@@ -24,7 +24,7 @@ Example run glyphs appear only when the example has a non-empty `id` (or depreca
 | **Method / protocol** | Colored dropdown left of the URL (e.g. {{btn:method:POST}}). Pick an HTTP method, or switch protocol to WebSocket / GraphQL / gRPC |
 | **URL** | Editable request URL. Edits in the Params tab stay synced with the query string |
 
-Edits in the tester (including Doc pencils, Settings, and In/Out declarations) write to the YAML. See [Edit API fields](./edit.md).
+Edits in the tester (including Doc pencils, Settings, and In/Out declarations) write to the YAML — except in **Sandbox**, which never writes the file. See [Edit API fields](./edit.md) and [Request modes](./request-modes.md).
 
 ### YAML errors
 
@@ -40,9 +40,9 @@ When the YAML on the left has errors, the tester keeps the last valid UI. The to
 | **Auth** | `auth` (none, bearer, basic, API key, OAuth2) |
 | **Params** | Query parameters |
 | **Headers** | Request headers |
-| **Body** | Request body (format bar, pretty/raw). Telescope toggles resolved values vs editable tokens — see below |
+| **Body** | Request body (format bar, pretty/raw). Token vs resolved display follows the [request mode](./request-modes.md) |
 | **Cookies** | Request cookies |
-| **Inputs** | **Example** dropdown (**Select...** or `id - title`) + **+**; declared/runtime **Inputs** and soft **Expect**. Pencil edits declarations. Fields with `<<i:name>> [options]` in `description` show a ⋯ value picker. Badge shows input count |
+| **Inputs** | **Example** dropdown (**Select...** or `id - title`) + **+**; declared/runtime **Inputs**. Pencil edits declarations. Fields with `<<i:name>> [options]` in `description` show a ⋯ value picker. Badge shows input count |
 | **Doc** | **Title**, **tags**, and **description** (Markdown). Pencil per section to edit |
 | **GraphQL** / **gRPC** | Only when that protocol is selected (Body / Params / Cookies are hidden then) |
 
@@ -51,15 +51,16 @@ When the YAML on the left has errors, the tester keeps the last valid UI. The to
 | **Body** | Response body (pretty / raw / preview, including images). {{btn:sign-out}} extracts the value under the cursor into `outputs:` |
 | **Headers** | Response headers. {{btn:sign-out}} on a value adds that header to `outputs:` |
 | **Cookies** | Response cookies. {{btn:sign-out}} on a value adds that cookie to `outputs:` |
-| **Outputs** | Extracted **Outputs** and **Setenv** values after Send. Pencil edits extraction / setenv expressions. Badge shows outputs + setenv count |
+| **Outputs** | Extracted **Outputs** values after Send, soft **Expect** checks for the selected example, and **Setenv**. Pencil edits extraction / setenv expressions. Badge shows outputs + setenv count |
 
-Send sits on the URL row (next to the method+URL control). Duration, status, history, clear-response, and the request/response layout toggle sit at the right of the response tab bar. See [Outputs](./outputs.md).
+Send sits on the URL row (next to the method+URL control). Duration, status, history, clear-response, and the request/response layout toggle sit at the right of the response tab bar. For examples imported from Postman / Bruno / OpenAPI that include a response snapshot, a **map** icon toggles Body / Headers / status between the live response and the expected snapshot. See [Outputs](./outputs.md).
 
 ### Request toolbar
 
 | Control | What it does |
 |---|---|
-| {{btn:telescope}} | Toggle **token mirror**: show resolved input/env/current/random values (random `r:` frozen until Send or toggle again), or editable token text in request fields (including Body). **Send** always remints and freezes those values into the preview cache (and the wire request) even when the mirror is off. |
+| {{btn:discard}} | **Sandbox only** — reset the sandbox from the current YAML (same as a YAML edit). Left of the mode control |
+| Mode ({{btn:edit-code}} / {{btn:telescope}} / Sandbox) | Icon-only control; open the dropdown to pick **Edit**, **Telescope**, or **Sandbox**. Full behavior: [Request modes](./request-modes.md) |
 | {{btn:globe}} | Open the [Environment Variables](../env/ui.md) panel |
 
 ### Send
@@ -116,7 +117,7 @@ cookies:
 
 ## API elements
 
-- [Quick start](./quick-start.md) · [Edit API fields](./edit.md)
+- [Quick start](./quick-start.md) · [Edit API fields](./edit.md) · [Request modes](./request-modes.md)
 - [Protocols](./protocols/index.md) — HTTP, WebSocket, GraphQL, gRPC
 - [Body](./body/index.md) — [format](./body/format.md), [request body](./body/body.md), [HTTP examples](./protocols/http-bodies.md)
 - [Headers](./headers.md) · [Auth](./auth.md)

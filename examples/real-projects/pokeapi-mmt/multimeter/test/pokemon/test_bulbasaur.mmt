@@ -1,0 +1,16 @@
+type: test
+title: Pokémon — Bulbasaur
+import:
+  fixtures: +/fixtures.json
+  api: +/api/pokemon.mmt
+steps:
+  - call: api
+    id: mon
+    inputs:
+      id_or_name: ${fixtures.pokemon.bulbasaur.name}
+    expect:
+      http_status: 200
+      id: 1
+      name: bulbasaur
+      primary_type: grass
+    report: all

@@ -1,0 +1,16 @@
+type: test
+title: Attribute groups — French
+import:
+  api: +/api/attribute_groups.mmt
+steps:
+  - call: api
+    id: result
+    inputs:
+      lc: fr
+    expect:
+      http_status: 200
+      api_status: success
+      first_group_id: != null
+      first_group_name: != null
+      first_attribute_id: != null
+    report: all

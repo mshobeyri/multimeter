@@ -16,6 +16,10 @@ export:
   - ./reports/<<c:report_folder>>/results.xml
   - ./reports/<<c:report_folder>>/results.html
   - ./reports/<<c:report_folder>>/results.mmt
+params:
+  # Extra overview fields on every report format (HTML / MD / MMT / JUnit)
+  demo: report-generation
+  build: 1
 items:
   - test/pass_test.mmt
   - test/fail_test.mmt

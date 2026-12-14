@@ -1,8 +1,9 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink, Download, Check, Copy } from 'lucide-react'
+import { ExternalLink, Download, Check, Copy, ArrowRight } from 'lucide-react'
 import FadeIn from '../components/FadeIn'
 import FAQ from '../components/FAQ'
+import PageHero from '../components/PageHero'
 import Seo from '../components/Seo'
 
 function useVscodeVersion() {
@@ -127,10 +128,10 @@ function EditorChip({
   light?: boolean
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-slate-400" title={label}>
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted" title={label}>
       <span
-        className={`w-6 h-6 rounded-md flex items-center justify-center ${
-          light ? 'bg-white p-0.5' : 'bg-white/5 text-white'
+        className={`flex h-6 w-6 items-center justify-center rounded-md ${
+          light ? 'bg-white p-0.5' : 'bg-surface-lighter text-ink'
         }`}
       >
         {children}
@@ -181,7 +182,7 @@ const MCP_VSCODE_INSTALL =
 
 function CodeBlock({ children }: { children: string }) {
   return (
-    <div className="bg-surface border border-border rounded-lg px-4 py-2.5 font-mono text-sm text-slate-300 select-all whitespace-pre-wrap">
+    <div className="select-all whitespace-pre-wrap rounded-lg border border-border bg-panel px-4 py-2.5 font-mono text-sm text-muted">
       {children}
     </div>
   )
@@ -208,21 +209,38 @@ function CopyBlock({
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <p className="text-xs text-slate-500">{label}</p>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="text-xs text-muted">{label}</p>
         <button
           type="button"
           onClick={onCopy}
-          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-ink"
           aria-label={copied ? 'Copied' : 'Copy'}
         >
           {copied ? <Check size={14} /> : <Copy size={14} />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <div className="bg-surface border border-border rounded-lg px-4 py-2.5 font-mono text-sm text-slate-300 whitespace-pre-wrap">
+      <div className="whitespace-pre-wrap rounded-lg border border-border bg-panel px-4 py-2.5 font-mono text-sm text-muted">
         {value}
       </div>
+    </div>
+  )
+}
+
+function SectionIntro({
+  title,
+  children,
+}: {
+  title: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div className="mb-8 max-w-2xl">
+      <h2 className="taste-heading font-display mb-2 text-[clamp(1.5rem,2.2vw,2.25rem)] tracking-tight text-ink">
+        {title}
+      </h2>
+      <div className="text-base leading-relaxed text-muted">{children}</div>
     </div>
   )
 }
@@ -232,180 +250,205 @@ export default function Downloads() {
   const npmVersion = useNpmVersion()
 
   return (
-    <div className="pt-24">
+    <div className="bg-surface">
       <Seo
         title="Downloads — Multimeter"
         description="Install the Multimeter editor extension for VS Code and Cursor, mmt-mcp for agents, and the testlight CLI."
         path="/downloads"
       />
-      {/* Hero */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 text-center">
-        <FadeIn>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-4">
-            Get <span className="gradient-text">Multimeter</span>
-          </h1>
-          <p className="text-lg text-slate-400 max-w-2xl mx-auto">
-            Install the editor extension (VS Code or Cursor), MCP for agents, or the CLI for CI/CD pipelines
-          </p>
-        </FadeIn>
-      </section>
 
-      {/* ── Extensions heading ── */}
-      <section className="pb-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto">
-          <FadeIn delay={100}>
-            <h2 className="text-2xl font-bold text-white mb-2">
-              Extensions
-            </h2>
-            <p className="text-slate-400">
-              The full Multimeter experience — custom editor, UI panels, mock server,
-              environment manager, test history, and more. Same extension on both registries.{' '}
-              <Link to="/docs/install" className="text-accent hover:underline">
+      <PageHero
+        eyebrow="Install"
+        title="Get Multimeter"
+        lead="Editor extension for VS Code and Cursor, MCP for agents, and the testlight CLI for CI."
+      >
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a
+            href={VSCODE_MARKETPLACE}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="taste-btn taste-btn-primary group inline-flex h-11 items-center justify-center gap-2 px-5 text-[15px] font-medium"
+          >
+            <Download size={16} aria-hidden="true" />
+            Install Extension
+            <ArrowRight
+              size={15}
+              className="m-arrow transition-transform group-hover:translate-x-[3px]"
+              aria-hidden="true"
+            />
+          </a>
+          <Link
+            to="/docs/install"
+            className="taste-btn taste-btn-secondary inline-flex h-11 items-center justify-center gap-2 px-5 text-[15px] font-medium"
+          >
+            Install docs
+          </Link>
+        </div>
+      </PageHero>
+
+      <section className="taste-section border-t border-border">
+        <div className="taste-wrap max-w-5xl">
+          <FadeIn>
+            <SectionIntro
+              title={
+                <>
+                  Extensions
+                  {vscodeVersion ? (
+                    <span className="ml-3 align-middle text-sm font-normal text-muted">
+                      v{vscodeVersion}
+                    </span>
+                  ) : null}
+                </>
+              }
+            >
+              Custom editor, panels, mock server, environments, and history. Same package on both
+              registries.{' '}
+              <Link to="/docs/install" className="text-primary hover:underline">
                 Install docs
               </Link>
-              {vscodeVersion && (
-                <span className="text-slate-500 ml-2">v{vscodeVersion}</span>
-              )}
-            </p>
+            </SectionIntro>
           </FadeIn>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <FadeIn delay={40}>
+              <div className="flex h-full flex-col border border-border bg-surface-light/40 p-6 transition-transform hover:-translate-y-0.5">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-lighter">
+                    <VSCodeLogo size={22} />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-lg font-medium tracking-tight text-ink">
+                      VS Code
+                    </h3>
+                    <p className="text-xs text-muted">Microsoft Marketplace</p>
+                  </div>
+                </div>
+                <p className="mb-6 flex-1 text-sm leading-relaxed text-muted">
+                  Search <span className="text-ink">Multimeter</span> in Extensions, or install from
+                  the Marketplace.
+                </p>
+                <a
+                  href={VSCODE_MARKETPLACE}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="taste-btn taste-btn-primary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium"
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  VS Code Marketplace
+                </a>
+              </div>
+            </FadeIn>
+
+            <FadeIn delay={80}>
+              <div className="flex h-full flex-col border border-border bg-surface-light/40 p-6 transition-transform hover:-translate-y-0.5">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-lighter">
+                    <OpenVSXLogo size={22} />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-lg font-medium tracking-tight text-ink">
+                      Open VSX
+                    </h3>
+                    <p className="text-xs text-muted">Cursor and VS Code–compatible editors</p>
+                  </div>
+                </div>
+                <p className="mb-4 text-sm leading-relaxed text-muted">
+                  Same <code className="text-primary">mshobeyri.multimeter</code> package when the
+                  Microsoft Marketplace is unavailable.
+                </p>
+                <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <EditorChip label="Cursor">
+                    <CursorLogo size={14} />
+                  </EditorChip>
+                  <EditorChip label="VSCodium">
+                    <VSCodiumLogo size={14} />
+                  </EditorChip>
+                  <EditorChip label="Gitpod">
+                    <GitpodLogo size={14} />
+                  </EditorChip>
+                  <EditorChip label="Theia" light>
+                    <TheiaLogo size={14} />
+                  </EditorChip>
+                </div>
+                <a
+                  href={OPEN_VSX_LISTING}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="taste-btn taste-btn-secondary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium"
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  Open VSX
+                </a>
+              </div>
+            </FadeIn>
+          </div>
         </div>
       </section>
 
-      {/* ── Extension cards ── */}
-      <section className="pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
-          <FadeIn delay={110}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-[#007ACC]/10 rounded-xl flex items-center justify-center">
-                  <VSCodeLogo size={24} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">VS Code</h3>
-                  <p className="text-xs text-slate-500">Microsoft Marketplace</p>
-                </div>
-              </div>
-              <p className="text-sm text-slate-400 flex-1">
-                Official Visual Studio Code. Search <strong className="text-white font-medium">Multimeter</strong> in Extensions, or install from the Marketplace.
-              </p>
-              <a
-                href={VSCODE_MARKETPLACE}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 mt-4 bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors"
-              >
-                <ExternalLink size={14} />
-                VS Code Marketplace
-              </a>
-            </div>
-          </FadeIn>
-
-          <FadeIn delay={130}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-[#874D9E]/15 rounded-xl flex items-center justify-center">
-                  <OpenVSXLogo size={24} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">Open VSX</h3>
-                  <p className="text-xs text-slate-500">Cursor and other VS Code–compatible editors</p>
-                </div>
-              </div>
-              <p className="text-sm text-slate-400">
-                The same <code className="text-accent">mshobeyri.multimeter</code> extension for editors that cannot use the Microsoft Marketplace.
-              </p>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-4 flex-1">
-                <EditorChip label="Cursor">
-                  <CursorLogo size={14} />
-                </EditorChip>
-                <EditorChip label="VSCodium">
-                  <VSCodiumLogo size={14} />
-                </EditorChip>
-                <EditorChip label="Gitpod">
-                  <GitpodLogo size={14} />
-                </EditorChip>
-                <EditorChip label="Theia" light>
-                  <TheiaLogo size={14} />
-                </EditorChip>
-              </div>
-              <a
-                href={OPEN_VSX_LISTING}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 mt-4 border border-border hover:border-slate-500 text-slate-200 hover:text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors"
-              >
-                <ExternalLink size={14} />
-                Open VSX
-              </a>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
-
-      {/* ── MCP section heading ── */}
-      <section className="pb-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto">
-          <FadeIn delay={120}>
-            <h2 className="text-2xl font-bold text-white mb-2">
-              MCP — <code className="text-accent font-normal">mmt-mcp</code>
-            </h2>
-            <p className="text-slate-400">
+      <section className="taste-section border-t border-border">
+        <div className="taste-wrap max-w-5xl">
+          <FadeIn>
+            <SectionIntro
+              title={
+                <>
+                  MCP — <code className="font-mono text-primary">mmt-mcp</code>
+                  {npmVersion ? (
+                    <span className="ml-3 align-middle text-sm font-normal text-muted">
+                      v{npmVersion}
+                    </span>
+                  ) : null}
+                </>
+              }
+            >
               One local server for Cursor, VS Code, and Copilot:{' '}
-              <code className="text-accent">npx -y mmt-mcp</code>. Click to install,
-              or paste the prompt to your AI.{' '}
-              <Link to="/docs/features/mcp" className="text-accent hover:underline">
+              <code className="text-primary">npx -y mmt-mcp</code>.{' '}
+              <Link to="/docs/features/mcp" className="text-primary hover:underline">
                 MCP docs
               </Link>
-              {npmVersion && (
-                <span className="text-slate-500 ml-2">v{npmVersion}</span>
-              )}
-            </p>
+            </SectionIntro>
           </FadeIn>
-        </div>
-      </section>
 
-      {/* ── MCP install card ── */}
-      <section className="pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto">
-          <FadeIn delay={140}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 sm:p-8">
-              <div className="flex flex-wrap items-center gap-3 mb-5">
+          <FadeIn delay={40}>
+            <div className="border border-border bg-surface-light/40 p-6 sm:p-8">
+              <div className="mb-5 flex flex-wrap items-center gap-3">
                 <div className="flex items-center">
-                  <div className="w-11 h-11 bg-white/5 rounded-xl flex items-center justify-center text-white">
-                    <CursorLogo size={22} />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-lighter text-ink">
+                    <CursorLogo size={20} />
                   </div>
-                  <div className="w-11 h-11 bg-purple-500/10 rounded-xl flex items-center justify-center text-purple-400 -ml-2">
-                    <CopilotLogo size={20} />
+                  <div className="-ml-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <CopilotLogo size={18} />
                   </div>
-                  <div className="w-11 h-11 bg-[#D97757]/10 rounded-xl flex items-center justify-center text-[#D97757] -ml-2">
-                    <ClaudeLogo size={20} />
+                  <div className="-ml-2 flex h-10 w-10 items-center justify-center rounded-lg bg-surface-lighter text-[#D97757]">
+                    <ClaudeLogo size={18} />
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-white">Add Multimeter MCP</h3>
-                  <p className="text-xs text-slate-500">
-                    Same local server: <code className="text-accent">npx -y mmt-mcp</code>
+                  <h3 className="font-display text-lg font-medium tracking-tight text-ink">
+                    Add Multimeter MCP
+                  </h3>
+                  <p className="text-xs text-muted">
+                    Same server: <code className="text-primary">npx -y mmt-mcp</code>
                   </p>
                 </div>
               </div>
 
-              <p className="text-sm text-slate-400 mb-6">
+              <p className="mb-6 text-sm leading-relaxed text-muted">
                 Copilot: install the extension, then enable{' '}
-                <strong className="text-white font-medium">Multimeter</strong> in agent MCP tools.
-                No extra <code className="text-accent">npx</code> install.
+                <span className="text-ink">Multimeter</span> in agent MCP tools — no extra{' '}
+                <code className="text-primary">npx</code> install.
               </p>
 
-              <div className="flex flex-col sm:flex-row gap-3 mb-6">
+              <div className="mb-6 flex flex-col gap-3 sm:flex-row">
                 <a
                   href={MCP_CURSOR_INSTALL}
-                  className="flex items-center justify-center gap-2 border border-border hover:border-slate-500 text-slate-200 hover:text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+                  className="taste-btn taste-btn-secondary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium"
                 >
                   <CursorLogo size={16} />
                   Add to Cursor
                 </a>
                 <a
                   href={MCP_VSCODE_INSTALL}
-                  className="flex items-center justify-center gap-2 border border-border hover:border-slate-500 text-slate-200 hover:text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+                  className="taste-btn taste-btn-secondary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium"
                 >
                   <VSCodeLogo size={16} />
                   Add to VS Code
@@ -414,7 +457,7 @@ export default function Downloads() {
                   href="https://www.npmjs.com/package/mmt-mcp"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 border border-border hover:border-slate-500 text-slate-300 hover:text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
+                  className="taste-btn taste-btn-secondary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium text-muted"
                 >
                   <ExternalLink size={14} />
                   View on npm
@@ -427,237 +470,229 @@ export default function Downloads() {
         </div>
       </section>
 
-      {/* ── CLI section heading ── */}
-      <section className="pb-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto">
-          <FadeIn delay={150}>
-            <h2 className="text-2xl font-bold text-white mb-2">
-              CLI — <code className="text-accent font-normal">testlight</code>
-            </h2>
-            <p className="text-slate-400">
-              Run <code className="text-accent">.mmt</code> tests from the terminal or CI/CD.
-              Both <code className="text-accent">testlight</code> and <code className="text-accent">mmt</code> commands are available.{' '}
-              <Link to="/docs/features/testlight" className="text-accent hover:underline">
+      <section className="taste-section border-t border-border">
+        <div className="taste-wrap max-w-5xl">
+          <FadeIn>
+            <SectionIntro
+              title={
+                <>
+                  CLI — <code className="font-mono text-primary">testlight</code>
+                  {npmVersion ? (
+                    <span className="ml-3 align-middle text-sm font-normal text-muted">
+                      v{npmVersion}
+                    </span>
+                  ) : null}
+                </>
+              }
+            >
+              Run <code className="text-primary">.mmt</code> tests from the terminal or CI. Both{' '}
+              <code className="text-primary">testlight</code> and{' '}
+              <code className="text-primary">mmt</code> commands ship.{' '}
+              <Link to="/docs/features/testlight" className="text-primary hover:underline">
                 CLI docs
               </Link>
-              {npmVersion && (
-                <span className="text-slate-500 ml-2">v{npmVersion}</span>
-              )}
-            </p>
-          </FadeIn>
-        </div>
-      </section>
-
-      {/* ── CLI platform cards ── */}
-      <section className="pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
-          {/* npm */}
-          <FadeIn delay={200}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-[#C12127]/10 rounded-xl flex items-center justify-center">
-                  <NpmLogo size={24} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">npm</h3>
-                  <p className="text-xs text-slate-500">Any platform with Node.js</p>
-                </div>
-              </div>
-              <div className="space-y-3 flex-1">
-                <CodeBlock>npm install -g mmt-testlight</CodeBlock>
-                <p className="text-xs text-slate-500">Or run directly:</p>
-                <CodeBlock>npx mmt-testlight run test.mmt</CodeBlock>
-              </div>
-              <a
-                href="https://www.npmjs.com/package/mmt-testlight"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 mt-4 border border-border hover:border-slate-500 text-slate-300 hover:text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
-              >
-                <ExternalLink size={14} />
-                View on npm
-              </a>
-            </div>
+            </SectionIntro>
           </FadeIn>
 
-          {/* macOS (Homebrew) */}
-          <FadeIn delay={250}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center">
-                  <AppleLogo size={24} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <FadeIn delay={40}>
+              <div className="flex h-full flex-col border border-border bg-surface-light/40 p-5">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-lighter">
+                    <NpmLogo size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-display font-medium tracking-tight text-ink">npm</h3>
+                    <p className="text-xs text-muted">Any platform with Node.js</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">macOS</h3>
-                  <p className="text-xs text-slate-500">Homebrew — no Node.js needed</p>
+                <div className="mb-4 flex-1 space-y-2">
+                  <CodeBlock>npm install -g mmt-testlight</CodeBlock>
+                  <CodeBlock>npx mmt-testlight run test.mmt</CodeBlock>
                 </div>
-              </div>
-              <div className="space-y-3 flex-1">
-                <CodeBlock>brew tap mshobeyri/multimeter</CodeBlock>
-                <CodeBlock>brew install mmt-testlight</CodeBlock>
-              </div>
-              <p className="text-xs text-slate-500 mt-3">
-                Standalone binary for Apple Silicon &amp; Intel.
-              </p>
-            </div>
-          </FadeIn>
-
-          {/* Linux */}
-          <FadeIn delay={300}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center">
-                  <LinuxLogo size={24} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">Linux</h3>
-                  <p className="text-xs text-slate-500">x64 &amp; arm64 standalone binaries</p>
-                </div>
-              </div>
-              <div className="space-y-3 flex-1">
-                <p className="text-xs text-slate-500">Download from GitHub:</p>
                 <a
-                  href="https://github.com/mshobeyri/multimeter/releases/latest/download/testlight-linux-x64.tar.gz"
-                  className="flex items-center justify-center gap-2 bg-surface border border-border hover:border-slate-500 text-slate-300 hover:text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                  href="https://www.npmjs.com/package/mmt-testlight"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="taste-btn taste-btn-secondary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium"
                 >
-                  <Download size={14} />
-                  testlight-linux-x64.tar.gz
+                  <ExternalLink size={14} />
+                  View on npm
                 </a>
+              </div>
+            </FadeIn>
+
+            <FadeIn delay={60}>
+              <div className="flex h-full flex-col border border-border bg-surface-light/40 p-5">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-lighter">
+                    <AppleLogo size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-display font-medium tracking-tight text-ink">macOS</h3>
+                    <p className="text-xs text-muted">Homebrew — no Node.js needed</p>
+                  </div>
+                </div>
+                <div className="mb-3 flex-1 space-y-2">
+                  <CodeBlock>brew tap mshobeyri/multimeter</CodeBlock>
+                  <CodeBlock>brew install mmt-testlight</CodeBlock>
+                </div>
+                <p className="text-xs text-muted">Apple Silicon and Intel binaries.</p>
+              </div>
+            </FadeIn>
+
+            <FadeIn delay={80}>
+              <div className="flex h-full flex-col border border-border bg-surface-light/40 p-5">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-lighter">
+                    <LinuxLogo size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-display font-medium tracking-tight text-ink">Linux</h3>
+                    <p className="text-xs text-muted">x64 and arm64 binaries</p>
+                  </div>
+                </div>
+                <div className="flex-1 space-y-2">
+                  <a
+                    href="https://github.com/mshobeyri/multimeter/releases/latest/download/testlight-linux-x64.tar.gz"
+                    className="taste-btn taste-btn-secondary inline-flex h-10 w-full items-center justify-center gap-2 px-3 text-sm font-medium"
+                  >
+                    <Download size={14} />
+                    linux-x64.tar.gz
+                  </a>
+                  <a
+                    href="https://github.com/mshobeyri/multimeter/releases/latest/download/testlight-linux-arm64.tar.gz"
+                    className="taste-btn taste-btn-secondary inline-flex h-10 w-full items-center justify-center gap-2 px-3 text-sm font-medium"
+                  >
+                    <Download size={14} />
+                    linux-arm64.tar.gz
+                  </a>
+                  <CodeBlock>tar -xzf testlight-linux-*.tar.gz</CodeBlock>
+                  <CodeBlock>sudo cp -a testlight mmt /usr/local/bin/</CodeBlock>
+                </div>
+              </div>
+            </FadeIn>
+
+            <FadeIn delay={100}>
+              <div className="flex h-full flex-col border border-border bg-surface-light/40 p-5">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-lighter">
+                    <WindowsLogo size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-display font-medium tracking-tight text-ink">Windows</h3>
+                    <p className="text-xs text-muted">x64 standalone binary</p>
+                  </div>
+                </div>
+                <div className="flex-1 space-y-3">
+                  <a
+                    href="https://github.com/mshobeyri/multimeter/releases/latest/download/testlight-win-x64.zip"
+                    className="taste-btn taste-btn-secondary inline-flex h-10 w-full items-center justify-center gap-2 px-3 text-sm font-medium"
+                  >
+                    <Download size={14} />
+                    win-x64.zip
+                  </a>
+                  <p className="text-xs text-muted">Extract and add to your PATH.</p>
+                </div>
+              </div>
+            </FadeIn>
+
+            <FadeIn delay={120}>
+              <div className="flex h-full flex-col border border-border bg-surface-light/40 p-5">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-lighter">
+                    <DockerLogo size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-display font-medium tracking-tight text-ink">Docker</h3>
+                    <p className="text-xs text-muted">Containerized runner</p>
+                  </div>
+                </div>
+                <div className="mb-4 flex-1">
+                  <CodeBlock>
+                    {`docker run --rm -v "$PWD:/w" -w /w mshobeyri/mmt-testlight run test.mmt`}
+                  </CodeBlock>
+                </div>
                 <a
-                  href="https://github.com/mshobeyri/multimeter/releases/latest/download/testlight-linux-arm64.tar.gz"
-                  className="flex items-center justify-center gap-2 bg-surface border border-border hover:border-slate-500 text-slate-300 hover:text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                  href="https://hub.docker.com/r/mshobeyri/mmt-testlight"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="taste-btn taste-btn-secondary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium"
                 >
-                  <Download size={14} />
-                  testlight-linux-arm64.tar.gz
+                  <ExternalLink size={14} />
+                  Docker Hub
                 </a>
-                <p className="text-xs text-slate-500">Install from the package:</p>
-                <CodeBlock>tar -xzf testlight-linux-*.tar.gz</CodeBlock>
-                <CodeBlock>sudo cp -a testlight mmt /usr/local/bin/</CodeBlock>
               </div>
-            </div>
-          </FadeIn>
+            </FadeIn>
 
-          {/* Windows */}
-          <FadeIn delay={350}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-[#00ADEF]/10 rounded-xl flex items-center justify-center">
-                  <WindowsLogo size={24} />
+            <FadeIn delay={140}>
+              <div className="flex h-full flex-col border border-border bg-surface-light/40 p-5">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-lighter text-ink">
+                    <svg width={20} height={20} viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <path
+                        fillRule="evenodd"
+                        clipRule="evenodd"
+                        d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6C29.304 70.213 17.9 65.96 17.9 46.957c0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.57 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className="font-display font-medium tracking-tight text-ink">All releases</h3>
+                    <p className="text-xs text-muted">Binaries, checksums, changelogs</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">Windows</h3>
-                  <p className="text-xs text-slate-500">x64 standalone binary</p>
-                </div>
-              </div>
-              <div className="space-y-3 flex-1">
-                <p className="text-xs text-slate-500">Download the .zip from GitHub:</p>
-                <a
-                  href="https://github.com/mshobeyri/multimeter/releases/latest/download/testlight-win-x64.zip"
-                  className="flex items-center justify-center gap-2 bg-surface border border-border hover:border-slate-500 text-slate-300 hover:text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
-                >
-                  <Download size={14} />
-                  testlight-win-x64.zip
-                </a>
-                <p className="text-xs text-slate-500">
-                  Extract and add to your PATH.
-                </p>
-              </div>
-            </div>
-          </FadeIn>
-
-          {/* Docker */}
-          <FadeIn delay={400}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-[#2496ED]/10 rounded-xl flex items-center justify-center">
-                  <DockerLogo size={24} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">Docker</h3>
-                  <p className="text-xs text-slate-500">Containerized runner</p>
-                </div>
-              </div>
-              <div className="space-y-3 flex-1">
-                <CodeBlock>docker run --rm -v "$PWD:/w" -w /w mshobeyri/mmt-testlight run test.mmt</CodeBlock>
-                <p className="text-xs text-slate-500">
-                  Mount your project and run any <code className="text-accent">.mmt</code> file.
-                </p>
-              </div>
-              <a
-                href="https://hub.docker.com/r/mshobeyri/mmt-testlight"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 mt-4 border border-border hover:border-slate-500 text-slate-300 hover:text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
-              >
-                <ExternalLink size={14} />
-                View on Docker Hub
-              </a>
-            </div>
-          </FadeIn>
-
-          {/* GitHub Releases */}
-          <FadeIn delay={450}>
-            <div className="bg-surface-light border border-border rounded-2xl p-6 h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center">
-                  <svg width={24} height={24} viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg">
-                    <path fillRule="evenodd" clipRule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6C29.304 70.213 17.9 65.96 17.9 46.957c0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.57 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0Z" fill="#fff"/>
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">All Releases</h3>
-                  <p className="text-xs text-slate-500">Binaries, checksums &amp; changelogs</p>
-                </div>
-              </div>
-              <div className="flex-1">
-                <p className="text-sm text-slate-400">
+                <p className="mb-4 flex-1 text-sm leading-relaxed text-muted">
                   Pre-built binaries for every platform, SHA-256 checksums, and release notes.
                 </p>
+                <a
+                  href="https://github.com/mshobeyri/multimeter/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="taste-btn taste-btn-secondary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium"
+                >
+                  <ExternalLink size={14} />
+                  GitHub Releases
+                </a>
               </div>
-              <a
-                href="https://github.com/mshobeyri/multimeter/releases"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 mt-4 border border-border hover:border-slate-500 text-slate-300 hover:text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
-              >
-                <ExternalLink size={14} />
-                GitHub Releases
-              </a>
-            </div>
-          </FadeIn>
-
+            </FadeIn>
+          </div>
         </div>
       </section>
 
-      {/* System requirements */}
-      <section className="pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto">
+      <section className="taste-section border-t border-border">
+        <div className="taste-wrap max-w-3xl">
           <FadeIn>
-            <h2 className="text-2xl font-bold text-white text-center mb-8">
-              System Requirements
+            <h2 className="taste-heading font-display mb-8 text-center text-[clamp(1.5rem,2.2vw,2.25rem)] tracking-tight text-ink">
+              System requirements
             </h2>
           </FadeIn>
-          <FadeIn delay={100}>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-surface-light border border-border rounded-xl p-6 text-center">
-                <p className="text-sm text-slate-500 mb-1">VS Code</p>
-                <p className="text-lg font-semibold text-white">≥ 1.95.0</p>
-              </div>
-              <div className="bg-surface-light border border-border rounded-xl p-6 text-center">
-                <p className="text-sm text-slate-500 mb-1">Node.js (for npm CLI)</p>
-                <p className="text-lg font-semibold text-white">≥ 18.x</p>
-              </div>
-              <div className="bg-surface-light border border-border rounded-xl p-6 text-center">
-                <p className="text-sm text-slate-500 mb-1">Standalone binaries</p>
-                <p className="text-lg font-semibold text-white">No runtime needed</p>
-              </div>
+          <FadeIn delay={40}>
+            <div className="grid grid-cols-1 gap-0 border-t border-border sm:grid-cols-3">
+              {[
+                { label: 'VS Code', value: '≥ 1.95.0' },
+                { label: 'Node.js (npm CLI)', value: '≥ 18.x' },
+                { label: 'Standalone binaries', value: 'No runtime' },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="border-b border-border px-4 py-5 text-center sm:border-b-0 sm:border-r sm:last:border-r-0"
+                >
+                  <p className="mb-1 text-sm text-muted">{item.label}</p>
+                  <p className="font-display text-lg font-medium tracking-tight text-ink">
+                    {item.value}
+                  </p>
+                </div>
+              ))}
             </div>
           </FadeIn>
         </div>
       </section>
 
-      <FAQ />
+      <div className="border-t border-border">
+        <FAQ />
+      </div>
     </div>
   )
 }

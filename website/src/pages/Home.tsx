@@ -21,20 +21,22 @@ export default function Home() {
   return (
     <>
       <Seo
-        title="Multimeter — Git-native REST client and API tests in VS Code"
-        description="Requests, tests, mocks, and docs are YAML in Git — same files in the VS Code editor and in CI. Apache 2.0. No account."
+        title="Multimeter — Git-native REST client and API test flows in VS Code"
+        description="Define multi-step API test flows declaratively in concise YAML — not scripts. Same files in VS Code and CI. Apache 2.0. No account."
         path="/"
       />
-      <Hero />
-      <div className="relative bg-surface [&>section]:py-24 lg:[&>section]:py-28">
+      <div className="bg-surface">
+        <Hero />
         <Features />
-        <AITestGen />
-        <WhyAiIntegrity />
-        <GitNative />
-        <MockAndDocs />
-        <FasterThanPostman />
-        <Comparison />
-        <FAQ />
+        <div className="[&>section]:border-t [&>section]:border-border">
+          <AITestGen />
+          <WhyAiIntegrity />
+          <GitNative />
+          <MockAndDocs />
+          <FasterThanPostman />
+          <Comparison />
+          <FAQ />
+        </div>
         <CTA />
       </div>
     </>

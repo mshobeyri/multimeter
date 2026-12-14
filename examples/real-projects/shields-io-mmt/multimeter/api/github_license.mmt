@@ -1,0 +1,16 @@
+type: api
+title: GitHub license badge
+description: License badge for a public GitHub repository (JSON).
+inputs:
+  user: e:github.user
+  repo: e:github.repo
+outputs:
+  http_status: status
+  label: body[label]
+  message: body[message]
+  color: body[color]
+  value: body[value]
+url: <<e:base_url>>/github/license/<<i:user>>/<<i:repo>>.json
+method: get
+format: json
+timeout: 20000

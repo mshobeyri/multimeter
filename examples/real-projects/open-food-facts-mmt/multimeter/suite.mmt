@@ -1,0 +1,11 @@
+type: suite
+title: Open Food Facts (all)
+description: Root suite — area suites run sequentially to respect OFF rate limits
+items:
+  - test/taxonomy/suite.mmt
+  - then
+  - test/attributes/suite.mmt
+  - then
+  - test/product/suite.mmt
+  - then
+  - test/product_v3/suite.mmt

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Github, Linkedin, Mail, Youtube } from 'lucide-react'
+import MultimeterLogoMark from './MultimeterLogoMark'
 
 type FooterLink = { name: string; href: string; external?: boolean }
 
@@ -47,25 +48,23 @@ const footerLinks: Record<string, FooterLink[]> = {
 
 export default function Footer() {
   return (
-    <footer className="bg-surface border-t border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        {/* Top section */}
+    <footer className="bg-surface-light border-t border-border">
+      <div className="taste-wrap py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12">
-          {/* Brand */}
           <div className="lg:col-span-1">
-            <Link to="/" className="flex items-center gap-3 mb-4">
-              <img src="/logo.svg" alt="Multimeter" className="w-8 h-8" />
-              <span className="text-xl font-bold text-white">Multimeter</span>
+            <Link to="/" className="flex items-center gap-2.5 mb-4">
+              <MultimeterLogoMark className="w-7 h-7" />
+              <span className="font-display text-lg text-ink tracking-tight">Multimeter</span>
             </Link>
-            <p className="text-sm text-slate-400 mb-6">
-              Git-native REST client and API tests in VS Code. YAML .mmt files in Git — same files in CI.
+            <p className="text-sm text-muted mb-6 leading-relaxed">
+              Git-native REST client and declarative API test flows in VS Code. Concise YAML — same files in CI.
             </p>
             <div className="flex items-center gap-4">
               <a
                 href="https://github.com/mshobeyri/multimeter"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="text-muted hover:text-ink transition-colors"
               >
                 <Github size={20} />
               </a>
@@ -73,7 +72,7 @@ export default function Footer() {
                 href="https://www.linkedin.com/company/multimetertest"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="text-muted hover:text-ink transition-colors"
               >
                 <Linkedin size={20} />
               </a>
@@ -82,23 +81,22 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="text-muted hover:text-ink transition-colors"
               >
                 <Youtube size={20} />
               </a>
               <a
                 href="mailto:support@mmt.dev"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="text-muted hover:text-ink transition-colors"
               >
                 <Mail size={20} />
               </a>
             </div>
           </div>
 
-          {/* Link columns */}
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title}>
-              <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">
+              <h3 className="font-display text-sm font-semibold text-ink uppercase tracking-wider mb-4">
                 {title}
               </h3>
               <ul className="space-y-3">
@@ -109,14 +107,14 @@ export default function Footer() {
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-slate-400 hover:text-white transition-colors"
+                        className="text-sm text-muted hover:text-ink transition-colors"
                       >
                         {link.name}
                       </a>
                     ) : (
                       <Link
                         to={link.href}
-                        className="text-sm text-slate-400 hover:text-white transition-colors"
+                        className="text-sm text-muted hover:text-ink transition-colors"
                       >
                         {link.name}
                       </Link>
@@ -128,13 +126,9 @@ export default function Footer() {
           ))}
         </div>
 
-        {/* Bottom bar */}
         <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             © {new Date().getFullYear()} Multimeter. Apache License 2.0.
-          </p>
-          <p className="text-sm text-slate-500">
-          
           </p>
         </div>
       </div>

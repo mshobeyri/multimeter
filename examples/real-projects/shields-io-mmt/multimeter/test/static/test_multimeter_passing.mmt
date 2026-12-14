@@ -1,0 +1,18 @@
+type: test
+title: Static — multimeter passing
+import:
+  fixtures: +/fixtures.json
+  api: +/api/static_badge.mmt
+steps:
+  - call: api
+    id: badge
+    inputs:
+      label: ${fixtures.static.multimeter.label}
+      message: ${fixtures.static.multimeter.message}
+      color: ${fixtures.static.multimeter.color}
+    expect:
+      http_status: 200
+      label: multimeter
+      message: passing
+      color: brightgreen
+    report: all

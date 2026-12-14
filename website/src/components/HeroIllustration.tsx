@@ -67,27 +67,23 @@ const REQUEST_BODY_LINES = [
   '}',
 ]
 
+/** One-line bodies for narrow viewports only. */
+const REQUEST_BODY_COMPACT = ['{ "message": "hello" }']
+
+/** Pretty-printed echo response — shared by API panel and test report. */
 const RESPONSE_BODY_LINES = [
   '{',
   '  "method": "POST",',
-  '  "url": "https://test.mmt.dev/echo",',
   '  "path": "/echo",',
-  '  "headers": {',
-  '    "content-type": "application/json"',
-  '  },',
   '  "body": {',
   '    "message": "hello"',
   '  }',
   '}',
 ]
 
-/** Compact response for the test report panel (keeps Request/Response in view). */
-const TEST_RESPONSE_BODY_LINES = [
-  '{',
-  '  "method": "POST",',
-  '  "path": "/echo",',
-  '  "body": { "message": "hello" }',
-  '}',
+const RESPONSE_BODY_COMPACT = [
+  '{ "method": "POST", "path": "/echo",',
+  '  "body": { "message": "hello" } }',
 ]
 
 /** Match mmtview API tester request tabs (settings is icon-only). */
@@ -125,24 +121,26 @@ function YamlPanel({
   const showFooter = tab.id === 'api' || tab.id === 'test'
 
   return (
-    <div className="flex flex-col flex-1 min-w-0 min-h-[240px] sm:min-h-0 bg-[#0b1220]">
-      <div className="flex-1 overflow-auto p-3 sm:p-4 font-mono text-[11px] sm:text-xs leading-6 text-left">
+    <div className="flex max-h-[96px] min-h-0 w-full min-w-0 shrink-0 flex-col bg-panel sm:max-h-none sm:min-h-0 sm:flex-1 sm:basis-0">
+      <div className="overflow-x-auto overflow-y-auto p-2 font-mono text-[11px] leading-5 text-left sm:flex-1 sm:p-4 sm:text-xs sm:leading-6">
         {tab.yaml.map((line, i) => {
           const colonIdx = line.indexOf(':')
           return (
-            <div key={i} className="grid grid-cols-[2.25rem_minmax(0,1fr)] whitespace-pre">
-              <span className="select-none text-right pr-3 text-slate-600">{i + 1}</span>
-              {colonIdx === -1 ? (
-                <span className="text-slate-300">{line}</span>
-              ) : (
-                <YamlLine line={line} colonIdx={colonIdx} />
-              )}
+            <div key={i} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-1 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-x-0">
+              <span className="select-none pr-2 text-right text-slate-600 sm:pr-3">{i + 1}</span>
+              <div className="min-w-0 overflow-x-auto whitespace-pre">
+                {colonIdx === -1 ? (
+                  <span className="text-slate-300">{line}</span>
+                ) : (
+                  <YamlLine line={line} colonIdx={colonIdx} />
+                )}
+              </div>
             </div>
           )
         })}
       </div>
       {showFooter ? (
-        <div className="flex items-center gap-2 px-3 py-2 border-t border-border text-[11px] sm:text-xs text-slate-500 text-left">
+        <div className="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2 text-left text-[11px] text-slate-500 sm:text-xs">
           <button
             type="button"
             onClick={onCopy}
@@ -151,7 +149,7 @@ function YamlPanel({
             <Codicon name={copied ? 'check' : 'copy'} className={copied ? 'text-emerald-400' : ''} />
             {copied ? 'Copied' : 'Copy'}
           </button>
-          <span>and paste into VS Code and click {action}.</span>
+          <span className="min-w-0 truncate">and paste into VS Code and click {action}.</span>
         </div>
       ) : null}
     </div>
@@ -212,7 +210,7 @@ function TabStrip({
   )
 }
 
-/** Circular send/run + more chevron — mirrors mmtview SendButton. */
+/** Pill send/run + menu — match mmtview SendButton (28×34+20, 16px send / 12px chevron). */
 function ActionControl({
   mode,
   title,
@@ -224,23 +222,38 @@ function ActionControl({
   const icon = mode === 'run' ? 'run' : 'send'
   return (
     <div
-      className="inline-flex h-[28px] shrink-0 overflow-hidden rounded-full border shadow-lg shadow-emerald-500/15"
+      className="inline-flex h-7 shrink-0 overflow-hidden rounded-full border"
       style={{
-        backgroundColor: `color-mix(in oklab, ${POST_ACCENT} 52%, #0b1220)`,
+        backgroundColor: `color-mix(in oklab, ${POST_ACCENT} 52%, var(--color-panel))`,
         borderColor: `color-mix(in oklab, ${POST_ACCENT} 55%, transparent)`,
+        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.12)',
       }}
       title={label}
     >
-      <span className="flex w-[28px] items-center justify-center">
-        <Codicon name={icon} className={`text-white text-sm${mode === 'send' ? ' ml-0.5' : ''}`} />
+      <span
+        className="flex w-[34px] shrink-0 items-center justify-center"
+        style={{ fontSize: 16, lineHeight: 1 }}
+      >
+        <span
+          className="inline-flex shrink-0 items-center justify-center"
+          style={{ width: 16, height: 16 }}
+        >
+          <Codicon name={icon} className="text-white leading-none [vertical-align:0]" />
+        </span>
       </span>
       <span
-        className="w-px self-stretch my-1"
-        style={{ backgroundColor: 'color-mix(in srgb, white 45%, transparent)' }}
+        className="w-px shrink-0 self-stretch"
+        style={{
+          margin: '5px 0',
+          backgroundColor: 'color-mix(in srgb, white 45%, transparent)',
+        }}
         aria-hidden
       />
-      <span className="flex w-5 items-center justify-center">
-        <Codicon name="chevron-down" className="text-white text-[11px]" />
+      <span
+        className="flex w-5 shrink-0 items-center justify-center"
+        style={{ fontSize: 12, lineHeight: 1 }}
+      >
+        <Codicon name="chevron-down" className="text-white leading-none [vertical-align:0]" />
       </span>
     </div>
   )
@@ -248,67 +261,84 @@ function ActionControl({
 
 function ApiPanel() {
   return (
-    <div className="flex-1 flex flex-col min-w-0 border-t sm:border-t-0 sm:border-l border-border text-left bg-surface">
-      {/* Fixed header: method+URL pill + Send (matches apitest-url-row) */}
-      <div className="flex items-center gap-2 px-3 pt-2 pb-2">
-        <div className="flex flex-1 min-w-0 h-7 items-stretch overflow-hidden rounded-full border border-border bg-[#0b1220]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-border bg-surface text-left sm:border-t-0 sm:border-l">
+      <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-2">
+        <div className="flex h-7 min-w-0 flex-1 items-stretch overflow-hidden rounded-full border border-border bg-panel">
           <span
-            className="flex w-[4.5rem] shrink-0 items-center justify-center text-[10px] sm:text-[11px] font-semibold text-white"
+            className="flex w-[4.5rem] shrink-0 items-center justify-center text-[10px] font-semibold text-white sm:text-[11px]"
             style={{
-              backgroundColor: `color-mix(in oklab, ${POST_ACCENT} 52%, #0b1220)`,
+              backgroundColor: `color-mix(in oklab, ${POST_ACCENT} 52%, var(--color-panel))`,
             }}
           >
             POST
           </span>
-          <div className="flex-1 min-w-0 px-2.5 flex items-center text-[10px] sm:text-xs text-slate-300 font-mono truncate">
+          <div className="flex min-w-0 flex-1 items-center truncate px-2.5 font-mono text-[10px] text-slate-300 sm:text-xs">
             https://test.mmt.dev/echo
           </div>
         </div>
         <ActionControl mode="send" />
       </div>
 
-      {/* Request tabs */}
-      <div className="flex items-center gap-2 px-2">
-        <div className="min-w-0 flex-1">
-          <TabStrip tabs={REQUEST_TABS} />
+      {/* Request + response: equal 50/50 height via grid */}
+      <div className="grid min-h-0 flex-1 grid-rows-2">
+        <div
+          data-hero-pane="request"
+          className="flex min-h-0 flex-col overflow-hidden border-b border-border"
+        >
+          <div className="flex shrink-0 items-center gap-2 px-2">
+            <div className="min-w-0 flex-1">
+              <TabStrip tabs={REQUEST_TABS} />
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+            <div className="sm:hidden">
+              <JsonBlock lines={REQUEST_BODY_COMPACT} />
+            </div>
+            <div className="hidden sm:block">
+              <JsonBlock lines={REQUEST_BODY_LINES} />
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div className="min-h-[72px] flex-1 overflow-hidden">
-        <JsonBlock lines={REQUEST_BODY_LINES} />
-      </div>
-
-      {/* Response tabs + duration / status / tools (matches apitest-response-tabs-row) */}
-      <div className="flex items-center gap-2 px-2 min-h-8">
-        <div className="min-w-0 flex-1">
-          <TabStrip tabs={RESPONSE_TABS} />
+        <div data-hero-pane="response" className="flex min-h-0 flex-col overflow-hidden">
+          <div className="flex min-h-8 shrink-0 items-center gap-2 px-2">
+            <div className="min-w-0 flex-1">
+              <TabStrip tabs={RESPONSE_TABS} />
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="whitespace-nowrap text-[10px] text-slate-300 sm:text-[11px]">
+                142ms
+              </span>
+              <span
+                className="inline-flex h-4 min-w-[1.5rem] items-center justify-center rounded px-1 text-[9px] font-bold text-white"
+                style={{
+                  backgroundColor: `color-mix(in oklab, ${POST_ACCENT} 70%, var(--color-panel))`,
+                  border: `1px solid color-mix(in oklab, ${POST_ACCENT} 55%, transparent)`,
+                }}
+              >
+                200
+              </span>
+              <span className="mx-0.5 h-3 w-px bg-border" aria-hidden />
+              <span className="flex h-5 w-5 items-center justify-center text-slate-500" aria-hidden>
+                <Codicon name="eraser" className="text-xs" />
+              </span>
+              <span className="flex h-5 w-5 items-center justify-center text-slate-500" aria-hidden>
+                <Codicon name="history" className="text-xs" />
+              </span>
+              <span className="flex h-5 w-5 items-center justify-center text-slate-500" aria-hidden>
+                <Codicon name="split-horizontal" className="text-xs" />
+              </span>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto pb-1">
+            <div className="sm:hidden">
+              <JsonBlock lines={RESPONSE_BODY_COMPACT} />
+            </div>
+            <div className="hidden sm:block">
+              <JsonBlock lines={RESPONSE_BODY_LINES} />
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] sm:text-[11px] text-slate-300 whitespace-nowrap">142ms</span>
-          <span
-            className="inline-flex h-4 min-w-[1.5rem] items-center justify-center rounded px-1 text-[9px] font-bold text-white"
-            style={{
-              backgroundColor: `color-mix(in oklab, ${POST_ACCENT} 70%, #0b1220)`,
-              border: `1px solid color-mix(in oklab, ${POST_ACCENT} 55%, transparent)`,
-            }}
-          >
-            200
-          </span>
-          <span className="mx-0.5 h-3 w-px bg-border" aria-hidden />
-          <span className="flex h-5 w-5 items-center justify-center text-slate-500" aria-hidden>
-            <Codicon name="eraser" className="text-xs" />
-          </span>
-          <span className="flex h-5 w-5 items-center justify-center text-slate-500" aria-hidden>
-            <Codicon name="history" className="text-xs" />
-          </span>
-          <span className="flex h-5 w-5 items-center justify-center text-slate-500" aria-hidden>
-            <Codicon name="split-horizontal" className="text-xs" />
-          </span>
-        </div>
-      </div>
-
-      <div className="min-h-[120px] flex-1 overflow-hidden">
-        <JsonBlock lines={RESPONSE_BODY_LINES} />
       </div>
     </div>
   )
@@ -348,17 +378,23 @@ function OverviewBox({
 }) {
   const theme = OVERVIEW_TONES[tone]
   return (
-    <div className="flex min-w-0 items-center gap-2.5 rounded-[10px] border border-white/10 bg-[#0b1220] px-3 py-2.5">
+    <div className="flex min-w-0 items-center gap-2 rounded-[8px] border border-border bg-panel px-2 py-1.5">
       <span
-        className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px]"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px]"
         style={{ backgroundColor: theme.bg, color: theme.fg }}
       >
-        <Codicon name={theme.icon} className="text-base" />
+        <Codicon name={theme.icon} className="text-sm" />
       </span>
       <div className="flex min-w-0 flex-col">
-        <span className="text-[9px] font-medium uppercase tracking-wide text-slate-400 opacity-60">{label}</span>
-        <span className="text-lg font-bold leading-tight" style={{ color: theme.fg }}>{value}</span>
-        <span className="truncate text-[9px]" style={{ color: theme.fg }}>{sub}</span>
+        <span className="truncate text-[8px] font-medium uppercase tracking-wide text-slate-400 opacity-60">
+          {label}
+        </span>
+        <span className="truncate text-sm font-bold leading-tight" style={{ color: theme.fg }}>
+          {value}
+        </span>
+        <span className="truncate text-[8px]" style={{ color: theme.fg }}>
+          {sub}
+        </span>
       </div>
     </div>
   )
@@ -368,14 +404,14 @@ function ReportSectionTitle({ label, first }: { label: string; first?: boolean }
   return (
     <div className={first ? 'mt-0.5' : 'mt-2'}>
       <div className="text-[10px] font-semibold uppercase text-slate-300 opacity-70">{label}</div>
-      <hr className="mt-0.5 mb-1 border-0 border-t border-[#444] opacity-50" />
+      <hr className="mt-0.5 mb-1 border-0 border-t border-border opacity-50" />
     </div>
   )
 }
 
 function ReportBody({ lines }: { lines: string[] }) {
   return (
-    <div className="rounded bg-[#0b1220] px-2.5 py-1 font-mono text-[10px] leading-4">
+    <div className="h-[7.5rem] overflow-auto rounded bg-panel px-2 py-1 font-mono text-[10px] leading-[1.35]">
       {lines.map((line, i) => (
         <div key={i} className="whitespace-pre">
           {line.includes('"') ? (
@@ -399,35 +435,48 @@ function ReportBody({ lines }: { lines: string[] }) {
   )
 }
 
-/** One expanded report step: Expects + Request/Response bodies. */
+/** One expanded report step: Expects + equal Request/Response panes. */
 function TestReport() {
   return (
-    <div className="rounded-md border border-[#2a2a2a] p-2.5">
-      <div className="rounded-md border border-[#2a2a2a]">
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5">
+    <div className="rounded-md border border-border p-1.5">
+      <div className="rounded-md border border-border">
+        <div className="flex items-center gap-1.5 px-2 py-1">
           <span className="inline-flex w-5 shrink-0 items-center justify-center text-slate-400" aria-hidden>
             <Codicon name="chevron-down" className="text-sm" />
           </span>
           <Codicon name="pass" className="shrink-0 text-xs text-[#23d18b]" title="Passed" />
-          <span className="min-w-0 flex-1 truncate text-[11px] text-slate-200">Send an echo request</span>
+          <span className="min-w-0 flex-1 truncate text-[11px] text-slate-200">
+            Send an echo request
+          </span>
           <span className="shrink-0 text-[10px] text-slate-400 opacity-70">7:08:14 AM</span>
         </div>
-        <div className="mb-1.5 mr-2.5 ml-[36px]">
+        <div className="mb-1.5 mr-1.5 ml-[28px]">
           <ReportSectionTitle label="Expects" first />
-          <div className="mt-0.5 flex flex-col gap-1.5">
+          <div className="mt-0.5 flex flex-col gap-0.5">
             {TEST_EXPECTS.map((comparison) => (
               <div key={comparison} className="flex items-center gap-1.5 pl-0.5">
-                <Codicon name="pass" className="shrink-0 text-[10px] text-[#23d18b]" title="Passed" />
-                <span className="truncate font-mono text-[10px] text-slate-200">{comparison}</span>
+                <Codicon
+                  name="pass"
+                  className="shrink-0 text-[10px] text-[#23d18b]"
+                  title="Passed"
+                />
+                <span className="min-w-0 break-all font-mono text-[10px] text-slate-200">
+                  {comparison}
+                </span>
               </div>
             ))}
           </div>
 
-          <ReportSectionTitle label="Request" />
-          <ReportBody lines={REQUEST_BODY_LINES} />
-
-          <ReportSectionTitle label="Response" />
-          <ReportBody lines={TEST_RESPONSE_BODY_LINES} />
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            <div className="min-w-0">
+              <ReportSectionTitle label="Request" first />
+              <ReportBody lines={REQUEST_BODY_LINES} />
+            </div>
+            <div className="min-w-0">
+              <ReportSectionTitle label="Response" first />
+              <ReportBody lines={RESPONSE_BODY_LINES} />
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -441,38 +490,48 @@ function RunnerPanel({ mode }: { mode: 'test' | 'suite' }) {
 
   return (
     <VSCodeSidePanel title={title} icon={isSuite ? 'layers' : 'beaker'}>
-      {/* Whole panel body scrolls so Request/Response are reachable */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {/* Matches mmtview `.run-action-bar` — circular Run + more, right-aligned */}
-        <div className="flex items-center justify-end gap-2 px-3 pt-2 pb-2">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex shrink-0 items-center justify-end gap-2 px-3 pt-2 pb-1.5">
           <ActionControl mode="run" title={runTitle} />
         </div>
 
-        <div className="px-3 pb-3">
-          <div className="mb-1.5 px-1 pt-1 text-[13px] font-bold text-[#939393]">Overview</div>
-          <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+        <div className="shrink-0 px-3 pb-2">
+          <div className="mb-1 px-1 text-[12px] font-bold text-muted">Overview</div>
+          <div className="grid grid-cols-2 gap-1.5">
             <OverviewBox label="Passed" value={isSuite ? '3' : '1'} sub="100.0%" tone="pass" />
             <OverviewBox label="Failed" value="0" sub="0.0%" tone="fail" />
-            <OverviewBox label="Total" value={isSuite ? '3' : '1'} sub={isSuite ? '3 files' : '1 check'} tone="total" />
-            <OverviewBox label="Duration" value={isSuite ? '308ms' : '118ms'} sub="just now" tone="time" />
+            <OverviewBox
+              label="Total"
+              value={isSuite ? '3' : '1'}
+              sub={isSuite ? '3 files' : '1 check'}
+              tone="total"
+            />
+            <OverviewBox
+              label="Duration"
+              value={isSuite ? '308ms' : '118ms'}
+              sub="just now"
+              tone="time"
+            />
           </div>
         </div>
 
-        <div className="px-3 pb-3">
-          <div className="mb-1.5 px-1 text-[13px] font-bold text-[#939393]">Report</div>
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
+          <div className="mb-1 px-1 text-[12px] font-bold text-muted">Report</div>
           {isSuite ? (
             <div className="space-y-2">
               {SUITE_RUN_STEPS.map((row) => (
-                <div
-                  key={row.label}
-                  className="rounded-md border border-[#2a2a2a] px-3 py-2"
-                >
+                <div key={row.label} className="rounded-md border border-border px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex w-6 shrink-0 items-center justify-center text-slate-400" aria-hidden>
+                    <span
+                      className="inline-flex w-6 shrink-0 items-center justify-center text-slate-400"
+                      aria-hidden
+                    >
                       <Codicon name="chevron-right" className="text-base" />
                     </span>
                     <Codicon name="pass" className="shrink-0 text-sm text-[#23d18b]" title="Passed" />
-                    <span className="min-w-0 flex-1 truncate text-[13px] text-slate-200">{row.label}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] text-slate-200">
+                      {row.label}
+                    </span>
                     <span className="shrink-0 text-xs text-slate-400 opacity-70">{row.duration}</span>
                   </div>
                 </div>
@@ -487,9 +546,12 @@ function RunnerPanel({ mode }: { mode: 'test' | 'suite' }) {
   )
 }
 
+const NUDGE_TAB_IDS: DemoTabId[] = ['test']
+
 export default function HeroIllustration() {
   const [activeTab, setActiveTab] = useState<DemoTabId>('api')
   const [copied, setCopied] = useState(false)
+  const [visitedTabs, setVisitedTabs] = useState<Set<DemoTabId>>(() => new Set(['api']))
   const tab = DEMO_TABS.find((item) => item.id === activeTab) || DEMO_TABS[0]
 
   const onCopy = useCallback(async () => {
@@ -507,6 +569,14 @@ export default function HeroIllustration() {
   const onTabClick = useCallback((next: DemoTabId) => {
     setActiveTab(next)
     setCopied(false)
+    setVisitedTabs((prev) => {
+      if (prev.has(next)) {
+        return prev
+      }
+      const nextVisited = new Set(prev)
+      nextVisited.add(next)
+      return nextVisited
+    })
   }, [])
 
   const editorTabs: VSCodeEditorTab[] = DEMO_TABS.map((item) => ({
@@ -514,14 +584,17 @@ export default function HeroIllustration() {
     label: item.label,
     icon: item.icon,
     active: item.id === activeTab,
+    attention: NUDGE_TAB_IDS.includes(item.id) && !visitedTabs.has(item.id),
   }))
 
   return (
-    <VSCodeDemoFrame minHeightClass="min-h-[560px] sm:min-h-[680px]">
+    <VSCodeDemoFrame minHeightClass="h-[min(560px,64svh)] sm:h-[560px] lg:h-[580px]">
       <VSCodeEditorTabs tabs={editorTabs} onTabClick={(id) => onTabClick(id as DemoTabId)} />
-      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row">
         <YamlPanel tab={tab} copied={copied} onCopy={onCopy} />
-        {activeTab === 'api' ? <ApiPanel /> : <RunnerPanel mode={activeTab} />}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {activeTab === 'api' ? <ApiPanel /> : <RunnerPanel mode={activeTab} />}
+        </div>
       </div>
     </VSCodeDemoFrame>
   )

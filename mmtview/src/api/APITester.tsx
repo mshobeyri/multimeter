@@ -5,6 +5,11 @@ import { SplitPane } from "@rexxars/react-split-pane";
 import { extractInputConstraintsFromDescription } from "mmt-core/api-edit/paramConstraints";
 import { APIData, exampleExpect, exampleId, exampleTitle } from "mmt-core/data/APIData";
 import { JSONRecord, JSONValue, Method, Protocol, RequestFormat, ResponseFormat, requestFormat, responseFormat } from "mmt-core/data/CommonData";
+import {
+  hasExampleResponseSnapshot,
+  parseExampleExpectView,
+} from "mmt-core/api-edit/exampleExpectView";
+import type { Response } from "mmt-core/data/NetworkData";
 import { resolveRequestFormat } from "mmt-core/tokens/formatResolve";
 import KSVEditor from "../components/KSVEditor";
 import StableTextInput from "../components/StableTextInput";
@@ -40,8 +45,11 @@ import ResponseDuration from "../components/ResponseDuration";
 import ResponseStatus from "../components/ResponseStatus";
 import VEditor from "../components/VEditor";
 import { FileContext } from "../fileContext";
-import { showEnvironmentPanel, showHistoryPanel } from "../vsAPI";
+import { showHistoryPanel } from "../vsAPI";
 import { useAPITesterLogic } from "./useAPITesterLogic";
+import RequestModeDrawer, {
+  type RequestViewMode,
+} from "./RequestModeDrawer";
 import {
   resolveResponseDisplayState,
   type ResponseViewMode,
@@ -73,9 +81,6 @@ import {
   restoreInputKeyFromBaseline,
   stableEqual,
 } from "../test/testUiRefresh";
-
-/** Body pane: resolved values vs editable {{…}} tokens. */
-type BodyTokenMode = "resolved" | "tokens";
 
 function KeptTabPanel({
   active,
@@ -231,12 +236,60 @@ const RESPONSE_TAB_OPTIONS: Array<{ key: ResponseTab; label: string }> = [
   { key: "outputs", label: "Outputs" },
 ];
 
+function statusFromExpectSnapshot(
+    status: number | string | undefined,
+): number | undefined {
+  if (typeof status === "number" && Number.isFinite(status)) {
+    return status;
+  }
+  if (typeof status === "string" && /^-?\d+$/.test(status.trim())) {
+    return Number(status.trim());
+  }
+  return undefined;
+}
+
 const REQUEST_PANE_RATIO_KEY = "apitest-request-pane-ratio";
 const REQUEST_RESPONSE_LAYOUT_KEY = "apitest-request-response-layout";
 const SIDE_BY_SIDE_PANE_RATIO_KEY = "apitest-side-by-side-pane-ratio";
 const RESPONSE_TAB_KEY = "apitest-response-tab";
+const REQUEST_VIEW_MODE_KEY = "apitest-request-view-mode";
+/** @deprecated migrated to REQUEST_VIEW_MODE_KEY */
 const BODY_TOKEN_MODE_KEY = "apitest-body-token-mode";
 const DEFAULT_REQUEST_PANE_RATIO = 0.5;
+
+function readStoredRequestViewMode(): RequestViewMode {
+  const saved = localStorage.getItem(REQUEST_VIEW_MODE_KEY);
+  if (saved === "edit" || saved === "telescope" || saved === "sandbox") {
+    return saved;
+  }
+  const legacy = localStorage.getItem(BODY_TOKEN_MODE_KEY);
+  if (legacy === "resolved") {
+    return "telescope";
+  }
+  if (legacy === "tokens") {
+    return "edit";
+  }
+  return "edit";
+}
+
+function tokenDisplayModeFor(viewMode: RequestViewMode): "tokens" | "resolved" | "sandbox" {
+  if (viewMode === "edit") {
+    return "tokens";
+  }
+  if (viewMode === "sandbox") {
+    return "sandbox";
+  }
+  return "resolved";
+}
+
+function cloneApiData(source: APIData): APIData {
+  try {
+    return JSON.parse(JSON.stringify(source)) as APIData;
+  } catch {
+    return { ...source };
+  }
+}
+
 const MIN_REQUEST_PANE_RATIO = 0.15;
 const MAX_REQUEST_PANE_RATIO = 0.85;
 
@@ -271,18 +324,47 @@ function cloneInputs(source?: JSONRecord): JSONRecord {
 
 const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rightOfUrlButton, selector, initialExampleIndex }) => {
   const { mmtFilePath, yamlErrors } = useContext(FileContext);
-  const [bodyTokenMode, setBodyTokenMode] = useState<BodyTokenMode>(() => {
-    const saved = localStorage.getItem(BODY_TOKEN_MODE_KEY);
-    if (saved === "resolved" || saved === "tokens") {
-      return saved;
-    }
-    return "tokens";
-  });
+  const [requestViewMode, setRequestViewMode] = useState<RequestViewMode>(() =>
+    readStoredRequestViewMode(),
+  );
+  /**
+   * Fully isolated sandbox session: a clone of the YAML model.
+   * Edit/Telescope peer the file; Sandbox peers only this clone.
+   */
+  const [sandboxApi, setSandboxApi] = useState<APIData | null>(null);
+  /** Remount request editors when the session identity changes (enter/leave). */
+  const [requestUiEpoch, setRequestUiEpoch] = useState(0);
+  /** Runtime inputs / example selection restored when the sandbox session is dropped. */
+  const sandboxRuntimeSnapshotRef = useRef<{
+    inputs: JSONRecord;
+    exampleIdx: number;
+    dirtyKeys: string[];
+    baseline: JSONRecord;
+  } | null>(null);
+  const isSandbox = requestViewMode === "sandbox";
+  const sessionApi = isSandbox && sandboxApi ? sandboxApi : api;
+
   /** Bumps TokenFieldInput after r:/c: preview cache seed (open / telescope / Send). */
   const [tokenPreviewEpoch, setTokenPreviewEpoch] = useState(0);
   const onRuntimePreviewSeeded = useCallback(() => {
     setTokenPreviewEpoch((n) => n + 1);
   }, []);
+
+  /** Single write path: YAML file, or sandbox clone — never both. */
+  const updateSession = useCallback((patch: Partial<APIData>) => {
+    if (Object.keys(patch).length === 0) {
+      return;
+    }
+    if (requestViewMode === "sandbox") {
+      setSandboxApi((prev) => ({
+        ...(prev ?? cloneApiData(api)),
+        ...patch,
+      }));
+      return;
+    }
+    onUpdateApi?.(patch);
+  }, [requestViewMode, api, onUpdateApi]);
+
   const {
     requestData,
     responseData,
@@ -299,6 +381,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     handleAddOutputVariable,
     handleAddOutputExpression,
     prepareRequestData,
+    discardRequestScratch,
     handleSend,
     handleRunInCore,
     handleCancel,
@@ -308,11 +391,12 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     examples,
     isSending,
   } = useAPITesterLogic({
-    api,
-    onUpdateApi,
+    api: sessionApi,
+    onUpdateApi: updateSession,
     filePath: mmtFilePath,
     initialExampleIndex,
     onRuntimePreviewSeeded,
+    sandboxMode: isSandbox,
   });
 
   const bodyValueContext = useMemo(
@@ -322,9 +406,13 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   const [requestBodyToolbar, setRequestBodyToolbar] = useState<BodyViewToolbarState | null>(null);
   const [responseBodyToolbar, setResponseBodyToolbar] = useState<BodyViewToolbarState | null>(null);
   const tokenModeState = useMemo(
-    () => ({ mode: bodyTokenMode, previewEpoch: tokenPreviewEpoch }),
-    [bodyTokenMode, tokenPreviewEpoch],
+    () => ({
+      mode: tokenDisplayModeFor(requestViewMode),
+      previewEpoch: tokenPreviewEpoch,
+    }),
+    [requestViewMode, tokenPreviewEpoch],
   );
+  const bodyTokenMode = requestViewMode === "edit" ? "tokens" : "resolved";
   /** Snapshot of Inputs as loaded from YAML / selected example (before manual edits). */
   const inputsBaselineRef = useRef<JSONRecord>({});
   const baselineExampleIdxRef = useRef<number | null>(null);
@@ -402,8 +490,58 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   }, [mmtFilePath]);
 
   useEffect(() => {
-    localStorage.setItem(BODY_TOKEN_MODE_KEY, bodyTokenMode);
-  }, [bodyTokenMode]);
+    // Never persist sandbox — reopen in edit/telescope only.
+    if (requestViewMode === "sandbox") {
+      return;
+    }
+    localStorage.setItem(REQUEST_VIEW_MODE_KEY, requestViewMode);
+  }, [requestViewMode]);
+
+  // Sandbox is YAML-driven: re-clone from the file model (YAML edit or Reset).
+  // Do not prepare against the previous session here — that raced one keystroke
+  // behind. Live YAML sync lets the hook `[api]` effect resolve the new clone;
+  // Reset prepares explicitly with `apiSource` so remint hits the fresh model.
+  const sandboxYamlSyncRef = useRef(api);
+  const reseedSandboxFromYaml = useCallback((source: APIData) => {
+    sandboxYamlSyncRef.current = source;
+    const clone = cloneApiData(source);
+    const nextInputs = adoptInputsBaseline(clone.inputs || {}, -1);
+    setSandboxApi(clone);
+    setRequestUiEpoch((n) => n + 1);
+    // File wins: reset runtime inputs to the YAML defaults.
+    setSelectedExampleIdx(-1);
+    setCurrentInputs(nextInputs);
+    return { clone, nextInputs };
+  }, [
+    adoptInputsBaseline,
+    setSelectedExampleIdx,
+    setCurrentInputs,
+  ]);
+
+  useEffect(() => {
+    if (requestViewMode !== "sandbox") {
+      sandboxYamlSyncRef.current = api;
+      return;
+    }
+    if (sandboxYamlSyncRef.current === api) {
+      return;
+    }
+    reseedSandboxFromYaml(api);
+  }, [api, requestViewMode, reseedSandboxFromYaml]);
+
+  const resetSandbox = useCallback(() => {
+    if (requestViewMode !== "sandbox") {
+      return;
+    }
+    const { clone, nextInputs } = reseedSandboxFromYaml(api);
+    void prepareRequestData(nextInputs, {
+      forceReset: true,
+      respectTouched: false,
+      scopes: ["all"],
+      refreshRuntimeTokens: true,
+      apiSource: clone,
+    });
+  }, [api, requestViewMode, reseedSandboxFromYaml, prepareRequestData]);
 
   // Based on the displayed URL (not resolved inputs/env)
   const isDisplayedUrlWebSocket = (protocol: Protocol | undefined, url: string | undefined
@@ -416,34 +554,35 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   const isGrpc = (requestData?.protocol ?? api.protocol) === "grpc";
   const requestProtocol = requestData?.protocol || api.protocol;
   const peerUrl = useMemo(
-    () => yamlValueToInputBoxWithTokens(api.url, true, true),
-    [api.url],
+    () => yamlValueToInputBoxWithTokens(sessionApi.url, true, true),
+    [sessionApi.url],
   );
-  // Tokens mode: authored query (incl. omit). Resolved: post-strip requestData
-  // so omitted params disappear from the URL the same way they leave Send.
+  // Tokens mode: authored query (incl. omit). Resolved/sandbox: omit params
+  // stay out of the URL (requestData may still hold omit sentinels for body).
   const urlQuery = useMemo(() => {
     if (bodyTokenMode === "resolved") {
-      if (requestData?.query && typeof requestData.query === "object") {
-        return queryForUrlBar(requestData.query as Record<string, unknown>);
-      }
+      const source =
+        requestData?.query && typeof requestData.query === "object"
+          ? (requestData.query as Record<string, unknown>)
+          : (sessionApi.query as Record<string, unknown> | undefined) ?? {};
       const filtered: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(api.query ?? {})) {
+      for (const [key, value] of Object.entries(source)) {
         if (!leafResolvesToOmit(value, bodyValueContext)) {
           filtered[key] = value;
         }
       }
       return queryForUrlBar(filtered);
     }
-    return queryForUrlBar(api.query as Record<string, unknown> | undefined);
+    return queryForUrlBar(sessionApi.query as Record<string, unknown> | undefined);
   }, [
-    api.query,
+    sessionApi.query,
     bodyTokenMode,
     bodyValueContext,
     requestData?.query,
   ]);
   const peerGraphqlOperation = useMemo(
-    () => yamlValueToInputBoxWithTokens(api.graphql?.operation, true, true),
-    [api.graphql?.operation],
+    () => yamlValueToInputBoxWithTokens(sessionApi.graphql?.operation, true, true),
+    [sessionApi.graphql?.operation],
   );
   /** Declared output keys (Examples pane); values keep runtime types for VEditor. */
   const outputKeys = useMemo(
@@ -477,82 +616,57 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     return out;
   }, [setenvKeys, setenvValues]);
 
-  /** Per declared output: pass/fail vs selected example expect after Send. */
-  const outputMatchStatus = useMemo(() => {
-    const map = new Map<string, "match" | "mismatch">();
-    if (!apiTestResults?.length || outputKeys.length === 0) {
-      return map;
-    }
-    const keySet = new Set(outputKeys);
-    for (const item of apiTestResults) {
-      if (item.level !== "expect") {
-        continue;
-      }
-      const field = String(item.comparison || "").split(/\s+/)[0];
-      if (!field || !keySet.has(field)) {
-        continue;
-      }
-      if (item.status === "failed") {
-        map.set(field, "mismatch");
-      } else if (item.status === "passed" && map.get(field) !== "mismatch") {
-        map.set(field, "match");
-      }
-    }
-    return map;
-  }, [apiTestResults, outputKeys]);
-
   const effectiveProtocol = protocolResolver.getEffectiveProtocol(
-    requestData?.protocol || api.protocol,
-    api.url,
+    requestData?.protocol || sessionApi.protocol,
+    sessionApi.url,
   );
   const methodOrProtocolValue = (effectiveProtocol === "ws" || effectiveProtocol === "graphql" || effectiveProtocol === "grpc")
     ? `protocol:${effectiveProtocol}`
     : `method:${resolveApiHttpMethod(
-        requestData?.method || api.method,
-        requestData?.body ?? api.body).toLowerCase()}`;
+        requestData?.method || sessionApi.method,
+        requestData?.body ?? sessionApi.body).toLowerCase()}`;
   const methodOrProtocolKey = methodOrProtocolValue.startsWith("protocol:")
     ? methodOrProtocolValue.slice("protocol:".length)
     : methodOrProtocolValue.slice("method:".length);
-  const currentRequestFormat = requestFormat(api.format);
-  const currentResponseFormat = responseFormat(api.format);
+  const currentRequestFormat = requestFormat(sessionApi.format);
+  const currentResponseFormat = responseFormat(sessionApi.format);
   const resolvedRequestFormat = resolveRequestFormat(
     currentRequestFormat,
-    api.headers as Record<string, string> | undefined,
+    sessionApi.headers as Record<string, string> | undefined,
     methodOrProtocolValue.startsWith("method:") ? methodOrProtocolKey : undefined,
   );
-  // Resolved preview shows substituted i:/e:/r:/c: values. Token mode uses a
-  // separate BodyView with {{…}} markers (own Ctrl+Z stack).
-  // Omit leaves are already dropped by resolveApiRequest → requestData.body.
-  // After Send, requestData holds the reminted snapshot that was sent.
+  // Resolved preview shows substituted i:/e:/r:/c: values; omit leaves are
+  // dropped (not shown as omit/null). Token mode uses {{…}} BodyView.
   const requestBodyDisplay = useMemo(() => {
     return displayRequestBody(
-      requestData?.body ?? api.body ?? "",
+      requestData?.body ?? sessionApi.body ?? "",
       resolvedRequestFormat,
       { valueContext: bodyValueContext },
     );
   }, [
     requestData?.body,
-    api.body,
+    sessionApi.body,
     resolvedRequestFormat,
     bodyValueContext,
   ]);
 
   const onUrlChange = useCallback((newUrl: string) => {
-    onUpdateApi?.({ url: stringFieldToYamlWithLiveTokens(newUrl) });
-  }, [onUpdateApi]);
+    const next = isSandbox ? newUrl : stringFieldToYamlWithLiveTokens(newUrl);
+    updateSession({ url: next });
+  }, [updateSession, isSandbox]);
 
   // Query, cookies, and headers keep YAML types. The URL bar is a string view
   // of that same query.
   const onQueryChange = useCallback((query: JSONRecord) => {
-    onUpdateApi?.({ query: query as APIData["query"] });
-  }, [onUpdateApi]);
+    updateSession({ query: query as APIData["query"] });
+  }, [updateSession]);
 
   const onUrlQueryChange = useCallback((query: Record<string, string>) => {
     const next = queryFromUrlBar(query);
     // Resolved URL omits omit-params; put authored omit keys back so a URL
-    // edit does not delete them from YAML.
-    if (bodyTokenMode === "resolved") {
-      for (const [key, value] of Object.entries(api.query ?? {})) {
+    // edit does not delete them from YAML (skip in sandbox — literals only).
+    if (bodyTokenMode === "resolved" && !isSandbox) {
+      for (const [key, value] of Object.entries(sessionApi.query ?? {})) {
         if (leafResolvesToOmit(value, bodyValueContext) &&
             !Object.prototype.hasOwnProperty.call(next, key)) {
           next[key] = value as JSONValue;
@@ -560,15 +674,15 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       }
     }
     onQueryChange(next);
-  }, [api.query, bodyTokenMode, bodyValueContext, onQueryChange]);
+  }, [sessionApi.query, bodyTokenMode, bodyValueContext, isSandbox, onQueryChange]);
 
   const onHeadersChange = useCallback((headers: JSONRecord) => {
-    onUpdateApi?.({ headers: headers as APIData["headers"] });
-  }, [onUpdateApi]);
+    updateSession({ headers: headers as APIData["headers"] });
+  }, [updateSession]);
 
   const onCookiesChange = useCallback((cookies: JSONRecord) => {
-    onUpdateApi?.({ cookies: cookies as APIData["cookies"] });
-  }, [onUpdateApi]);
+    updateSession({ cookies: cookies as APIData["cookies"] });
+  }, [updateSession]);
 
   const [responseViewMode, setResponseViewModeState] = useState<ResponseViewMode>(() => {
     const saved = localStorage.getItem("apitest-response-view-mode");
@@ -577,15 +691,70 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     }
     return autoFormatBody ? "pretty" : "raw";
   });
+  /** Per-file session: map icon shows imported expected response over live. */
+  const expectedResponseByFileRef = useRef<Record<string, boolean>>({});
+  const [showExpectedResponse, setShowExpectedResponse] = useState(false);
+
+  /** Imported example response snapshot (Postman / Bruno / OpenAPI) for selected example. */
+  const selectedExampleResponseSnapshot = useMemo(() => {
+    if (selectedExampleIdx < 0 || !examples[selectedExampleIdx]) {
+      return undefined;
+    }
+    const expect = exampleExpect(examples[selectedExampleIdx]);
+    if (!hasExampleResponseSnapshot(expect)) {
+      return undefined;
+    }
+    return parseExampleExpectView(expect);
+  }, [examples, selectedExampleIdx]);
+
+  const canShowExpectedResponse = Boolean(selectedExampleResponseSnapshot);
+  const showingExpectedResponse =
+      canShowExpectedResponse && showExpectedResponse;
+  const expectedStatus = useMemo(
+    () => statusFromExpectSnapshot(selectedExampleResponseSnapshot?.status),
+    [selectedExampleResponseSnapshot],
+  );
+
+  const viewedResponse = useMemo((): Response | undefined => {
+    if (!showingExpectedResponse || !selectedExampleResponseSnapshot) {
+      return responseData;
+    }
+    const headers = selectedExampleResponseSnapshot.headers
+      ? Object.fromEntries(
+          Object.entries(selectedExampleResponseSnapshot.headers).map(([key, value]) => [
+            key,
+            value == null ? "" : String(value),
+          ]),
+        )
+      : {};
+    return {
+      ...(responseData || {
+        errorMessage: "",
+        errorCode: "",
+      }),
+      status: expectedStatus,
+      headers,
+      body: selectedExampleResponseSnapshot.body,
+      errorMessage: "",
+      errorCode: "",
+      warning: undefined,
+    };
+  }, [
+    expectedStatus,
+    responseData,
+    selectedExampleResponseSnapshot,
+    showingExpectedResponse,
+  ]);
+
   const responseDisplay = useMemo(
-    () => resolveResponseDisplayState(responseData, {
+    () => resolveResponseDisplayState(viewedResponse, {
       type: currentResponseFormat,
       view: responseViewMode,
       requestFormat: currentRequestFormat,
       requestHeaders: requestData?.headers,
     }),
     [
-      responseData,
+      viewedResponse,
       currentResponseFormat,
       responseViewMode,
       currentRequestFormat,
@@ -653,9 +822,9 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
 
   const [responseTab, setResponseTabInternal] = useState<ResponseTab>(() => {
     const saved = localStorage.getItem(RESPONSE_TAB_KEY);
-    // Legacy combined response In/Out tab → Outputs.
-    if (saved === "inout") {
-      return "outputs";
+    // Legacy combined response In/Out tab → Outputs. Legacy "expect" → Body.
+    if (saved === "inout" || saved === "expect") {
+      return saved === "inout" ? "outputs" : "body";
     }
     if (saved === "body" || saved === "headers" || saved === "cookies" || saved === "outputs") {
       return saved;
@@ -714,6 +883,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   const [editDescription, setEditDescription] = useState(false);
   const [editInputsDecl, setEditInputsDecl] = useState(false);
   const [editOutputsDecl, setEditOutputsDecl] = useState(false);
+  const [editExpectDecl, setEditExpectDecl] = useState(false);
   const [editSetenvDecl, setEditSetenvDecl] = useState(false);
 
   const setEditorTab = (tab: EditorTab) => {
@@ -768,7 +938,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   const handleMethodOrProtocolChange = (raw: string) => {
     if (raw.startsWith("protocol:")) {
       const protocol = raw.slice("protocol:".length) as Protocol;
-      onUpdateApi?.({ protocol });
+      updateSession({ protocol });
       if (protocol === "graphql" || protocol === "grpc") {
         setEditorTab(protocol);
       } else if (editorTab === "graphql" || editorTab === "grpc") {
@@ -778,7 +948,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     }
     if (raw.startsWith("method:")) {
       const method = raw.slice("method:".length) as Method;
-      onUpdateApi?.({ method, protocol: "http" });
+      updateSession({ method, protocol: "http" });
       if (editorTab === "graphql" || editorTab === "grpc") {
         setEditorTab("body");
       }
@@ -789,6 +959,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   const shouldShowResponse = () => responseTab === "body";
 
   const canExtractOutput = Boolean(responseData) &&
+    !showingExpectedResponse &&
     responseTab === "body" &&
     Boolean(responseBodyToolbar?.canInspect);
   const extractTitle = responseTab === "body"
@@ -811,13 +982,13 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       currentFormat: api.format,
       formatTouched: false,
     });
-    onUpdateApi?.({ format: result.format });
+    updateSession({ format: result.format });
     // text bodies are always plain storage.
-    if (side === "request" && format === "text" && isStructuredYamlBody(api.body)) {
-      const asText = formatBody("text", api.body ?? "");
+    if (side === "request" && format === "text" && isStructuredYamlBody(sessionApi.body)) {
+      const asText = formatBody("text", sessionApi.body ?? "");
       setBodyYamlEncodedManual(false);
       setBodyYamlEncodeError(false);
-      onUpdateApi?.({ body: valueForYamlSave(asText) as APIData["body"] });
+      updateSession({ body: valueForYamlSave(asText) as APIData["body"] });
     }
   };
 
@@ -834,14 +1005,14 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   const [bodyYamlEncodedManual, setBodyYamlEncodedManual] = useState(true);
   const skipBodySyncRef = useRef(false);
   const resolvedBodyHintRef = useRef<unknown>(undefined);
-  const bodyEditYamlEncoded = isStructuredYamlBody(api.body);
+  const bodyEditYamlEncoded = isStructuredYamlBody(sessionApi.body);
 
   useEffect(() => {
-    const structured = requestData?.body ?? api.body;
+    const structured = requestData?.body ?? sessionApi.body;
     if (structured != null && typeof structured !== "string") {
       resolvedBodyHintRef.current = structured;
     }
-  }, [requestData?.body, api.body]);
+  }, [requestData?.body, sessionApi.body]);
 
   const tokensTextFromYaml = useCallback(() => {
     const resolvedHint = typeof requestData?.body === "string"
@@ -849,12 +1020,12 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       : (requestData?.body ?? resolvedBodyHintRef.current);
     // Peer: YAML → tokens (never from resolved values).
     return yamlBodyToTokensText(
-      api.body,
+      sessionApi.body,
       resolvedRequestFormat,
       bodyValueContext,
       resolvedHint,
     );
-  }, [api.body, requestData?.body, resolvedRequestFormat, bodyValueContext]);
+  }, [sessionApi.body, requestData?.body, resolvedRequestFormat, bodyValueContext]);
 
   /** Packable body text for storage writes — always token form, never resolved values. */
   const bodyTextForStorage = useCallback(() => {
@@ -874,7 +1045,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     // Remount once when entering tokens (fresh Ctrl+Z stack) — never on YAML echo.
     setBodyEditSession((n) => n + 1);
     setBodyYamlEncodeError(false);
-    setBodyTokenMode("tokens");
+    setRequestViewMode("edit");
   }, [tokensTextFromYaml]);
 
   /**
@@ -895,14 +1066,18 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     ) as APIData["body"];
     const encodedOk = preferEncoded && isStructuredYamlBody(nextBody);
     setBodyYamlEncodeError(preferEncoded && !encodedOk);
-    onUpdateApi?.({ body: nextBody });
+    updateSession({ body: nextBody });
     return !preferEncoded || encodedOk;
-  }, [onUpdateApi, resolvedRequestFormat]);
+  }, [updateSession, resolvedRequestFormat]);
 
   const handleBodyEditChange = useCallback((val: string) => {
     setBodyEditDraft(val);
     writeBodyStorage(val, bodyYamlEncodedManual);
   }, [bodyYamlEncodedManual, writeBodyStorage]);
+
+  const handleSandboxBodyChange = useCallback((val: string) => {
+    updateSession({ body: val });
+  }, [updateSession]);
 
   /** Raw/YAML-encoded menu choice — independent of resolved/token display. */
   const handleBodyEditYamlEncoded = useCallback((
@@ -916,7 +1091,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     }
     const currentText = bodyTokenMode === "tokens" ? bodyEditDraft : bodyTextForStorage();
     const selection = selectBodyFormatStorage({
-      body: api.body,
+      body: sessionApi.body,
       currentText,
       sourceFormat: resolvedRequestFormat,
       targetFormat: format,
@@ -931,23 +1106,23 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     }
     if (selection.bodyChanged) {
       skipBodySyncRef.current = true;
-      onUpdateApi?.({ body: selection.body as APIData["body"] });
+      updateSession({ body: selection.body as APIData["body"] });
     }
   }, [
-    api.body,
+    sessionApi.body,
     bodyTokenMode,
     bodyEditDraft,
     bodyTextForStorage,
     resolvedRequestFormat,
     bodyValueContext,
-    onUpdateApi,
+    updateSession,
   ]);
 
   // External YAML edits (left pane) while in tokens mode → refresh draft only.
   // Do not bump bodyEditSession (that remounts Monaco and feels like a reload).
   // Do not touch bodyYamlEncodedManual — preference survives temporary plain fallback.
   useEffect(() => {
-    if (bodyTokenMode !== "tokens") {
+    if (bodyTokenMode !== "tokens" || isSandbox) {
       return;
     }
     if (skipBodySyncRef.current) {
@@ -958,7 +1133,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     setBodyEditDraft((prev) => (
       normalizeNewlines(prev) === normalizeNewlines(template) ? prev : template
     ));
-  }, [api.body, bodyTokenMode, tokensTextFromYaml]);
+  }, [sessionApi.body, bodyTokenMode, isSandbox, tokensTextFromYaml]);
 
   // Prefer-encoded: when body is temporarily plain (invalid mid-edit or YAML tweak)
   // but the text packs again, snap back to structured storage.
@@ -970,25 +1145,34 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     if (!bodyYamlEncodedManual) {
       return;
     }
-    if (isStructuredYamlBody(api.body)) {
+    if (isSandbox) {
+      return;
+    }
+    if (isStructuredYamlBody(sessionApi.body)) {
       setBodyYamlEncodeError(false);
       return;
     }
-    if (typeof api.body !== "string" || api.body.trim() === "") {
+    if (typeof sessionApi.body !== "string" || sessionApi.body.trim() === "") {
       return;
     }
     if (skipBodySyncRef.current) {
       return;
     }
-    const packed = packBodyAsYamlEncoded(api.body, resolvedRequestFormat);
+    const packed = packBodyAsYamlEncoded(sessionApi.body, resolvedRequestFormat);
     if (packed == null) {
       setBodyYamlEncodeError(true);
       return;
     }
     skipBodySyncRef.current = true;
     setBodyYamlEncodeError(false);
-    onUpdateApi?.({ body: packed as APIData["body"] });
-  }, [api.body, bodyYamlEncodedManual, resolvedRequestFormat, onUpdateApi]);
+    updateSession({ body: packed as APIData["body"] });
+  }, [
+    sessionApi.body,
+    bodyYamlEncodedManual,
+    resolvedRequestFormat,
+    updateSession,
+    isSandbox,
+  ]);
 
   // If a self-write did not change api.body, the sync effect never runs — clear skip.
   useEffect(() => {
@@ -999,45 +1183,137 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       skipBodySyncRef.current = false;
     }, 0);
     return () => clearTimeout(t);
-  }, [api.body, bodyEditDraft]);
+  }, [sessionApi.body, bodyEditDraft]);
 
-  const handleBodyTokenModeChange = useCallback((mode: BodyTokenMode) => {
-    if (mode === bodyTokenMode) {
-      return;
-    }
-    if (mode === "tokens") {
-      openBodyTokens();
-      return;
-    }
-    // Flush draft so resolved view / Send see the latest tokens.
-    writeBodyStorage(bodyEditDraft, bodyYamlEncodedManual);
-    // Fresh coherent r:/c: for body + field preview (frozen until next refresh/Send).
-    prepareRequestData(undefined, {
+  const enterSandbox = useCallback(async (source: APIData) => {
+    const clone = cloneApiData(source);
+    sandboxRuntimeSnapshotRef.current = {
+      inputs: cloneInputs(currentInputs),
+      exampleIdx: selectedExampleIdx,
+      dirtyKeys: Array.from(dirtyInputKeys),
+      baseline: cloneInputs(inputsBaselineRef.current),
+    };
+    flushSync(() => {
+      setSandboxApi(clone);
+      setRequestViewMode("sandbox");
+      setRequestUiEpoch((n) => n + 1);
+      setEditTitle(false);
+      setEditTags(false);
+      setEditDescription(false);
+      setEditInputsDecl(false);
+      setEditOutputsDecl(false);
+      setEditExpectDecl(false);
+      setEditSetenvDecl(false);
+    });
+    // Align sync ref so the YAML-watch effect does not immediately re-seed.
+    sandboxYamlSyncRef.current = source;
+    await prepareRequestData(undefined, {
+      forceReset: true,
       respectTouched: false,
       scopes: ["all"],
       refreshRuntimeTokens: true,
+      apiSource: clone,
     });
-    setBodyTokenMode("resolved");
+  }, [prepareRequestData, currentInputs, selectedExampleIdx, dirtyInputKeys]);
+
+  const leaveSandbox = useCallback(async (next: "edit" | "telescope") => {
+    // Drop the whole isolated session — no merge back into YAML.
+    const snap = sandboxRuntimeSnapshotRef.current;
+    sandboxRuntimeSnapshotRef.current = null;
+    flushSync(() => {
+      setSandboxApi(null);
+      setRequestViewMode(next);
+      setRequestUiEpoch((n) => n + 1);
+    });
+    // Re-apply pre-sandbox runtime inputs AFTER the session switch. The hook's
+    // api-change effect may have already reset inputs to YAML defaults.
+    if (snap) {
+      flushSync(() => {
+        setSelectedExampleIdx(snap.exampleIdx);
+        setCurrentInputs(cloneInputs(snap.inputs));
+        setDirtyInputKeys(new Set(snap.dirtyKeys));
+        inputsBaselineRef.current = cloneInputs(snap.baseline);
+        baselineExampleIdxRef.current = snap.exampleIdx;
+      });
+    }
+    discardRequestScratch();
+    await prepareRequestData(
+      snap ? cloneInputs(snap.inputs) : undefined,
+      {
+        forceReset: true,
+        respectTouched: false,
+        scopes: ["all"],
+        refreshRuntimeTokens: true,
+      },
+    );
+    if (next === "edit") {
+      openBodyTokens();
+    }
   }, [
-    bodyTokenMode,
+    discardRequestScratch,
+    prepareRequestData,
+    openBodyTokens,
+    setSelectedExampleIdx,
+    setCurrentInputs,
+  ]);
+
+  const handleRequestViewModeChange = useCallback(async (mode: RequestViewMode) => {
+    if (mode === requestViewMode) {
+      return;
+    }
+
+    if (requestViewMode === "sandbox" && mode !== "sandbox") {
+      await leaveSandbox(mode === "edit" ? "edit" : "telescope");
+      return;
+    }
+
+    if (mode === "edit") {
+      openBodyTokens();
+      return;
+    }
+
+    if (mode === "telescope") {
+      if (requestViewMode === "edit") {
+        writeBodyStorage(bodyEditDraft, bodyYamlEncodedManual);
+      }
+      await prepareRequestData(undefined, {
+        respectTouched: false,
+        scopes: ["all"],
+        refreshRuntimeTokens: true,
+      });
+      setRequestViewMode("telescope");
+      return;
+    }
+
+    // Enter sandbox: fresh clone of the current YAML buffer.
+    if (requestViewMode === "edit") {
+      writeBodyStorage(bodyEditDraft, bodyYamlEncodedManual);
+    }
+    await enterSandbox(api);
+  }, [
+    requestViewMode,
     openBodyTokens,
     writeBodyStorage,
     bodyEditDraft,
     bodyYamlEncodedManual,
     prepareRequestData,
+    leaveSandbox,
+    enterSandbox,
+    api,
   ]);
 
   const sendWithResolvedBody = useCallback(async () => {
-    if (bodyTokenMode === "tokens") {
+    if (bodyTokenMode === "tokens" && !isSandbox) {
       // Commit token draft into YAML before Send (Send runs the YAML model).
       flushSync(() => {
         writeBodyStorage(bodyEditDraft, bodyYamlEncodedManual);
       });
     }
-    // Send remints r:/c: into the snapshot, then sends those values.
+    // Send remints r:/c: (or uses sandbox requestData) then sends those values.
     await handleSend();
   }, [
     bodyTokenMode,
+    isSandbox,
     bodyEditDraft,
     bodyYamlEncodedManual,
     writeBodyStorage,
@@ -1167,7 +1443,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
         }
         return updated;
       });
-      onUpdateApi?.({ examples: nextExamples });
+      updateSession({ examples: nextExamples });
       return;
     }
     const match = findMatchingExampleIndex(examples, data);
@@ -1207,22 +1483,24 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       newExample.inputs = cloneInputs(currentInputs);
     }
 
-    // Snapshot extracted output values into soft expect (equality checks).
+    // Soft expect only: snapshot extracted output values (equality checks).
+    // Response snapshots (status/headers/body) come from Postman / Bruno / OpenAPI
+    // import — not from native MMT "add example".
     const definedOutputKeys = Object.keys(api.outputs || {});
+    const softExpect: JSONRecord = {};
     if (definedOutputKeys.length > 0) {
-      const exampleExpect: JSONRecord = {};
       definedOutputKeys.forEach((key) => {
         if (Object.prototype.hasOwnProperty.call(outputs, key)) {
-          exampleExpect[key] = outputs[key];
+          softExpect[key] = outputs[key];
         }
       });
-      if (Object.keys(exampleExpect).length > 0) {
-        newExample.expect = exampleExpect;
-      }
+    }
+    if (Object.keys(softExpect).length > 0) {
+      newExample.expect = softExpect;
     }
 
-    const updatedExamples = [...(api.examples || []), newExample];
-    onUpdateApi?.({ examples: updatedExamples });
+    const updatedExamples = [...(sessionApi.examples || []), newExample];
+    updateSession({ examples: updatedExamples });
     setSelectedExampleIdx(updatedExamples.length - 1);
   };
 
@@ -1259,9 +1537,12 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   }, [api.cookies, api.headers, api.inputs, isGraphQL, isGrpc]);
 
   const responseOverflowTabs = useMemo((): OverflowTabItem<ResponseTab>[] => {
+    const headerSource = showingExpectedResponse
+      ? selectedExampleResponseSnapshot?.headers
+      : responseData?.headers;
     return RESPONSE_TAB_OPTIONS.map(tab => {
       const count = tab.key === "headers"
-        ? countNamedEntries(responseData?.headers)
+        ? countNamedEntries(headerSource as Record<string, unknown> | undefined)
         : tab.key === "cookies"
           ? countNamedEntries(responseData?.cookies)
           : tab.key === "outputs"
@@ -1273,7 +1554,14 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
         count: count > 0 ? count : undefined,
       };
     });
-  }, [outputKeys.length, responseData?.cookies, responseData?.headers, setenvKeys.length]);
+  }, [
+    outputKeys.length,
+    responseData?.cookies,
+    responseData?.headers,
+    selectedExampleResponseSnapshot?.headers,
+    setenvKeys.length,
+    showingExpectedResponse,
+  ]);
 
   // Keep/warm only request+response data tabs — not Doc / Auth / Settings.
   const requestTabIds = useMemo(
@@ -1291,16 +1579,37 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   const keepEditorTab = useKeptTabs(editorTab, requestTabIds, mmtFilePath || "");
   const keepResponseTab = useKeptTabs(responseTab, responseTabIds, mmtFilePath || "");
 
+  useEffect(() => {
+    const key = mmtFilePath || "";
+    setShowExpectedResponse(Boolean(expectedResponseByFileRef.current[key]));
+  }, [mmtFilePath]);
+
+  useEffect(() => {
+    if (!canShowExpectedResponse && showExpectedResponse) {
+      setShowExpectedResponse(false);
+    }
+  }, [canShowExpectedResponse, showExpectedResponse]);
+
+  const setExpectedResponseVisible = (next: boolean) => {
+    const key = mmtFilePath || "";
+    expectedResponseByFileRef.current[key] = next;
+    setShowExpectedResponse(next);
+  };
+
   return (
     <TokenModeContext.Provider value={tokenModeState}>
-    <div className={`apitest-root${selector ? " apitest-root--source" : ""}${
-      requestResponseLayout === "side-by-side" ? " apitest-root--side-by-side" : ""
-    }`}>
+    <div className={[
+      "apitest-root",
+      selector ? "apitest-root--source" : "",
+      requestResponseLayout === "side-by-side" ? "apitest-root--side-by-side" : "",
+      isSandbox ? "apitest-root--sandbox" : "",
+    ].filter(Boolean).join(" ")}>
       {/* ── Fixed header: URL bar + Send ── */}
       <div className="apitest-fixed-header">
       <div className="apitest-url-row" style={methodChromeVars as React.CSSProperties}>
         {selector}
         <MethodUrlBar
+          key={`url-${requestUiEpoch}`}
           methodValue={methodOrProtocolValue}
           onMethodChange={handleMethodOrProtocolChange}
           url={peerUrl}
@@ -1389,30 +1698,21 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           className={`apitest-tabs-tools-divider${shouldShowBody() ? "" : " is-hidden"}`}
           aria-hidden
         />
-        <button
+        {isSandbox ? (
+          <button
             type="button"
-            className={`button-icon no-shrink section-edit-toggle apitest-header-tool-btn${bodyTokenMode === "resolved" ? " is-active" : ""}`}
-            aria-label={bodyTokenMode === "resolved" ? "Show tokens" : "Show resolved values"}
-            aria-pressed={bodyTokenMode === "resolved"}
-            title={bodyTokenMode === "resolved"
-              ? "Show tokens"
-              : "Show resolved input/env/current/random values"}
-            onMouseDown={event => event.preventDefault()}
-            onClick={() => handleBodyTokenModeChange(
-              bodyTokenMode === "resolved" ? "tokens" : "resolved",
-            )}
+            className="button-icon no-shrink section-edit-toggle apitest-header-tool-btn"
+            onClick={resetSandbox}
+            title="Reset sandbox from YAML"
+            aria-label="Reset sandbox from YAML"
           >
-            <span className="codicon codicon-telescope" aria-hidden />
+            <span className="codicon codicon-discard" aria-hidden />
           </button>
-        <button
-          type="button"
-          className="button-icon no-shrink section-edit-toggle apitest-header-tool-btn"
-          onClick={() => showEnvironmentPanel()}
-          title="Show Environment Variables"
-          aria-label="Show Environment Variables"
-        >
-          <span className="codicon codicon-globe" aria-hidden />
-        </button>
+        ) : null}
+        <RequestModeDrawer
+          mode={requestViewMode}
+          onChange={(mode) => { void handleRequestViewModeChange(mode); }}
+        />
       </div>
       <FadePane paneKey={editorTab} className="apitest-pane-fill" durationMs={100}>
 
@@ -1424,20 +1724,21 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
               label="Title"
               editing={editTitle}
               onEdit={() => setEditTitle(true)}
+              hideEdit={isSandbox}
             />
-            {editTitle ? (
+            {editTitle && !isSandbox ? (
               <div>
                 <StableTextInput
-                  value={api.title || ""}
-                  onChange={next => onUpdateApi?.({ title: next })}
+                  value={sessionApi.title || ""}
+                  onChange={next => updateSession({ title: next })}
                   placeholder="title"
-                  disabled={!onUpdateApi}
+                  disabled={!onUpdateApi && !isSandbox}
                 />
                 <SectionEditDone onDone={() => setEditTitle(false)} />
               </div>
             ) : (
-              <div className={api.title ? "apitest-doc-plain" : "apitest-empty"}>
-                {api.title || "No title"}
+              <div className={sessionApi.title ? "apitest-doc-plain" : "apitest-empty"}>
+                {sessionApi.title || "No title"}
               </div>
             )}
           </div>
@@ -1447,19 +1748,20 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
               label="Tags"
               editing={editTags}
               onEdit={() => setEditTags(true)}
+              hideEdit={isSandbox}
             />
-            {editTags ? (
+            {editTags && !isSandbox ? (
               <div>
                 <SearchableTagInput
-                  tags={safeList(api.tags)}
-                  onChange={tags => onUpdateApi?.({ tags })}
+                  tags={safeList(sessionApi.tags)}
+                  onChange={tags => updateSession({ tags })}
                   suggestions={["security", "sessionless", "api", "user", "admin"]}
                 />
                 <SectionEditDone onDone={() => setEditTags(false)} />
               </div>
-            ) : safeList(api.tags).length > 0 ? (
+            ) : safeList(sessionApi.tags).length > 0 ? (
               <div className="apitest-doc-plain">
-                {safeList(api.tags).join(", ")}
+                {safeList(sessionApi.tags).join(", ")}
               </div>
             ) : (
               <div className="apitest-empty">No tags</div>
@@ -1471,20 +1773,21 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
               label="Description"
               editing={editDescription}
               onEdit={() => setEditDescription(true)}
+              hideEdit={isSandbox}
             />
-            {editDescription ? (
+            {editDescription && !isSandbox ? (
               <div>
                 <DescriptionEditor
-                  value={api.description || ""}
-                  onChange={value => onUpdateApi?.({ description: value })}
+                  value={sessionApi.description || ""}
+                  onChange={value => updateSession({ description: value })}
                 />
                 <SectionEditDone onDone={() => setEditDescription(false)} />
               </div>
-            ) : api.description ? (
+            ) : sessionApi.description ? (
               <MdViewer
-                description={api.description}
-                inputs={api.inputs}
-                outputs={api.outputs}
+                description={sessionApi.description}
+                inputs={sessionApi.inputs}
+                outputs={sessionApi.outputs}
                 showDescriptionLabel={false}
               />
             ) : (
@@ -1498,10 +1801,16 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       {editorTab === "settings" && (
         <KeptTabPanel key="settings" active>
         <div className="apitest-section apitest-section--settings">
-          {onUpdateApi ? (
-            <ApiSettingsEditor api={api} update={onUpdateApi} />
+          {onUpdateApi && !isSandbox ? (
+            <ApiSettingsEditor
+              key={`settings-${requestUiEpoch}`}
+              api={sessionApi}
+              update={updateSession}
+            />
           ) : (
-            <div className="apitest-empty">Settings are read-only.</div>
+            <div className="apitest-empty">
+              {isSandbox ? "Settings are not editable in sandbox." : "Settings are read-only."}
+            </div>
           )}
         </div>
         </KeptTabPanel>
@@ -1510,14 +1819,17 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       {editorTab === "auth" && (
         <KeptTabPanel key="auth" active>
         <div className="apitest-section apitest-section--auth">
-          {onUpdateApi ? (
+          {onUpdateApi && !isSandbox ? (
             <ApiAuthEditor
-              api={api}
-              update={onUpdateApi}
+              key={`auth-${requestUiEpoch}`}
+              api={sessionApi}
+              update={updateSession}
               valueContext={bodyValueContext}
             />
           ) : (
-            <div className="apitest-empty">Auth is read-only.</div>
+            <div className="apitest-empty">
+              {isSandbox ? "Auth is not editable in sandbox." : "Auth is read-only."}
+            </div>
           )}
         </div>
         </KeptTabPanel>
@@ -1527,12 +1839,13 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
         <KeptTabPanel key="params" active={editorTab === "params"}>
         <div className="apitest-section">
         <KSVEditor
+          key={`query-${requestUiEpoch}`}
           label=""
-          value={api.query}
+          value={sessionApi.query}
           onChange={onQueryChange}
           canContainToken
           typedValues
-          liveAngleTokens
+          liveAngleTokens={!isSandbox}
           valueContext={bodyValueContext}
           tokenCacheNamespace="query"
           hideOmittedWhenResolved
@@ -1545,12 +1858,13 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
         <KeptTabPanel key="headers" active={editorTab === "headers"}>
         <div className="apitest-section">
         <KSVEditor
+          key={`headers-${requestUiEpoch}`}
           label=""
-          value={api.headers}
+          value={sessionApi.headers}
           onChange={onHeadersChange}
           canContainToken
           typedValues
-          liveAngleTokens
+          liveAngleTokens={!isSandbox}
           valueContext={bodyValueContext}
           tokenCacheNamespace="headers"
           hideOmittedWhenResolved
@@ -1563,12 +1877,13 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
         <KeptTabPanel key="cookies" active={editorTab === "cookies"}>
         <div className="apitest-section">
         <KSVEditor
+          key={`cookies-${requestUiEpoch}`}
           label=""
-          value={api.cookies}
+          value={sessionApi.cookies}
           onChange={onCookiesChange}
           canContainToken
           typedValues
-          liveAngleTokens
+          liveAngleTokens={!isSandbox}
           valueContext={bodyValueContext}
           tokenCacheNamespace="cookies"
           hideOmittedWhenResolved
@@ -1594,7 +1909,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
                 {resolvedRequestFormat === "binary" ? (
                   <FilePickerInput
                     value={yamlValueToInputBoxWithTokens(
-                      typeof api.body === "string" ? api.body : "",
+                      typeof sessionApi.body === "string" ? sessionApi.body : "",
                       true,
                       true,
                     )}
@@ -1603,13 +1918,17 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
                     placeholder="Relative path to binary file"
                     canContainToken
                     valueContext={bodyValueContext}
-                    onChange={val => onUpdateApi?.({ body: stringFieldToYamlWithLiveTokens(val) })}
-                    onEnterPressed={val => onUpdateApi?.({ body: stringFieldToYamlWithLiveTokens(val) })}
+                    onChange={val => updateSession({
+                      body: isSandbox ? val : stringFieldToYamlWithLiveTokens(val),
+                    })}
+                    onEnterPressed={val => updateSession({
+                      body: isSandbox ? val : stringFieldToYamlWithLiveTokens(val),
+                    })}
                   />
                 ) : resolvedRequestFormat === "multipart" ? (
                   <MultipartPartsEditor
-                    value={api.body}
-                    onChange={parts => onUpdateApi?.({ body: parts as APIData["body"] })}
+                    value={sessionApi.body}
+                    onChange={parts => updateSession({ body: parts as APIData["body"] })}
                     canContainToken
                     valueContext={bodyValueContext}
                   />
@@ -1624,21 +1943,32 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
                     valueContext={bodyValueContext}
                     // Pair YAML tokens with last Send/open snapshot so hover
                     // tips match the wire even while telescope is off.
-                    tokenSource={api.body}
+                    tokenSource={sessionApi.body}
                     resolvedBody={requestData?.body}
+                    onToolbarChange={setRequestBodyToolbar}
+                  />
+                ) : isSandbox ? (
+                  <BodyView
+                    key={`body-sandbox-${requestUiEpoch}`}
+                    value={requestBodyDisplay}
+                    format={resolvedRequestFormat}
+                    mode="live"
+                    onChange={handleSandboxBodyChange}
+                    valueContext={bodyValueContext}
+                    resolvedBody={requestData?.body ?? sessionApi.body}
                     onToolbarChange={setRequestBodyToolbar}
                   />
                 ) : (
                   <BodyView
-                    key="body-resolved"
+                    key={`body-resolved-${requestUiEpoch}`}
                     value={requestBodyDisplay}
                     format={resolvedRequestFormat}
                     mode="live"
                     onStartEdit={openBodyTokens}
                     valueContext={bodyValueContext}
                     tokenTemplate={tokensTextFromYaml()}
-                    tokenSource={api.body}
-                    resolvedBody={requestData?.body ?? api.body}
+                    tokenSource={sessionApi.body}
+                    resolvedBody={requestData?.body ?? sessionApi.body}
                     onToolbarChange={setRequestBodyToolbar}
                   />
                 )}              </div>
@@ -1656,32 +1986,36 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
             </div>
             <div className="apitest-body-wrapper">
               <BodyView
+                key={`graphql-op-${requestUiEpoch}`}
                 value={peerGraphqlOperation}
                 format="graphql"
                 mode="live"
                 onChange={val => {
-                  onUpdateApi?.({
+                  updateSession({
                     graphql: {
-                      operation: stringFieldToYamlWithLiveTokens(val),
-                      operationName: api.graphql?.operationName,
-                      variables: api.graphql?.variables,
+                      operation: isSandbox
+                        ? val
+                        : stringFieldToYamlWithLiveTokens(val),
+                      operationName: sessionApi.graphql?.operationName,
+                      variables: sessionApi.graphql?.variables,
                     },
                   });
                 }}
               />
             </div>
             <KSVEditor
+              key={`graphql-vars-${requestUiEpoch}`}
               label="Variables"
-              value={api.graphql?.variables}
+              value={sessionApi.graphql?.variables}
               canContainToken
               typedValues
-              liveAngleTokens
+              liveAngleTokens={!isSandbox}
               valueContext={bodyValueContext}
               onChange={variables => {
-                onUpdateApi?.({
+                updateSession({
                   graphql: {
-                    operation: api.graphql?.operation ?? "",
-                    operationName: api.graphql?.operationName,
+                    operation: sessionApi.graphql?.operation ?? "",
+                    operationName: sessionApi.graphql?.operationName,
                     variables,
                   },
                 });
@@ -1700,15 +2034,15 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
                 <StableTextInput
                   type="text"
                   placeholder="package.ServiceName"
-                  value={api.grpc?.service || ""}
+                  value={sessionApi.grpc?.service || ""}
                   onChange={next => {
-                    onUpdateApi?.({
+                    updateSession({
                       grpc: {
-                        proto: api.grpc?.proto,
+                        proto: sessionApi.grpc?.proto,
                         service: next,
-                        method: api.grpc?.method ?? "",
-                        message: api.grpc?.message,
-                        stream: api.grpc?.stream,
+                        method: sessionApi.grpc?.method ?? "",
+                        message: sessionApi.grpc?.message,
+                        stream: sessionApi.grpc?.stream,
                       },
                     });
                   }}
@@ -1720,15 +2054,15 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
                 <StableTextInput
                   type="text"
                   placeholder="MethodName"
-                  value={api.grpc?.method || ""}
+                  value={sessionApi.grpc?.method || ""}
                   onChange={next => {
-                    onUpdateApi?.({
+                    updateSession({
                       grpc: {
-                        proto: api.grpc?.proto,
-                        service: api.grpc?.service ?? "",
+                        proto: sessionApi.grpc?.proto,
+                        service: sessionApi.grpc?.service ?? "",
                         method: next,
-                        message: api.grpc?.message,
-                        stream: api.grpc?.stream,
+                        message: sessionApi.grpc?.message,
+                        stream: sessionApi.grpc?.stream,
                       },
                     });
                   }}
@@ -1737,20 +2071,21 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
               </div>
             </div>
             <KSVEditor
+              key={`grpc-msg-${requestUiEpoch}`}
               label="Message"
-              value={api.grpc?.message as JSONRecord | undefined}
+              value={sessionApi.grpc?.message as JSONRecord | undefined}
               canContainToken
               typedValues
-              liveAngleTokens
+              liveAngleTokens={!isSandbox}
               valueContext={bodyValueContext}
               onChange={msg => {
-                onUpdateApi?.({
+                updateSession({
                   grpc: {
-                    proto: api.grpc?.proto,
-                    service: api.grpc?.service ?? "",
-                    method: api.grpc?.method ?? "",
+                    proto: sessionApi.grpc?.proto,
+                    service: sessionApi.grpc?.service ?? "",
+                    method: sessionApi.grpc?.method ?? "",
                     message: msg,
-                    stream: api.grpc?.stream,
+                    stream: sessionApi.grpc?.stream,
                   },
                 });
               }}
@@ -1806,28 +2141,34 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
               label="Inputs"
               editing={editInputsDecl}
               onEdit={() => setEditInputsDecl(true)}
+              hideEdit={isSandbox}
             />
-            {editInputsDecl ? (
+            {editInputsDecl && !isSandbox ? (
               <div>
                 <KVEditor
                   label=""
-                  value={api.inputs}
-                  onChange={kv => onUpdateApi?.({ inputs: kv })}
+                  value={sessionApi.inputs}
+                  onChange={kv => updateSession({ inputs: kv })}
                   keyPlaceholder="name"
                   valuePlaceholder="value"
                   canContainToken
                   liveAngleTokens
                   valueContext={bodyValueContext}
-                  disabled={!onUpdateApi}
+                  disabled={!onUpdateApi && !isSandbox}
                 />
                 <SectionEditDone onDone={() => setEditInputsDecl(false)} />
               </div>
             ) : (
               <VEditor
+                key={`inputs-${requestUiEpoch}`}
                 label=""
                 value={currentInputs}
                 onChange={handleInputsChange}
-                keyOptions={typeof api.inputs === "object" ? Object.keys(api.inputs || {}) : []}
+                keyOptions={
+                  typeof sessionApi.inputs === "object"
+                    ? Object.keys(sessionApi.inputs || {})
+                    : []
+                }
                 inputConstraints={inputConstraints}
                 deletable={false}
                 canContainToken
@@ -1837,36 +2178,6 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
                 onResetKey={selectedExampleIdx === -1 ? handleResetInputKey : undefined}
               />
             )}
-            {selectedExampleIdx >= 0 && examples[selectedExampleIdx] ? (
-              <ApiTestsEditor
-                test={{
-                  expect: exampleExpect(examples[selectedExampleIdx]),
-                }}
-                results={apiTestResults}
-                fieldSuggestions={outputFieldSuggestions}
-                canContainToken
-                valueContext={bodyValueContext}
-                onChange={(next) => {
-                  const nextExamples = examples.map((ex, i) => {
-                    if (i !== selectedExampleIdx) {
-                      return ex;
-                    }
-                    const updated = { ...ex };
-                    // Migrating off deprecated outputs when writing expect.
-                    if (updated.outputs !== undefined) {
-                      delete updated.outputs;
-                    }
-                    if (next?.expect) {
-                      updated.expect = next.expect;
-                    } else {
-                      delete updated.expect;
-                    }
-                    return updated;
-                  });
-                  onUpdateApi?.({ examples: nextExamples });
-                }}
-              />
-            ) : null}
         </div>
         </KeptTabPanel>
       )}
@@ -1884,7 +2195,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           showRule={false}
           gap
         />
-        {responseData ? (
+        {(responseData || showingExpectedResponse) ? (
           <>
             <div
               className={`apitest-tabs-tools${shouldShowResponse() ? "" : " is-hidden"}`}
@@ -1907,19 +2218,57 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           </>
         ) : null}
         <div className="apitest-response-meta">
-          {(responseData?.duration) && <ResponseDuration duration={responseData.duration} />}
-          {(responseData) && (
-            <ResponseStatus
-              protocol={requestData?.protocol}
-              status={responseData.status}
-              errorMessage={responseData.errorMessage}
-              errorCode={responseData.errorCode}
-              warning={responseData.warning}
-              onClick={() => showHistoryPanel({ openLatest: true })}
-            />
+          {showingExpectedResponse ? (
+            expectedStatus !== undefined ? (
+              <span className="apitest-response-expected">
+                <ResponseStatus status={expectedStatus} />
+              </span>
+            ) : null
+          ) : (
+            <>
+              {(responseData?.duration) && <ResponseDuration duration={responseData.duration} />}
+              {(responseData) && (
+                <ResponseStatus
+                  protocol={requestData?.protocol}
+                  status={responseData.status}
+                  errorMessage={responseData.errorMessage}
+                  errorCode={responseData.errorCode}
+                  warning={responseData.warning}
+                  onClick={() => showHistoryPanel({ openLatest: true })}
+                />
+              )}
+            </>
           )}
-          {responseData ? <span className="apitest-tabs-tools-divider" aria-hidden /> : null}
+          {(showingExpectedResponse
+              ? expectedStatus !== undefined
+              : Boolean(responseData)) ? (
+            <span className="apitest-tabs-tools-divider" aria-hidden />
+          ) : null}
           <div className="bodyview-header-actions">
+            {canShowExpectedResponse ? (
+              <button
+                type="button"
+                className={`button-icon no-shrink section-edit-toggle${
+                  showingExpectedResponse ? " is-active" : ""
+                }`}
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => setExpectedResponseVisible(!showingExpectedResponse)}
+                title={showingExpectedResponse
+                  ? "Hide expected values"
+                  : "Show expected values"}
+                aria-label={showingExpectedResponse
+                  ? "Hide expected values"
+                  : "Show expected values"}
+                aria-pressed={showingExpectedResponse}
+              >
+                <span
+                  className={`codicon ${
+                    showingExpectedResponse ? "codicon-map-filled" : "codicon-map"
+                  }`}
+                  aria-hidden
+                />
+              </button>
+            ) : null}
             {responseTab === "body" ? (
             <button
               type="button"
@@ -1985,13 +2334,14 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
               label="Outputs"
               editing={editOutputsDecl}
               onEdit={() => setEditOutputsDecl(true)}
+              hideEdit={isSandbox}
             />
-            {editOutputsDecl ? (
+            {editOutputsDecl && !isSandbox ? (
               <div>
                 <KSVEditor
                   label=""
                   value={api.outputs}
-                  onChange={kv => onUpdateApi?.({ outputs: kv })}
+                  onChange={kv => updateSession({ outputs: kv })}
                   keyPlaceholder="name"
                   valuePlaceholder="value"
                   disabled={!onUpdateApi}
@@ -2007,22 +2357,84 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
                 readOnly
                 deletable={false}
                 copyable
-                matchStatus={outputMatchStatus}
               />
             ) : (
               <div className="apitest-empty">No outputs defined.</div>
             )}
             <SectionEditLabel
+              label="Expect"
+              editing={editExpectDecl}
+              onEdit={() => setEditExpectDecl(true)}
+              hideEdit={isSandbox || selectedExampleIdx < 0 || !examples[selectedExampleIdx]}
+            />
+            {selectedExampleIdx >= 0 && examples[selectedExampleIdx] ? (
+              editExpectDecl && !isSandbox ? (
+                <div>
+                  <ApiTestsEditor
+                    test={{
+                      expect: exampleExpect(examples[selectedExampleIdx]),
+                    }}
+                    results={apiTestResults}
+                    runOutputs={outputs}
+                    fieldSuggestions={outputFieldSuggestions}
+                    canContainToken
+                    valueContext={bodyValueContext}
+                    editing
+                    hideLabel
+                    onChange={(next) => {
+                      const nextExamples = examples.map((ex, i) => {
+                        if (i !== selectedExampleIdx) {
+                          return ex;
+                        }
+                        const updated = { ...ex };
+                        // Migrating off deprecated outputs when writing expect.
+                        if (updated.outputs !== undefined) {
+                          delete updated.outputs;
+                        }
+                        if (next?.expect) {
+                          updated.expect = next.expect;
+                        } else {
+                          delete updated.expect;
+                        }
+                        return updated;
+                      });
+                      updateSession({ examples: nextExamples });
+                    }}
+                  />
+                  <SectionEditDone onDone={() => setEditExpectDecl(false)} />
+                </div>
+              ) : (
+                <ApiTestsEditor
+                  test={{
+                    expect: exampleExpect(examples[selectedExampleIdx]),
+                  }}
+                  results={apiTestResults}
+                  runOutputs={outputs}
+                  fieldSuggestions={outputFieldSuggestions}
+                  canContainToken
+                  valueContext={bodyValueContext}
+                  editing={false}
+                  hideLabel
+                  onChange={() => { }}
+                />
+              )
+            ) : (
+              <div className="apitest-empty">
+                Select an example on Inputs to view soft expect checks.
+              </div>
+            )}
+            <SectionEditLabel
               label="Setenv"
               editing={editSetenvDecl}
               onEdit={() => setEditSetenvDecl(true)}
+              hideEdit={isSandbox}
             />
-            {editSetenvDecl ? (
+            {editSetenvDecl && !isSandbox ? (
               <div>
                 <KSVEditor
                   label=""
                   value={api.setenv}
-                  onChange={kv => onUpdateApi?.({ setenv: kv })}
+                  onChange={kv => updateSession({ setenv: kv })}
                   keyPlaceholder="name"
                   valuePlaceholder="body.path or regex"
                   disabled={!onUpdateApi}
@@ -2048,17 +2460,21 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
 
         {keepResponseTab("headers") && (
           <KeptTabPanel key="resp-headers" active={responseTab === "headers"}>
-          <div className="apitest-section">
-          {responseData && countNamedEntries(responseData.headers) > 0 ? (
+          <div className={`apitest-section${showingExpectedResponse ? " apitest-response-expected" : ""}`}>
+          {viewedResponse && countNamedEntries(viewedResponse.headers) > 0 ? (
             <KSVEditor
               label=""
-              value={responseData.headers || {}}
+              value={viewedResponse.headers || {}}
               onChange={() => { }}
               deactivated={true}
-              onExtractRow={key => handleAddOutputExpression(`headers.${key}`, key)}
+              onExtractRow={showingExpectedResponse
+                ? undefined
+                : key => handleAddOutputExpression(`headers.${key}`, key)}
             />
           ) : (
-            <div className="apitest-empty">No response headers.</div>
+            <div className="apitest-empty">
+              {showingExpectedResponse ? "No expected headers." : "No response headers."}
+            </div>
           )}
           </div>
           </KeptTabPanel>
@@ -2086,14 +2502,16 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
             first response does not pay Monaco cold-start; also kept across tab switches. */}
         {keepResponseTab("body") && (
           <KeptTabPanel key="resp-body" active={responseTab === "body"}>
-          <div className="apitest-section">
+          <div className={`apitest-section${showingExpectedResponse ? " apitest-response-expected" : ""}`}>
           <div className="apitest-body-pane">
             <div className="apitest-body-wrapper">
               <ResponseBodyContent
                 display={responseDisplay}
-                refreshKey={responseRevision}
+                refreshKey={responseRevision + (showingExpectedResponse ? 1_000_000_000 : 0)}
                 requestUrl={requestData?.url}
-                onInspectPosition={handleAddOutputVariable}
+                onInspectPosition={showingExpectedResponse
+                  ? undefined
+                  : handleAddOutputVariable}
                 onToolbarChange={setResponseBodyToolbar}
               />
             </div>
@@ -2102,12 +2520,13 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           </KeptTabPanel>
         )}
       </FadePane>
-      {(requestInFlight || (!responseData && responseTab !== "outputs")) ? (
+      {(requestInFlight ||
+          (!responseData && !showingExpectedResponse && responseTab !== "outputs")) ? (
         <NoResponseYet
           onSend={sendWithResolvedBody}
           onCancel={handleCancel}
           sending={requestInFlight}
-          dimmed={Boolean(responseData) && requestInFlight}
+          dimmed={Boolean(responseData || showingExpectedResponse) && requestInFlight}
         />
       ) : null}
       </div>

@@ -1,0 +1,16 @@
+type: test
+title: npm version — mmt-testlight
+import:
+  fixtures: +/fixtures.json
+  api: +/api/npm_version.mmt
+steps:
+  - call: api
+    id: badge
+    inputs:
+      package: ${fixtures.npm.testlight}
+    expect:
+      http_status: 200
+      label: npm
+      message: =^ v
+      value: =^ v
+    report: all

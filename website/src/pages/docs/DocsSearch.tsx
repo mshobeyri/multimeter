@@ -97,7 +97,7 @@ export default function DocsSearch({ onNavigate, onSearchingChange }: DocsSearch
       <div className="relative">
         <Search
           size={14}
-          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500"
+          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted"
           aria-hidden
         />
         <input
@@ -118,7 +118,7 @@ export default function DocsSearch({ onNavigate, onSearchingChange }: DocsSearch
               ? `${listId}-option-${activeIndex}`
               : undefined
           }
-          className="w-full rounded-xl border border-border bg-surface-light py-2 pl-8 pr-16 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-colors focus:border-primary/60 focus:ring-1 focus:ring-primary/40"
+          className="w-full rounded-xl border border-border bg-surface-light py-2 pl-8 pr-16 text-sm text-ink placeholder:text-muted outline-none transition-colors focus:border-primary/60 focus:ring-1 focus:ring-primary/40"
         />
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {query ? (
@@ -126,12 +126,12 @@ export default function DocsSearch({ onNavigate, onSearchingChange }: DocsSearch
               type="button"
               onClick={clear}
               aria-label="Clear search"
-              className="rounded p-0.5 text-slate-500 hover:text-white"
+              className="rounded p-0.5 text-muted hover:text-ink"
             >
               <X size={14} />
             </button>
           ) : (
-            <kbd className="hidden sm:inline-flex items-center rounded-md border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+            <kbd className="hidden sm:inline-flex items-center rounded-md border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted">
               ⌘K
             </kbd>
           )}
@@ -146,7 +146,7 @@ export default function DocsSearch({ onNavigate, onSearchingChange }: DocsSearch
           className="mt-2 max-h-[min(24rem,50vh)] overflow-y-auto rounded-xl border border-border bg-surface-light/80"
         >
           {hits.length === 0 ? (
-            <p className="px-3 py-3 text-sm text-slate-500">
+            <p className="px-3 py-3 text-sm text-muted">
               No results for “{query.trim()}”
             </p>
           ) : (
@@ -164,11 +164,11 @@ export default function DocsSearch({ onNavigate, onSearchingChange }: DocsSearch
                     className={`block px-3 py-2 text-sm transition-colors ${
                       index === activeIndex
                         ? 'bg-primary/15 text-primary-light'
-                        : 'text-slate-300 hover:bg-surface hover:text-white'
+                        : 'text-muted hover:bg-surface hover:text-ink'
                     }`}
                   >
                     <span className="block font-medium truncate">{hit.title}</span>
-                    <span className="block text-xs text-slate-500 truncate">
+                    <span className="block text-xs text-muted truncate">
                       {hit.section}
                     </span>
                   </Link>

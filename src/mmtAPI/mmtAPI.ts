@@ -25,6 +25,11 @@ import {
   peekFreshCachedHierarchy,
 } from './suiteHierarchyCache';
 import {
+  acquireSuiteSession,
+  getSuiteFileStore,
+} from './suiteFileStore';
+import {getPanelId} from './panelId';
+import {
   buildCurlCommand as buildCurlCommandForShell,
   buildCurlCommandSet,
   buildCurlUrl,
@@ -41,6 +46,37 @@ import {findProjectRootSync} from 'mmt-core/util/fileHelper';
 
 let curlTerminal: vscode.Terminal|null = null;
 let testlightTerminal: vscode.Terminal|null = null;
+
+function curlTextForShell(
+    set: ReturnType<typeof buildCurlCommandSet>,
+    shell: unknown): string {
+  if (shell === 'powershell') {
+    return set.powershell;
+  }
+  if (shell === 'cmd') {
+    return set.cmd;
+  }
+  return set.posix;
+}
+
+async function handleCopyCurlCommand(
+    message: any, document: vscode.TextDocument, mmtProvider: any) {
+  try {
+    const built = buildCurlArtifacts(message, document, mmtProvider);
+    if (!built) {
+      vscode.window.showWarningMessage('No curl command to copy.');
+      return;
+    }
+    const text = curlTextForShell(built.set, message?.shell);
+    await vscode.env.clipboard.writeText(text);
+    const label = message?.shell === 'powershell' ?
+        'PowerShell' :
+        (message?.shell === 'cmd' ? 'CMD' : 'curl');
+    vscode.window.showInformationMessage(`${label} command copied.`);
+  } catch (err) {
+    vscode.window.showErrorMessage(`Failed to copy curl command: ${err}`);
+  }
+}
 
 async function handleRunCurlCommand(
     message: any, document: vscode.TextDocument, mmtProvider: any) {
@@ -112,6 +148,7 @@ function buildCurlArtifacts(
     headers: request.headers,
     cookies: request.cookies,
     body: request.body,
+    format: request.format,
   };
   const set = buildCurlCommandSet(input, certificates);
   return {
@@ -374,7 +411,9 @@ function getCurlRequest(
     return message.request as Request;
   }
 
-  const rawText = document.getText();
+  const rawText = typeof message.rawFile === 'string' ?
+      message.rawFile :
+      document.getText();
   if (JSer.fileType(document.uri.fsPath, rawText) !== 'api') {
     return undefined;
   }
@@ -589,6 +628,17 @@ export const messageReceived = async (
         // Make it absolute for proper relative resolution.
         const filePath = path.resolve(path.dirname(document.uri.fsPath), filename);
 
+        // Prefer the open suite's FileStore (shared with Start warmup).
+        const openSuitePath = document.uri.fsPath;
+        if (JSer.fileType(openSuitePath, document.getText()) === 'suite') {
+          acquireSuiteSession({
+            suitePath: openSuitePath,
+            panelId: getPanelId(webviewPanel),
+            rootText: document.getText(),
+          });
+        }
+        const suiteStore = getSuiteFileStore(openSuitePath);
+
         // Fast path: re-stat nested deps only; skip reads/parsing when unchanged.
         const cachedTree = await peekFreshCachedHierarchy(filePath, leafPrefix, maxDepth);
         if (cachedTree) {
@@ -602,10 +652,17 @@ export const messageReceived = async (
           break;
         }
 
-        const loadRootText = async () =>
-            file.readRelativeFileContent(document.uri.fsPath, filename);
+        const loadRootText = async () => {
+          if (suiteStore) {
+            return suiteStore.get(filePath);
+          }
+          return file.readRelativeFileContent(document.uri.fsPath, filename);
+        };
         const fileLoader = async (requestedPath: string) => {
           try {
+            if (suiteStore) {
+              return await suiteStore.get(requestedPath);
+            }
             return await file.readFileContent(requestedPath);
           } catch {
             return '';
@@ -789,11 +846,16 @@ export const messageReceived = async (
       break;
 
     case 'exportReport':
-      await file.handleExportReport(message, document);
+      await file.handleExportReport(
+          message, document, extractEnvVarsForCurl(mmtProvider));
       break;
 
     case 'openMarkdownPreview':
       await file.handleOpenMarkdownPreview(message, mmtProvider);
+      break;
+
+    case 'copyCurlCommand':
+      await handleCopyCurlCommand(message, document, mmtProvider);
       break;
 
     case 'runCurlCommand':

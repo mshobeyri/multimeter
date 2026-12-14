@@ -1,0 +1,27 @@
+{
+  "static": {
+    "build": {
+      "label": "build",
+      "message": "passing",
+      "color": "brightgreen"
+    },
+    "multimeter": {
+      "label": "multimeter",
+      "message": "passing",
+      "color": "brightgreen"
+    }
+  },
+  "github": {
+    "multimeter": {
+      "user": "mshobeyri",
+      "repo": "multimeter"
+    },
+    "shields": {
+      "user": "badges",
+      "repo": "shields"
+    }
+  },
+  "npm": {
+    "testlight": "mmt-testlight"
+  }
+}

@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-/** Brand mark from `website/public/logo.svg` — indigo → cyan gradient. */
+/** Brand mark from `website/public/logo.svg` — indigo → cyan only. */
 export default function MultimeterLogoMark({ className = '' }: { className?: string }) {
   const uid = useId().replace(/:/g, '')
   const gradId = `mmt-logo-grad-${uid}`
@@ -14,10 +14,8 @@ export default function MultimeterLogoMark({ className = '' }: { className?: str
     >
       <defs>
         <linearGradient id={gradId} x1="112" y1="52" x2="753" y2="919" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#22d3ee" />
-          <stop offset="0.4" stopColor="#818cf8" />
-          <stop offset="0.7" stopColor="#a78bfa" />
-          <stop offset="1" stopColor="#f472b6" />
+          <stop stopColor="#818cf8" />
+          <stop offset="1" stopColor="#06b6d4" />
         </linearGradient>
       </defs>
       <path

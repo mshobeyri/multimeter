@@ -28,13 +28,13 @@ See [import](../import.md) for supported import types and path rules.
 | Field | Required | Description |
 |-------|----------|-------------|
 | `call` | yes | Import **alias** from the file's `import:` section (not a file path). |
-| `id` | no | Variable name for the call result. Use `${id.field}` in later steps. When `expect`, `require`, or `debug` is set and `id` is omitted, Multimeter assigns an internal name (for example `_login_0`). |
+| `id` | no | Variable name for the call result. Use `${id.field}` in later steps. When `id` is omitted, Multimeter assigns an internal name (for example `_login_0`) so the call can still appear in the Report list. |
 | `title` | no | Label in reports and the Flow view. Defaults to the imported file's title, then the alias, then `id`. |
 | `inputs` | no | Key-value map passed to the callee's `inputs:`. Values support tokens (`i:`, `e:`, `r:`, `c:`), `${...}` expressions, and literals. |
 | `expect` | no | Soft inline output validation. Failures are reported but execution continues. Uses the same [operators](../operators.md) as `check`. See [expect](#expect) below. |
 | `require` | no | Hard inline output validation. Same map shape as `expect`, but failures **stop** the test (like [assert](./assert.md)). Soft and hard share one report box. See [require](#require) below. |
 | `debug` | no | Same syntax as `expect`, but rows show a debug icon and are excluded from exported reports. Set `debug: true` to dump all top-level output keys. |
-| `report` | no | Controls when `expect` / `require` results are emitted: `all`, `fails`, `none`, or `{ internal, external }`. Default: `internal: all`, `external: fails`. See [Reports — Report levels](../reports.md#report-levels-all-fails-none). |
+| `report` | no | Controls when this call’s report row is emitted (`all`, `fails`, `none`, or `{ internal, external }`). Applies whether or not `expect` / `require` is set. Default: `internal: all`, `external: fails`. See [Reports — Report levels](../reports.md#report-levels-all-fails-none). |
 
 ## `inputs`
 
@@ -82,7 +82,7 @@ Output paths follow the same rules as API outputs (`status`, `body`, `headers`, 
 
 ## `expect`
 
-`expect` validates callee outputs on the same step without a separate `check`. Soft — failures are reported but execution continues. Each key is an output field name; each value is an expected result. Entries from `expect` and `require` on the same call are grouped into **one report row**.
+`expect` validates callee outputs on the same step without a separate `check`. Soft — failures are reported but execution continues. Each key is an output field name; each value is an expected result. The call always has **one report row**; entries from `expect` and `require` nest under it. A call with no expects still reports (subject to `report:`).
 
 ```yaml
 # Default equality (operator ==)
@@ -101,7 +101,7 @@ Output paths follow the same rules as API outputs (`status`, `body`, `headers`, 
 Expected values use the same YAML typing as `if` / `check`: unquoted `200` is a number; use `== "200"` for a string.
 
 ```yaml
-# Multiple checks on the same field
+# Multiple checks on the same field (AND — not deep equality to [200, 500])
 - call: login
   expect:
     status_code:
@@ -125,6 +125,8 @@ Expected values use the same YAML typing as `if` / `check`: unquoted `200` is a 
     internal: all
     external: fails
 ```
+
+List form under a field means several checks on that field, not `field == [those values]`. For deep equality to an array, use a [check](./check.md) object form — [Comparing to a list](../operators.md#comparing-to-a-list).
 
 Operator reference: [Operators](../operators.md). Report levels: [Reports — Report levels](../reports.md#report-levels-all-fails-none).
 

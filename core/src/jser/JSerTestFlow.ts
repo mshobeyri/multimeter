@@ -1,13 +1,19 @@
 import {APIData} from '../data/APIData';
 import {resolveApiHttpMethod} from '../network/apiMethod';
 import {apiToJSfunc} from './JSerAPI';
-import {durationToJsMsExpr, indentLines, parseDurationString, toInputsParams} from './JSerHelper';
-import {Comparison, ComparisonObject, comparisonOperatorPattern, DEFAULT_FUZZY_PERCENT, ExpectMap, ExpectValue, getTimeOperatorBase, getTimeOperatorVelocity, isFuzzyPercentOperator, isFuzzyPercentSelectOperator, isQuotedExpectLiteral, isTimeAnyOperator, normalizeReportConfig, ReportConfig, ReportLevel, ScalarExpectValue, splitCheckOperatorPrefix, TestData, TestFlowAssert, TestFlowCall, TestFlowCheck, TestFlowCondition, TestFlowHttp, TestFlowJudge, TestFlowLoop, TestFlowRepeat, TestFlowRun, TestFlowStages, TestFlowStep, TestFlowSteps, unquoteExpectLiteral} from '../data/TestData';
+import {
+  durationToJsMsExpr,
+  indentLines,
+  PARSE_DURATION_JS_FN,
+  parseDurationString,
+  toInputsParams,
+} from './JSerHelper';
+import {Comparison, ComparisonObject, comparisonOperatorPattern, DEFAULT_FUZZY_PERCENT, ExpectMap, ExpectValue, getTimeOperatorBase, getTimeOperatorVelocity, isExpectMultiCheckArray, isFuzzyPercentOperator, isFuzzyPercentSelectOperator, isQuotedExpectLiteral, isTimeAnyOperator, normalizeReportConfig, ReportConfig, ReportLevel, ScalarExpectValue, splitCheckOperatorPrefix, TestData, TestFlowAssert, TestFlowCall, TestFlowCheck, TestFlowCondition, TestFlowHttp, TestFlowJudge, TestFlowLoop, TestFlowRepeat, TestFlowRun, TestFlowStages, TestFlowStep, TestFlowSteps, unquoteExpectLiteral} from '../data/TestData';
 import {getTestFlowStepType} from '../parse/testParsePack';
 import {DEFAULT_OUTPUT_KEYS} from '../extract/outputExtractor';
 import {isLiteralTokenValue, unwrapLiteralToken} from '../tokens/literalToken';
 import {isOmitSentinel, normalizeOmitToNull, OMIT_KEYWORD, OMIT_SENTINEL} from '../tokens/omitKeyword';
-import {replaceEnvTokensToJs, replaceOutputTokensToJs, rewriteOutputSetKey, toTemplateValueJs, toTemplateWithEnvVars} from '../tokens/variableReplacer';
+import {replaceEnvTokensToJs, replaceOutputTokensToJs, rewriteOutputSetKey, toTemplateValueJs, toTemplateWithEnvVars, unwrapWholeValueDollarRef} from '../tokens/variableReplacer';
 import * as YAML from 'yaml';
 
 function randomName(): string {
@@ -50,8 +56,9 @@ const toConditionJsExpr = (
   if (!trimmed) {
     return 'undefined';
   }
-  if (/^\$\{[\s\S]+\}$/.test(trimmed)) {
-    return trimmed.slice(2, -1).trim() || 'undefined';
+  const wholeRef = unwrapWholeValueDollarRef(trimmed);
+  if (wholeRef !== undefined) {
+    return normalizeRuntimeActualExpression(wholeRef) || 'undefined';
   }
   try {
     const parsed = YAML.parse(trimmed);
@@ -393,9 +400,42 @@ export const repeatToJSfunc = async (
 }`;
   }
 
-  // Default: count-based repeat
-  return `for (let i = 0; i < ${loopCondition}; i++) {
+  if (loopCondition.toLowerCase() === 'inf') {
+    return `for (;;) {
   ${indentLines(loopBody)}
+}`;
+  }
+
+  // Static count (number or bare digits).
+  if (typeof loop.repeat === 'number' || /^\d+$/.test(loopCondition)) {
+    return `for (let i = 0; i < ${loopCondition}; i++) {
+  ${indentLines(loopBody)}
+}`;
+  }
+
+  // Dynamic e:/i:/… — decide count vs duration vs inf at runtime.
+  const rawExpr = toTemplateValueJs(
+      loopCondition, jsTokenOptions(knownInputNames));
+  const indentedBody = indentLines(loopBody);
+  return `{
+  const __repeatRaw = ${rawExpr};
+  const __repeatStr = String(__repeatRaw ?? '').trim();
+  const __repeatLower = __repeatStr.toLowerCase();
+  if (__repeatLower === 'inf') {
+    for (;;) {
+      ${indentedBody}
+    }
+  } else if (/^((?:\\d+(?:\\.\\d+)?)(?:ns|ms|s|m|h))+$/i.test(__repeatLower)) {
+    const __repeatMs = ${PARSE_DURATION_JS_FN}(__repeatStr);
+    for (const __repeatStart = Date.now(); Date.now() < __repeatStart + __repeatMs; ) {
+      ${indentedBody}
+    }
+  } else {
+    const __repeatN = Number(__repeatRaw);
+    for (let i = 0; i < __repeatN; i++) {
+      ${indentedBody}
+    }
+  }
 }`;
 };
 
@@ -405,12 +445,14 @@ export const DELAY_ABORT_CHECK_MS = 2000;
 /**
  * Generate an awaitable delay that cooperatively checks abort about every 2s.
  * Short delays still wait once; longer ones are split into ≤2s chunks.
+ * Resolves `e:` / `i:` (and other) tokens before parsing the duration.
  */
-export function delayToJSfunc(d: string|number): string {
+export function delayToJSfunc(
+    d: string|number, knownInputNames?: ReadonlySet<string>): string {
   // Use a block so locals don't leak; checkAbort_ is the run-scoped helper
   // injected by jsRunner (correct under parallel suite execution).
   return `{
-  let __delayLeft = ${durationToJsMsExpr(d)};
+  let __delayLeft = ${durationToJsMsExpr(d, jsTokenOptions(knownInputNames))};
   while (__delayLeft > 0) {
     await checkAbort_();
     const __wait = Math.min(__delayLeft, ${DELAY_ABORT_CHECK_MS});
@@ -457,8 +499,9 @@ const comparisonToJSfunc = (
   );
   const reportLevel = useExternalReport ? reportCfg.external : reportCfg.internal;
   const actualTrimmed = typeof actual === 'string' ? actual.trim() : '';
-  const actualRuntimeExpr = actualTrimmed && /^\$\{.+\}$/.test(actualTrimmed)
-    ? normalizeRuntimeActualExpression(actualTrimmed.slice(2, -1))
+  const actualWholeRef = actualTrimmed ? unwrapWholeValueDollarRef(actualTrimmed) : undefined;
+  const actualRuntimeExpr = actualWholeRef !== undefined
+    ? normalizeRuntimeActualExpression(actualWholeRef)
     : undefined;
   const conditionStatement = actualRuntimeExpr
     ? comparisonFromPartsToJSfunc(actualRuntimeExpr, operator, expected, knownInputNames)
@@ -510,8 +553,9 @@ export const assertToJSfunc = (
 const judgeValueToJs = (
     value: unknown, knownInputNames?: ReadonlySet<string>): string => {
   if (typeof value === 'string') {
-    if (/^\$\{[\s\S]+\}$/.test(value.trim())) {
-      return value.trim().slice(2, -1).trim() || 'undefined';
+    const wholeRef = unwrapWholeValueDollarRef(value);
+    if (wholeRef !== undefined) {
+      return normalizeRuntimeActualExpression(wholeRef) || 'undefined';
     }
     return toTemplateValueJs(value, jsTokenOptions(knownInputNames));
   }
@@ -605,19 +649,22 @@ export const parseExpectValue = (value: ExpectValue): { operator: string; expect
   return { operator: '==', expected: trimmed };
 };
 
-const isExplicitMultiCheckArray = (value: unknown): value is ScalarExpectValue[] => {
-  return Array.isArray(value) &&
-      value.length > 0 &&
-      value.every(item => typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean') &&
-      value.some(item => typeof item === 'string' && !!splitCheckOperatorPrefix(item.trim()));
-};
+const isExplicitMultiCheckArray = isExpectMultiCheckArray;
 
 const expectValueToJs = (
     value: ExpectValue, knownInputNames?: ReadonlySet<string>): string => {
   const normalized = normalizeOmitToNull(value);
-  return typeof normalized === 'string'
-    ? toTemplateValueJs(normalized, jsTokenOptions(knownInputNames))
-    : JSON.stringify(normalized);
+  if (typeof normalized === 'string') {
+    // Whole-value `${…}` is a typed JS reference (same as actual / judge),
+    // not a string template — preserves numbers/bools/objects from prior steps.
+    // Mixed `${a}_${b}` / `<<i:a>>_<<i:b>>` stay string templates.
+    const wholeRef = unwrapWholeValueDollarRef(normalized);
+    if (wholeRef !== undefined) {
+      return normalizeRuntimeActualExpression(wholeRef) || 'undefined';
+    }
+    return toTemplateValueJs(normalized, jsTokenOptions(knownInputNames));
+  }
+  return JSON.stringify(normalized);
 };
 
 const comparisonFromPartsToJSfunc = (
@@ -814,24 +861,25 @@ const appendExpectAndDebugChecks = (
   if (!resultVar) {
     return result;
   }
+  // Always emit a call/http report row (even with no expect/require). Presence
+  // of expects must not gate whether the step appears in the Report list —
+  // `report:` still controls all / fails / none for that row.
   const softItems = buildExpectMapItems(
       step.expect, 'expect', resultVar, actualForField, knownInputNames);
   const hardItems = buildExpectMapItems(
       step.require, 'require', resultVar, actualForField, knownInputNames);
-  if (softItems.length > 0 || hardItems.length > 0) {
-    const details = `\${JSON.stringify(${resultVar})}`;
-    const reportCfg = normalizeReportConfig(step.report);
-    const reportLevel = useExternalReport ? reportCfg.external : reportCfg.internal;
-    const finalTitle = toTemplateWithVars(title);
-    const finalDetails = toTemplateWithVars(details);
-    const allItems = [...softItems, ...hardItems];
-    result += '\nawait checkAbort_();\n';
-    result += `{\n`;
-    result += `  const __mmtExpectItems = [\n${allItems.join(',\n')}\n  ];\n`;
-    result += `  const __mmtHardFailed = __mmtExpectItems.some(i => i.level === 'require' && !i.passed);\n`;
-    result += `  checkExpects_(__mmtExpectItems, __mmtHardFailed ? 'assert' : 'check', '${reportLevel}', ${finalTitle}, ${finalDetails});\n`;
-    result += `}\n`;
-  }
+  const details = `\${JSON.stringify(${resultVar})}`;
+  const reportCfg = normalizeReportConfig(step.report);
+  const reportLevel = useExternalReport ? reportCfg.external : reportCfg.internal;
+  const finalTitle = toTemplateWithVars(title);
+  const finalDetails = toTemplateWithVars(details);
+  const allItems = [...softItems, ...hardItems];
+  result += '\nawait checkAbort_();\n';
+  result += `{\n`;
+  result += `  const __mmtExpectItems = [\n${allItems.join(',\n')}\n  ];\n`;
+  result += `  const __mmtHardFailed = __mmtExpectItems.some(i => i.level === 'require' && !i.passed);\n`;
+  result += `  checkExpects_(__mmtExpectItems, __mmtHardFailed ? 'assert' : 'check', '${reportLevel}', ${finalTitle}, ${finalDetails});\n`;
+  result += `}\n`;
 
   if (step.debug) {
     const details = `\${JSON.stringify(${resultVar})}`;
@@ -919,17 +967,12 @@ const callToJSfunc = async (
     inputParams = ' ' + inputParams + ' ';
   }
 
-  const hasExpect = !!step.expect;
-  const hasRequire = !!step.require;
-  const hasDebug = !!step.debug;
   const callName = step.call || step.title || step.id || 'call';
   const safeName = callName.replace(/[^a-zA-Z0-9_]/g, '_') || 'call';
-  const resultVar = step.id || ((hasExpect || hasRequire || hasDebug) ? `_${safeName}_${stepIdx}` : undefined);
-  let callExpr = `await ${step.call}({${inputParams}});`;
-  if (resultVar) {
-    const hoisted = !!(step.id && hoistedIds?.has(step.id));
-    callExpr = assignResultVar(resultVar, callExpr, hoisted);
-  }
+  // Always bind a result var so every call can emit a report row (with or without expect).
+  const resultVar = step.id || `_${safeName}_${stepIdx}`;
+  const hoisted = !!(step.id && hoistedIds?.has(step.id));
+  const callExpr = assignResultVar(resultVar, `await ${step.call}({${inputParams}});`, hoisted);
 
   let result = callExpr;
   const title = step.title || importTitleMap?.[step.call] || step.call || step.id || 'call';
@@ -946,10 +989,8 @@ const httpToJSfunc = async (
   if (typeof step.http !== 'string' || !step.http.trim()) {
     return '';
   }
-  const hasExpect = !!step.expect;
-  const hasRequire = !!step.require;
-  const hasDebug = !!step.debug;
-  const resultVar = step.id || ((hasExpect || hasRequire || hasDebug) ? `_http_${stepIdx}` : undefined);
+  // Always bind a result var so every http step can emit a report row (with or without expect).
+  const resultVar = step.id || `_http_${stepIdx}`;
   const httpFunctionName = `__http_${stepIdx}`;
   const httpFunction = await apiToJSfunc({
     api: httpStepToApiData(step),
@@ -958,14 +999,10 @@ const httpToJSfunc = async (
     envVars: {},
     reportOutputKeys: Object.keys(step.outputs || {}),
   }) + '\n';
-  let callExpr = `await ${httpFunctionName}({});`;
-  if (resultVar) {
-    const hoisted = !!(step.id && hoistedIds?.has(step.id));
-    callExpr = assignResultVar(resultVar, callExpr, hoisted);
-  }
+  const hoisted = !!(step.id && hoistedIds?.has(step.id));
+  const callExpr = assignResultVar(resultVar, `await ${httpFunctionName}({});`, hoisted);
   let result = httpFunction + callExpr;
-  if (resultVar) {
-    result += `
+  result += `
 if (!${resultVar}._ || typeof ${resultVar}._ !== 'object') {
   ${resultVar}._ = {};
 }
@@ -978,7 +1015,6 @@ try {
     ${resultVar}._.body = JSON.parse(${resultVar}._.body);
   }
 } catch {}`;
-  }
   const title = step.title || step.id ||
       `${resolveApiHttpMethod(step.method, step.body)} ${step.http}`;
   result = appendExpectAndDebugChecks(
@@ -986,12 +1022,15 @@ try {
   return result;
 };
 
-const varToJSfunc = (decl: string, step: any, rewriteOutputKeys = false): string => {
+const varToJSfunc = (
+    decl: string, step: any, rewriteOutputKeys = false,
+    knownInputNames?: ReadonlySet<string>): string => {
   return Object.entries(step)
       .map(([varName, value]) => {
         const lhs = rewriteOutputKeys ? (rewriteOutputSetKey(varName) ?? varName) : varName;
         if (typeof value === 'string') {
-          return `${decl}${lhs} = \`${value}\`;`;
+          return `${decl}${lhs} = ${
+            toTemplateValueJs(value, jsTokenOptions(knownInputNames))};`;
         } else {
           return `${decl}${lhs} = ${value};`;
         }
@@ -999,7 +1038,9 @@ const varToJSfunc = (decl: string, step: any, rewriteOutputKeys = false): string
       .join('\n');
 };
 
-export const setenvToJSfunc = (setenv: Record<string, any>, enabled: boolean): string => {
+export const setenvToJSfunc = (
+    setenv: Record<string, any>, enabled: boolean,
+    knownInputNames?: ReadonlySet<string>): string => {
   if (!enabled) {
     return '';
   }
@@ -1009,7 +1050,8 @@ export const setenvToJSfunc = (setenv: Record<string, any>, enabled: boolean): s
   }
   const objEntries = entries.map(([envKey, outputKeyOrValue]) => {
     const valueExpr = typeof outputKeyOrValue === 'string' ?
-        toTemplateWithVars(outputKeyOrValue) :
+        toTemplateValueJs(
+            outputKeyOrValue, jsTokenOptions(knownInputNames)) :
         JSON.stringify(outputKeyOrValue);
     return `${JSON.stringify(envKey)}: ${valueExpr}`;
   });
@@ -1075,7 +1117,7 @@ export const flowStepsToJsfunc = async (
                     hoistedIds, knownInputNames);
                 break;
               case 'delay':
-                stepJs = delayToJSfunc((step as any).delay);
+                stepJs = delayToJSfunc((step as any).delay, knownInputNames);
                 break;
               case 'for':
                 stepJs = await forToJSfunc(
@@ -1093,19 +1135,24 @@ export const flowStepsToJsfunc = async (
                 }
                 break;
               case 'set':
-                stepJs = varToJSfunc('', (step as any).set, true);
+                stepJs = varToJSfunc(
+                    '', (step as any).set, true, knownInputNames);
                 break;
               case 'var':
-                stepJs = varToJSfunc('var ', (step as any).var);
+                stepJs = varToJSfunc(
+                    'var ', (step as any).var, false, knownInputNames);
                 break;
               case 'const':
-                stepJs = varToJSfunc('const ', (step as any).const);
+                stepJs = varToJSfunc(
+                    'const ', (step as any).const, false, knownInputNames);
                 break;
               case 'let':
-                stepJs = varToJSfunc('let ', (step as any).let);
+                stepJs = varToJSfunc(
+                    'let ', (step as any).let, false, knownInputNames);
                 break;
               case 'setenv':
-                stepJs = setenvToJSfunc((step as any).setenv, emitSetenv);
+                stepJs = setenvToJSfunc(
+                    (step as any).setenv, emitSetenv, knownInputNames);
                 break;
               default:
                 stepJs = '';

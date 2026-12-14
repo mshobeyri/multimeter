@@ -220,6 +220,36 @@ steps:
     expect(steps.map(s => s.status).sort()).toEqual(['failed', 'passed']);
   });
 
+  it('call with report:all and no expect still emits a report row', async () => {
+    const {collected} = await runWithCollector(
+        {
+          'echo_api.mmt': `type: api
+url: https://example.com/echo
+method: post
+body:
+  ok: true
+outputs:
+  ok: body.echoed.ok
+`,
+          'bare_call.mmt': `type: test
+title: bare call
+import:
+  echo: ./echo_api.mmt
+steps:
+  - call: echo
+    title: just call
+    report: all
+`,
+        },
+        'bare_call.mmt');
+
+    const steps = collected.testRuns.flatMap(r => r.steps);
+    expect(steps).toHaveLength(1);
+    expect(steps[0].status).toBe('passed');
+    expect(steps[0].title).toBe('just call');
+    expect(steps[0].expects || []).toHaveLength(0);
+  });
+
   it('imported child uses external:fails so only child failures are reported', async () => {
     const {collected} = await runWithCollector(
         {
@@ -241,10 +271,11 @@ steps:
         'parent.mmt');
 
     const steps = collected.testRuns.flatMap(r => r.steps);
-    // Child pass suppressed (external:fails); child fail reported; parent pass reported.
-    expect(steps).toHaveLength(2);
+    // Parent call:child reports (internal:all, no expects); child pass suppressed
+    // (external:fails); child fail reported; parent check pass reported.
+    expect(steps).toHaveLength(3);
     expect(steps.filter(s => s.status === 'failed')).toHaveLength(1);
-    expect(steps.filter(s => s.status === 'passed')).toHaveLength(1);
+    expect(steps.filter(s => s.status === 'passed')).toHaveLength(2);
 
     const comparisons = steps.flatMap(s => (s.expects || []).map(e => e.comparison)).join(' | ');
     expect(comparisons).toContain('1 == 2');
@@ -277,8 +308,9 @@ steps:
         'parent-all.mmt');
 
     const steps = collected.testRuns.flatMap(r => r.steps);
-    expect(steps).toHaveLength(1);
-    expect(steps[0].status).toBe('passed');
+    // Parent call:child row + child check (external:all).
+    expect(steps).toHaveLength(2);
+    expect(steps.every(s => s.status === 'passed')).toBe(true);
   });
 });
 

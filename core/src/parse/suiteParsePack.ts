@@ -1,5 +1,7 @@
 import parseYaml, {packYaml} from './markupConvertor';
+import {ValidationError} from './validationError';
 import {SuiteData, SuiteEnvironment} from '../data/SuiteData';
+import {parseExportParams} from '../report/reportExportParams';
 import {parseSuiteYamlFilter} from '../suite/suiteTagFilter';
 
 function readSuiteItems(doc: any): string[] {
@@ -45,12 +47,12 @@ export function yamlToSuite(rawYaml: string): SuiteData {
   const doc = parseYaml(rawYaml || '') || {};
   const type = typeof doc?.type === 'string' ? doc.type : '';
   if (type !== 'suite') {
-    throw new Error('Not a suite document');
+    throw new ValidationError('Not a suite document');
   }
 
   const items = readSuiteItems(doc);
   if (items.length === 0) {
-    throw new Error('Suite.items must be a non-empty array');
+    throw new ValidationError('Suite.items must be a non-empty array');
   }
 
   const tags = Array.isArray(doc.tags) ? doc.tags.filter((t: any) => typeof t === 'string').map((t: string) => t.trim()).filter(Boolean) : undefined;
@@ -58,6 +60,7 @@ export function yamlToSuite(rawYaml: string): SuiteData {
 
   const environment = parseEnvironment(doc);
   const exportPaths = intoStringArray(doc.export);
+  const params = parseExportParams(doc.params);
 
   const suite: SuiteData = {
     type: 'suite',
@@ -70,6 +73,7 @@ export function yamlToSuite(rawYaml: string): SuiteData {
     items,
     environment,
     export: exportPaths.length > 0 ? exportPaths : undefined,
+    params,
   };
 
   return suite;
@@ -101,7 +105,7 @@ export function suiteToYaml(suite: SuiteData, originalYaml?: string): string {
   if (suite.import && Object.keys(suite.import).length > 0) {
     yamlObj.import = suite.import;
   }
-  // Canonical order: environment, servers, export, items
+  // Canonical order: environment, servers, export, params, items
   if (suite.environment) {
     const env: Record<string, any> = {};
     if (suite.environment.preset) {
@@ -123,6 +127,9 @@ export function suiteToYaml(suite: SuiteData, originalYaml?: string): string {
   if (suite.export && suite.export.length > 0) {
     yamlObj.export = suite.export;
   }
+  if (suite.params && Object.keys(suite.params).length > 0) {
+    yamlObj.params = suite.params;
+  }
   yamlObj.items = suite.items;
   return packYaml(yamlObj, originalYaml);
 }
@@ -133,7 +140,7 @@ export function splitSuiteGroups(items: string[]): string[][] {
 
   const flush = () => {
     if (current.length === 0) {
-      throw new Error('Suite.items contains an empty group (misplaced "then")');
+      throw new ValidationError('Suite.items contains an empty group (misplaced "then")');
     }
     groups.push(current);
     current = [];
@@ -152,7 +159,7 @@ export function splitSuiteGroups(items: string[]): string[][] {
   }
 
   if (current.length === 0) {
-    throw new Error('Suite.items cannot end with "then"');
+    throw new ValidationError('Suite.items cannot end with "then"');
   }
   groups.push(current);
   return groups;

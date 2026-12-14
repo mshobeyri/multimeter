@@ -1,0 +1,17 @@
+type: test
+title: GitHub license — mshobeyri/multimeter
+import:
+  fixtures: +/fixtures.json
+  api: +/api/github_license.mmt
+steps:
+  - call: api
+    id: badge
+    inputs:
+      user: ${fixtures.github.multimeter.user}
+      repo: ${fixtures.github.multimeter.repo}
+    expect:
+      http_status: 200
+      label: license
+      message: Apache-2.0
+      color: green
+    report: all

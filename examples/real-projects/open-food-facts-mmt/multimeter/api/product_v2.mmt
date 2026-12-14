@@ -1,0 +1,26 @@
+type: api
+title: Product (v2)
+description: Fetch one product by barcode (v2). Use fields= to keep payloads small.
+inputs:
+  code: e:product.code
+  fields: code,product_name,brands,categories_tags,nutriscore_grade,nova_group,status,status_verbose
+outputs:
+  http_status: status
+  found_status: body[status]
+  status_verbose: body[status_verbose]
+  code: body[code]
+  product_code: body[product][code]
+  product_name: body[product][product_name]
+  brands: body[product][brands]
+  nutriscore_grade: body[product][nutriscore_grade]
+  nova_group: body[product][nova_group]
+  categories_tags: body[product][categories_tags]
+url: <<e:base_url>>/api/v2/product/<<i:code>>.json
+query:
+  fields: i:fields
+method: get
+format: json
+timeout: 30000
+headers:
+  User-Agent: e:user_agent
+

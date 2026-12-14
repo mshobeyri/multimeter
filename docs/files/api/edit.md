@@ -1,6 +1,6 @@
 # Edit API fields in the tester
 
-API fields are edited inline in the **API tester** — there is no separate Edit API page. Edits write directly to the YAML.
+API fields are edited inline in the **API tester** — there is no separate Edit API page. In **Edit** and **Telescope** modes, edits write directly to the YAML. In **Sandbox**, request-field edits stay on an isolated clone and never write the file; declaration pencils, Auth, and Settings are unavailable. See [Request modes](./request-modes.md).
 
 ## Where to edit
 
@@ -9,8 +9,8 @@ API fields are edited inline in the **API tester** — there is no separate Edit
 | {{btn:settings-gear:Settings}} (first tab) | `timeout`, `import` |
 | **Auth** | `auth` — none, bearer, basic, API key, or OAuth2 |
 | **Doc** | `title`, `tags`, `description` — click the pencil next to a section to edit |
-| **Inputs** (request) | Declared `inputs` (pencil), runtime example values, soft **Expect** |
-| **Outputs** (response) | Declared `outputs` / `setenv` (pencil); view mode shows extracted / env values after Send |
+| **Inputs** (request) | Declared `inputs` (pencil), runtime example values |
+| **Outputs** (response) | Declared `outputs` / `setenv` (pencil); view mode shows extracted / env values; soft **Expect** check rows after Outputs |
 | **Params** / **Headers** / **Body** / **Cookies** | Request message fields (same as Send) |
 
 ### Settings
@@ -30,11 +30,11 @@ See [Documentation](./documentation.md) and [Input and output documentation](../
 
 ### Inputs / Outputs
 
-- **Inputs** (request pane): Example dropdown, soft **Expect**, and declared/runtime inputs. When `description` lists allowed values with `<<i:name>> [...]`, those fields show a ⋯ options menu (same as the test runner)
-- **Outputs** (response pane): pencil switches between extraction paths and values after Send; **Setenv** works the same way (edit expressions / view env values written after Send)
+- **Inputs** (request pane): Example dropdown and declared/runtime inputs. When `description` lists allowed values with `<<i:name>> [...]`, those fields show a ⋯ options menu (same as the test runner)
+- **Outputs** (response pane): pencil switches between extraction paths and values after Send; soft **Expect** checks for the selected example sit under Outputs; **Setenv** works like Outputs (edit expressions / view env values). For imported Postman / Bruno / OpenAPI examples with a response snapshot, the response **map** icon toggles Body / Headers / status between live and expected.
 
 Protocol-specific fields (GraphQL query, gRPC service/method, WebSocket message) appear on their protocol tabs. See [Protocols](./protocols/index.md).
 
 ---
 
-See also: [API overview](./index.md) · [Quick start](./quick-start.md) · [Reference](./reference.md) · [Examples](./examples.md)
+See also: [API overview](./index.md) · [Request modes](./request-modes.md) · [Quick start](./quick-start.md) · [Reference](./reference.md) · [Examples](./examples.md)

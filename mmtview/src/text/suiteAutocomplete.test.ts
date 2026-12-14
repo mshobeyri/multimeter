@@ -1,5 +1,34 @@
 import {describe, expect, it} from '@jest/globals';
 
+function suiteSuggestionLabels(): string[] {
+  jest.resetModules();
+  jest.doMock('../workspaceStorage', () => ({
+    loadEnvVariables: () => () => undefined,
+  }));
+  (global as any).window = {
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    vscode: {postMessage: jest.fn()},
+  };
+  const monaco = {
+    languages: {
+      CompletionItemKind: {
+        Property: 9,
+        Keyword: 17,
+        Text: 0,
+        Enum: 12,
+        EnumMember: 19,
+        Snippet: 27,
+        Value: 11,
+      },
+      CompletionItemInsertTextRule: {InsertAsSnippet: 4},
+    },
+  };
+  const {KeySuggestionsByParent} = require('./AutoComplete');
+  const byParent = KeySuggestionsByParent(monaco);
+  return (byParent.suite || []).map((item: {label?: string}) => String(item.label || ''));
+}
+
 function getParentContext(lines: string[], currentIndent: number, firstLine: string): string {
   if (currentIndent === 0) {
     if (firstLine === 'type: api') {
@@ -57,5 +86,15 @@ describe('suite autocomplete context', () => {
     const linesBefore = content.slice(0, 2); // before the list item
     const currentIndent = 2; // two spaces before '-'
     expect(getParentContext(linesBefore, currentIndent, firstLine)).toBe('items');
+  });
+
+  it('includes root-only environment and export keys', () => {
+    const labels = suiteSuggestionLabels();
+    expect(labels).toEqual(expect.arrayContaining([
+      'environment',
+      'servers',
+      'export',
+      'items',
+    ]));
   });
 });

@@ -50,7 +50,7 @@ Write a single comparison string: `actual operator expected`. Combine clauses wi
 
 ## Object form
 
-Use an object when you need explicit fields, a custom title, details, or per-check report settings:
+Use an object when you need explicit fields, a custom title, details, per-check report settings, or a structured `expected` value (including a YAML list for deep array equality):
 
 ```yaml
 - check:
@@ -60,6 +60,15 @@ Use an object when you need explicit fields, a custom title, details, or per-che
     title: "Profile name check"
     details: "Profile name must be John"
     report: all
+
+# Deep equality to a list — do not use expect list form for this
+# (expect lists are multi-check; see Operators — Comparing to a list)
+- check:
+    actual: ${step.xxx}
+    operator: ==
+    expected:
+      - 1
+      - 2
 ```
 
 Canonical field order matches the inline reading order `actual operator expected`:

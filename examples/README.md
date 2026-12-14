@@ -7,6 +7,9 @@ The examples are grouped by complexity so new users can start simple and add pow
 Suites against well-known **public** APIs (no Multimeter echo server). See [`real-projects/`](./real-projects/).
 
 - `real-projects/open-meteo-mmt` — Open-Meteo public APIs ([`multimeter/`](./real-projects/open-meteo-mmt/multimeter/); optional Postman compare beside it)
+- `real-projects/open-food-facts-mmt` — Open Food Facts public APIs ([`multimeter/`](./real-projects/open-food-facts-mmt/multimeter/))
+- `real-projects/shields-io-mmt` — Shields.io badge JSON APIs ([`multimeter/`](./real-projects/shields-io-mmt/multimeter/))
+- `real-projects/pokeapi-mmt` — PokéAPI v2 ([`multimeter/`](./real-projects/pokeapi-mmt/multimeter/))
 
 ## Basic
 

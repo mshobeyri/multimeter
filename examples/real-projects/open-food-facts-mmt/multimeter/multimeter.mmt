@@ -1,0 +1,15 @@
+type: env
+variables:
+  # Public read API — no API key. Identify the client (OFF asks for a custom User-Agent).
+  base_url: https://world.openfoodfacts.org
+  user_agent: Multimeter-OpenFoodFacts-Example/1.0 (mehrdad@mmt.dev)
+
+  # Interactive API Send default — pick a barcode in the Environment panel.
+  # APIs use e:product.code. Tests import products.json, not e:product.
+  product:
+    nutella:
+      code: "3017620422003"
+    coca_cola:
+      code: "5449000000996"
+    invalid:
+      code: "0000000000000"

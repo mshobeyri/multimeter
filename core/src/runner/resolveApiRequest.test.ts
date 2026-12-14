@@ -1,5 +1,6 @@
 import {APIData} from '../data/APIData';
 import {formatBody} from '../parse/markupConvertor';
+import {OMIT_SENTINEL} from '../tokens/omitKeyword';
 import {resolveApiRequest} from './resolveApiRequest';
 
 describe('resolveApiRequest', () => {
@@ -221,5 +222,41 @@ describe('resolveApiRequest', () => {
     expect(request.headers?.['X-Req']).toBe(minted);
     expect(request.headers?.['X-Req-2']).toBe(minted);
     expect(request.body).toEqual({req_id: minted});
+  });
+
+  it('keeps i:→omit as the omit sentinel when stripOmit is false', () => {
+    const api = {
+      type: 'api',
+      url: 'https://example.com',
+      method: 'post',
+      format: 'json',
+      inputs: {middle: OMIT_SENTINEL, nick: 'bob'},
+      query: {filter: 'i:middle', keep: 'i:nick'},
+      body: {
+        middle_name: 'i:middle',
+        nick: 'i:nick',
+        tags: ['i:middle', 'stable'],
+      },
+    } as APIData;
+
+    const stripped = resolveApiRequest(
+        api, api.inputs as any, {}, {preserveStructuredBody: true});
+    expect(stripped.query).toEqual({keep: 'bob'});
+    expect(stripped.body).toEqual({
+      nick: 'bob',
+      tags: [null, 'stable'],
+    });
+
+    const preview = resolveApiRequest(
+        api, api.inputs as any, {}, {
+          preserveStructuredBody: true,
+          stripOmit: false,
+        });
+    expect(preview.query).toEqual({filter: OMIT_SENTINEL, keep: 'bob'});
+    expect(preview.body).toEqual({
+      middle_name: OMIT_SENTINEL,
+      nick: 'bob',
+      tags: [OMIT_SENTINEL, 'stable'],
+    });
   });
 });

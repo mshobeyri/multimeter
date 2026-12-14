@@ -46,8 +46,8 @@ After any test, suite, or load test run in VS Code, use {{btn:export:Export}} on
 | Method | When to use |
 |--------|-------------|
 | `testlight run --report <format>` | CLI runs — see [CLI](./cli.md) |
-| `export:` on suite or load test files | Auto-export after completion — see [Suite exports](../suite/exports.md) · [Load test exports](../loadtest/exports.md) |
-| {{btn:export:Export}} in VS Code | Export after a panel run completes |
+| `export:` on suite or load test files | Auto-export after completion — see [Suite exports](../suite/exports.md) (includes optional `params:`) · [Load test exports](../loadtest/exports.md) |
+| {{btn:export:Export}} in VS Code | Export after a panel run completes (suite `params:` apply here too) |
 
 ## Report elements
 

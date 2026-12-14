@@ -1,0 +1,16 @@
+type: api
+title: Ability
+description: Fetch an ability by id or name.
+inputs:
+  id_or_name: static
+outputs:
+  http_status: status
+  id: body[id]
+  name: body[name]
+  is_main_series: body[is_main_series]
+  generation: body[generation][name]
+  pokemon_count: body[pokemon]
+url: <<e:base_url>>/ability/<<i:id_or_name>>
+method: get
+format: json
+timeout: 20000

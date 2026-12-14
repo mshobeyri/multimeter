@@ -1,0 +1,25 @@
+type: api
+title: Product (v3)
+description: Fetch one product by barcode (v3 — recommended for new integrations).
+inputs:
+  code: e:product.code
+  fields: code,product_name,brands,nutriscore_grade,nova_group
+outputs:
+  http_status: status
+  api_status: body[status]
+  result_id: body[result][id]
+  code: body[code]
+  product_code: body[product][code]
+  product_name: body[product][product_name]
+  brands: body[product][brands]
+  nutriscore_grade: body[product][nutriscore_grade]
+  nova_group: body[product][nova_group]
+url: <<e:base_url>>/api/v3/product/<<i:code>>
+query:
+  fields: i:fields
+method: get
+format: json
+timeout: 30000
+headers:
+  User-Agent: e:user_agent
+

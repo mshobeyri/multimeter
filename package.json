@@ -3,7 +3,7 @@
   "publisher": "mshobeyri",
   "displayName": "Multimeter – REST Client & API Testing",
   "description": "AI-powered REST Client and API testing in VS Code. Git-native alternative to Postman.",
-	"version": "1.48.1",
+  "version": "1.52.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/mshobeyri/multimeter.git"
@@ -227,6 +227,12 @@
           "default": 2097152,
           "minimum": 0,
           "description": "When in-memory suite run reports exceed this many bytes, step details move to internal browser storage and load only when a report row is expanded. Set to 0 to disable."
+        },
+        "multimeter.telemetry.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Send anonymous Multimeter usage telemetry (feature counts only; never request/response/env values). Still respects the VS Code telemetry setting.",
+          "tags": ["telemetry", "usesOnlineServices"]
         }
       }
     },
@@ -451,6 +457,12 @@
         "icon": "$(export)"
       },
       {
+        "command": "multimeter.convert.toPostman",
+        "title": "Convert to Postman...",
+        "category": "Multimeter",
+        "icon": "$(export)"
+      },
+      {
         "command": "multimeter.views.groupInSidebar",
         "title": "Group Environment & History in Sidebar",
         "category": "Multimeter"
@@ -461,9 +473,15 @@
         "category": "Multimeter"
       },
       {
-        "command": "multimeter.environment.focus",
-        "title": "Focus Environment Variables",
+        "command": "multimeter.views.resetPanels",
+        "title": "Reset Panels State",
         "category": "Multimeter"
+      },
+      {
+        "command": "multimeter.environment.focus",
+        "title": "Show Environment Variables",
+        "category": "Multimeter",
+        "icon": "$(globe)"
       },
       {
         "command": "multimeter.environment.clear",
@@ -521,23 +539,16 @@
     "views": {
       "multimeter-activitybar": [
         {
-          "id": "multimeter.activityDock",
-          "name": "Views",
-          "icon": "res/activity.png",
-          "visibility": "collapsed",
-          "order": 0
-        },
-        {
-          "id": "multimeter.tempFiles",
-          "name": "Temp Files",
+          "id": "multimeter.start",
+          "name": "Get Started",
           "icon": "res/activity.png",
           "type": "webview",
           "visibility": "visible",
           "order": 1
         },
         {
-          "id": "multimeter.start",
-          "name": "Get Started",
+          "id": "multimeter.tempFiles",
+          "name": "Temp Files",
           "icon": "res/activity.png",
           "type": "webview",
           "visibility": "visible",
@@ -566,42 +577,38 @@
           "type": "webview",
           "visibility": "collapsed",
           "order": 5
-        },
+        }
+      ],
+      "multimeter-panel": [
         {
           "id": "multimeter.environment",
           "name": "Environment Variables",
           "icon": "res/activity.png",
           "type": "webview",
-          "visibility": "collapsed",
-          "order": 6
+          "visibility": "visible",
+          "order": 0
         },
         {
           "id": "multimeter.history",
           "name": "History",
           "icon": "res/activity.png",
           "type": "webview",
-          "visibility": "collapsed",
-          "order": 7
-        }
-      ],
-      "multimeter-panel": [
+          "visibility": "visible",
+          "order": 1
+        },
         {
           "id": "multimeter.panelDock",
           "name": "Views",
           "icon": "res/activity.png",
-          "visibility": "visible",
-          "order": 0
+          "visibility": "collapsed",
+          "order": 2
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "multimeter.activityDock",
-        "contents": "Drag Multimeter views onto this **Views** header to dock or tab-merge them in the Multimeter sidebar.\n\nWebview-only panel tabs cannot accept drops (VS Code limitation) — use **Group Environment & History here** instead.\n\n[Group Environment & History here](command:multimeter.views.groupInSidebar)\n[Open Environment Variables](command:multimeter.environment.focus)\n[Open History](command:multimeter.history.focus)"
-      },
-      {
         "view": "multimeter.panelDock",
-        "contents": "Drag Multimeter views onto this **Views** header to dock them in the bottom Multimeter panel.\n\nIf Environment or History is stuck as its own panel tab with no drop target, regroup them:\n\n[Group Environment & History in panel](command:multimeter.views.groupInPanel)\n[Group Environment & History in sidebar](command:multimeter.views.groupInSidebar)"
+        "contents": "Drag Multimeter views onto this **Views** header to dock them in the bottom Multimeter panel (with Environment and History).\n\nIf layout gets messy:\n\n[Reset panels state](command:multimeter.views.resetPanels)\n[Group Environment & History in panel](command:multimeter.views.groupInPanel)\n[Group Environment & History in sidebar](command:multimeter.views.groupInSidebar)"
       }
     ],
     "keybindings": [
@@ -667,6 +674,11 @@
           "group": "navigation@12"
         },
         {
+          "command": "multimeter.environment.focus",
+          "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor",
+          "group": "navigation@13"
+        },
+        {
           "command": "multimeter.mmt.show.as.mmt",
           "when": "(resourceExtname == .mmt || resourceExtname == .http || resourceExtname == .https || resourceExtname == .bru || resourceExtname == .bruno || resourceExtname == .json || resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .xml || resourceExtname == .wsdl) && activeCustomEditorId != mmt.editor && activeCustomEditorId != mmt.httpEditor && activeCustomEditorId != mmt.brunoEditor && activeCustomEditorId != mmt.specEditor",
           "group": "navigation@20"
@@ -676,6 +688,11 @@
         {
           "command": "multimeter.convert.toMmt",
           "when": "resourceExtname =~ /\\.(json|yaml|yml|xml|wsdl|http|https|bru|bruno)$/i",
+          "group": "navigation@50"
+        },
+        {
+          "command": "multimeter.convert.toPostman",
+          "when": "resourceExtname == .mmt",
           "group": "navigation@50"
         },
         {
@@ -701,6 +718,9 @@
         },
         {
           "command": "multimeter.convert.toMmt"
+        },
+        {
+          "command": "multimeter.convert.toPostman"
         },
         {
           "command": "multimeter.mmt.show.as.text",
@@ -756,7 +776,7 @@
     "buildcli": "npm run buildcore && npm run pkg --prefix mmtcli",
     "pack": "vsce package --readme-path EXTENSION.md --allow-package-all-secrets --allow-package-env-file",
     "pack-pre-release": "vsce package --pre-release --readme-path EXTENSION.md --allow-package-all-secrets --allow-package-env-file",
-    "publish": "vsce publish --readme-path EXTENSION.md --allow-package-all-secrets --allow-package-env-file",
+    "publish": "vsce publish --readme-path EXTENSION.md --allow-proposed-apis chatProvider --allow-package-all-secrets --allow-package-env-file",
     "publish-ovsx": "node -e \"const v=require('./package.json').version; if (v.includes('-')) { console.error('Open VSX is stable-only'); process.exit(1); } require('child_process').execFileSync('npx',['--yes','ovsx','publish','./multimeter-'+v+'.vsix'],{stdio:'inherit'})\"",
     "vscode:prepublish": "npm run build:vendor && npm run package",
     "compile": "npm run buildcore && npm run buildmcp && npm run buildview && npm run build --prefix mmtcli && npm run check-types && npm run lint && node esbuild.js",
@@ -797,6 +817,7 @@
     "typescript": "^5.8.3"
   },
   "dependencies": {
+    "@vscode/extension-telemetry": "^1.5.2",
     "ajv": "^8.17.1",
     "axios": "^1.10.0",
     "buffer": "^6.0.3",

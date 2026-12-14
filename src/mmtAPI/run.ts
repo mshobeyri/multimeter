@@ -8,6 +8,7 @@ import {generateJunitXml} from 'mmt-core/report/junitXml';
 import {generateMmtReport} from 'mmt-core/report/mmtReport';
 import {generateReportHtml} from 'mmt-core/report/reportHtml';
 import {generateReportMarkdown} from 'mmt-core/report/reportMarkdown';
+import {resolveExportParams} from 'mmt-core/report/reportExportParams';
 import {runJSCode, setRunnerNetworkConfig} from 'mmt-core/runner/jsRunner';
 import {resolveHostSuiteParallel} from 'mmt-core/suite/suiteParallel';
 import * as fs from 'fs';
@@ -17,6 +18,12 @@ import * as vscode from 'vscode';
 
 import {readRelativeFileContent, readRelativeFileBinary} from './file';
 import {getCachedSuiteHierarchy, stampFile} from './suiteHierarchyCache';
+import {
+  acquireSuiteSession,
+  awaitSuiteWarmup,
+  getSuiteFileStore,
+} from './suiteFileStore';
+import {getPanelId} from './panelId';
 import {startMockServerFromPath} from './mockRunner';
 import {prepareNetworkConfigForFile, parseEnvFileForRun, resolveWorkspaceEnvFilePath} from './network';
 import {onRunStarted, onRunFinished, setRunPaused} from '../runStatusBar';
@@ -32,6 +39,12 @@ import {expandCurrentTokensInPath} from 'mmt-core/tokens/Current';
 import {installGitCurrentSnapshotProvider} from './gitCommitShort';
 import {ensureGitCurrentSnapshot} from 'mmt-core/tokens/Current';
 import {resolveWorkspaceEnvMap} from 'mmt-core/env/workspaceEnvVars';
+import {
+  sendError,
+  trackRunApi,
+  trackRunSuite,
+  trackRunTest,
+} from '../telemetry/telemetry';
 
 const logOutputChannel =
     vscode.window.createOutputChannel('Multimeter', {log: true});
@@ -96,20 +109,7 @@ function createSuiteRunId(document: vscode.TextDocument) {
   return `suite:${document.uri.fsPath}:${Date.now()}`;
 }
 
-function getPanelId(panel: vscode.WebviewPanel): string {
-  // WebviewPanel doesn't expose a stable ID; use a process-unique identity.
-  // Title can collide across tabs (and is less reliable on Windows), so we
-  // prefer the panel object's identity via a WeakMap allocation.
-  let id = panelIds.get(panel);
-  if (!id) {
-    id = `panel:${++panelIdSeq}`;
-    panelIds.set(panel, id);
-  }
-  return id;
-}
-
-const panelIds = new WeakMap<vscode.WebviewPanel, string>();
-let panelIdSeq = 0;
+export {getPanelId};
 
 export function logToOutput(level: LogLevel, message: string) {
   switch (level) {
@@ -155,14 +155,16 @@ async function writeRunExports(params: {
   suiteExports: any;
   runFilePath: string;
   projectRoot?: string;
+  envVars?: Record<string, any>;
   forwardLog: (level: LogLevel, message: string) => void;
 }) {
-  const {suiteExports, runFilePath, projectRoot, forwardLog} = params;
+  const {suiteExports, runFilePath, projectRoot, envVars, forwardLog} = params;
   if (!suiteExports || !Array.isArray(suiteExports.paths) || !suiteExports.collectedResults) {
     return;
   }
   const suiteDir = path.dirname(runFilePath);
   installGitCurrentSnapshotProvider(projectRoot || suiteDir);
+  const exportParams = resolveExportParams(suiteExports.exportParams, envVars || {});
   for (const exportPath of suiteExports.paths) {
     try {
       const expandedPath = expandCurrentTokensInPath(String(exportPath ?? ''));
@@ -210,6 +212,7 @@ async function writeRunExports(params: {
         gitCommit: git.commit,
         gitBranch: git.branch,
         gitTag: git.tag,
+        exportParams,
       });
 
       const parentDir = path.dirname(resolvedPath);
@@ -371,12 +374,13 @@ export async function handleRunCurrentDocument(
   const rawFile = typeof message?.rawFile === 'string' && message.rawFile.length > 0
       ? message.rawFile
       : document.getText();
-  // API Tester Send may pass the telescope snapshot so wire r:/c: match the UI.
+  // API Tester Send (and sandbox Run in Core) may pass a request snapshot so
+  // wire values match the UI without reminting from YAML.
   const requestOverride =
-      message?.history === true && message?.resolvedRequest &&
-          typeof message.resolvedRequest === 'object' ?
+      message?.resolvedRequest && typeof message.resolvedRequest === 'object' ?
         message.resolvedRequest as Record<string, unknown> :
         null;
+  const runStartedAt = Date.now();
 
   try {
     installGitCurrentSnapshotProvider(
@@ -452,6 +456,19 @@ export async function handleRunCurrentDocument(
       }
     }
 
+    if (!cancelled && isCurrentRun()) {
+      const durationMs = Date.now() - runStartedAt;
+      const success = Boolean(result?.success);
+      const manualInputs = message?.inputs?.manualInputs || {};
+      if (docType === 'api') {
+        trackRunApi({rawFile, success, durationMs, manualInputs});
+      } else if (docType === 'test') {
+        trackRunTest({rawFile, success, durationMs, manualInputs});
+      } else if (docType === 'suite') {
+        trackRunSuite({rawFile, success, durationMs, partial: false});
+      }
+    }
+
     if (uiReporter.notifyHost && !cancelled) {
       if (result.syntaxError) {
         const errorMsg = result.errors?.[0] || 'Generated code has a syntax error';
@@ -488,6 +505,7 @@ export async function handleRunCurrentDocument(
       return;
     }
     const msg = err?.message || String(err);
+    sendError('run', 'run_exception');
     logToOutput('error', `Failed to run ${fileName}: ${msg}`);
     postApiRunResult(webviewPanel, document.uri.toString(), null, false);
     uiReporter.onCancelled({
@@ -661,8 +679,19 @@ export async function handleRunSuite(
         suiteExports: (runOutcome as any)?.suiteExports,
         runFilePath,
         projectRoot: projectRootLoadTest,
+        envVars: (runOutcome as any)?.envVarsUsed,
         forwardLog,
       });
+
+      const loadSuccess = Boolean((runOutcome as any)?.result?.success);
+      if (!controller.signal.aborted) {
+        trackRunSuite({
+          rawFile: rawSuite,
+          success: loadSuccess,
+          durationMs: Date.now() - startedAt,
+          partial: false,
+        });
+      }
 
       uiReporter.onRunEnd({
         command: 'suiteRunEnd',
@@ -670,7 +699,7 @@ export async function handleRunSuite(
         filePath: document.uri.fsPath,
         netConfigApplied,
         cancelled: controller.signal.aborted,
-        success: Boolean((runOutcome as any)?.result?.success),
+        success: loadSuccess,
         load: (runOutcome as any)?.loadResult,
       });
       return;
@@ -679,7 +708,23 @@ export async function handleRunSuite(
     const bundleTarget = typeof target === 'string' && target ? target : undefined;
     const fileCache = runFileCache.getRunFileCache();
     await fileCache.beginRun(stampFile);
-    const fileLoader = fileCache.wrap(createFileLoader(runFilePath));
+    const panelIdForStore = getPanelId(webviewPanel);
+    acquireSuiteSession({
+      suitePath: runFilePath,
+      panelId: panelIdForStore,
+      rootText: rawSuite,
+      projectRoot: findProjectRoot(runFilePath),
+    });
+    const hierarchyStartedAt = Date.now();
+    const warm = await awaitSuiteWarmup(runFilePath);
+    if (warm) {
+      forwardLog(
+          'debug',
+          `handleRunSuite: warmup join ${warm.durationMs}ms files=${warm.fileCount} fromCache=${warm.fromCache}`);
+    }
+    const suiteStore = getSuiteFileStore(runFilePath);
+    const baseLoader = suiteStore ? suiteStore.asLoader() : createFileLoader(runFilePath);
+    const fileLoader = fileCache.wrap(baseLoader);
     const binaryFileLoader = createBinaryFileLoader(runFilePath);
     const projectRootSuite = findProjectRoot(runFilePath);
     installGitCurrentSnapshotProvider(
@@ -690,7 +735,7 @@ export async function handleRunSuite(
       loadRootText: async () => rawSuite,
       fileLoader: async (requestedPath: string) => {
         try {
-          // Hierarchy resolves to absolute paths; createFileLoader is relative-aware.
+          // Hierarchy resolves to absolute paths; FileStore / createFileLoader are relative-aware.
           return await fileLoader(requestedPath);
         } catch {
           return '';
@@ -703,13 +748,15 @@ export async function handleRunSuite(
     const tree = hierarchyTree;
     forwardLog(
         'debug',
-        `handleRunSuite: ${fromCache ? 'reused cached' : 'built'} hierarchy for ${runFilePath}`);
+        `handleRunSuite: ${fromCache ? 'reused cached' : 'built'} hierarchy for ${runFilePath} ` +
+            `(${Date.now() - hierarchyStartedAt}ms after warmup join)`);
     const bundle = suiteBundle.createSuiteBundle({
       rootSuitePath: runFilePath,
       hierarchy: tree,
       servers: tree.servers,
       environment: tree.environment,
       export: tree.export,
+      params: tree.params,
       target: bundleTarget,
     });
     forwardLog('debug', `handleRunSuite: created bundle root=${runFilePath} target=${String(bundleTarget)}`);
@@ -777,8 +824,18 @@ export async function handleRunSuite(
       suiteExports: (runOutcome as any)?.suiteExports,
       runFilePath,
       projectRoot: projectRootSuite,
+      envVars: (runOutcome as any)?.envVarsUsed,
       forwardLog,
     });
+
+    if (!controller.signal.aborted) {
+      trackRunSuite({
+        rawFile: rawSuite,
+        success: Boolean((runOutcome as any)?.result?.success),
+        durationMs: Date.now() - startedAt,
+        partial: Boolean(bundleTarget),
+      });
+    }
 
     uiReporter.onRunEnd({
       command: 'suiteRunEnd',
@@ -788,6 +845,9 @@ export async function handleRunSuite(
       cancelled: controller.signal.aborted,
     });
   } catch (err: any) {
+    if (!controller.signal.aborted) {
+      sendError('run', 'suite_exception');
+    }
     uiReporter.onRunEnd({
       command: 'suiteRunEnd',
       suiteRunId,
@@ -803,6 +863,12 @@ export async function handleRunSuite(
       forwardLog('error', `Failed to run ${fileName}: ${err?.message || String(err)}`);
     }
   } finally {
+    // Drop converted JS after the run; FileStore keeps text while the suite stays open.
+    try {
+      runFileCache.getRunFileCache().clearImportJs();
+    } catch {
+      // ignore
+    }
     suiteRuns.delete(suiteRunId);
     if (activeSuiteRun && activeSuiteRun.suiteRunId === suiteRunId) {
       activeSuiteRun = null;

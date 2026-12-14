@@ -289,6 +289,15 @@ describe('leafResolvesToOmit', () => {
   });
 });
 
+describe('projectTokenFieldPreview omit', () => {
+  it('resolves an omit input to the omit keyword in field preview', () => {
+    expect(projectTokenFieldPreview('{{i:middle_name}}', {
+      inputs: {middle_name: OMIT_SENTINEL},
+      env: {},
+    }).text).toBe('omit');
+  });
+});
+
 describe('stringContainsFieldToken / projectTokenFieldPreview', () => {
   it('detects display, angle, and bare tokens', () => {
     expect(stringContainsFieldToken('{{i:user}}')).toBe(true);
@@ -1718,11 +1727,13 @@ describe('urlencoded scalar yaml policy', () => {
     };
     const shown = displayRequestBody(source, 'urlencoded');
     expect(shown).not.toContain('__MMT_');
-    expect(shown).toContain('omit');
+    // Telescope display drops omit leaves (not shown as omit/null).
+    expect(shown).not.toContain('omit');
+    expect(decodeURIComponent(shown)).toContain('"a":1');
+    expect(decodeURIComponent(shown)).not.toContain('"note"');
     const saved = bodyForYamlSave(source, shown, 'urlencoded') as Record<string, unknown>;
     expect(typeof saved.nested).toBe('string');
     expect(saved.nested).not.toContain('__MMT_');
-    expect(String(saved.nested)).toContain('omit');
     expect(typeof saved.list).toBe('string');
   });
 });

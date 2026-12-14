@@ -1,0 +1,17 @@
+type: test
+title: GitHub stars — badges/shields
+import:
+  fixtures: +/fixtures.json
+  api: +/api/github_stars.mmt
+steps:
+  - call: api
+    id: badge
+    inputs:
+      user: ${fixtures.github.shields.user}
+      repo: ${fixtures.github.shields.repo}
+    expect:
+      http_status: 200
+      label: stars
+      message: != null
+      value: != null
+    report: all

@@ -9,6 +9,7 @@ import { StepStatus } from '../../shared/types';
 import { StepReportItem } from '../../shared/TestStepReportPanel';
 import { SuiteTreeNode, suiteTreeChildren } from './suiteHierarchy';
 import { ownRunStatus } from './suiteRunStatus';
+import { revealSuiteFailurePath } from './revealSuiteFailure';
 import { ReportStatusFilter, filterTreeItemsByStatus } from '../../shared/reportStatusFilter';
 import ReportEmptyFilterPlaceholder from '../../shared/ReportEmptyFilterPlaceholder';
 import { TREE_DEPTH_OFFSET, TreeFolderArrow, treeDragBetweenLineStyle } from '../../components/TreeChevron';
@@ -34,6 +35,33 @@ const owningEntryIdFromTreeIndex = (itemIndex: string): string => {
   const sep = raw.indexOf('::');
   return sep >= 0 ? raw.slice(0, sep) : raw;
 };
+
+/** Own run status for a tree row (parents are rolled up in the run state, not here). */
+function treeItemRunStatus(
+  item: TreeItem<SuiteTestTreeItemData>,
+  runStateById: Record<string, StepStatus>,
+): StepStatus {
+  const data = item.data as SuiteTestTreeItemData | undefined;
+  const itemIndex = String(item.index);
+  if (!data || data.type === 'root') {
+    return 'default';
+  }
+  if (data.type === 'group') {
+    const match = /^group-(\d+)$/.exec(itemIndex);
+    if (match) {
+      return ownRunStatus(runStateById, createSuiteNodeId([Number(match[1]) - 1]));
+    }
+    const bundleId = (data as { id?: string }).id;
+    return ownRunStatus(runStateById, typeof bundleId === 'string' ? bundleId : undefined);
+  }
+  const itemBundleId = (data as { id?: string }).id;
+  const ownerEntryId = owningEntryIdFromTreeIndex(itemIndex);
+  const belongs = !itemBundleId || bundleIdBelongsToEntry(ownerEntryId, itemBundleId);
+  if (!belongs) {
+    return 'default';
+  }
+  return ownRunStatus(runStateById, itemBundleId || itemIndex);
+}
 
 export type SuiteTestTreeItemData =
   | { type: 'root'; label: string }
@@ -77,7 +105,11 @@ interface SuiteTestTreeProps {
   ) => void;
   /** When true, running file/group status icons show pause. */
   paused?: boolean;
+  /** A suite run is already active: disable every row Run button. */
+  runBusy?: boolean;
 }
+
+const RUN_BUSY_TITLE = 'A run is in progress';
 
 const buildBaseTestTree = (groups: SuiteGroup[]) => {
   const items: Record<string, TreeItem<SuiteTestTreeItemData>> = {};
@@ -426,6 +458,7 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
   suiteStructureKey,
   onExpandedItemsChange,
   paused = false,
+  runBusy = false,
 }, ref) {
   const base = useMemo(() => buildBaseTestTree(groups), [groups]);
   const defaultExpandedItems = useMemo(() => buildDefaultExpandedSuiteIds(groups), [groups]);
@@ -549,34 +582,76 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
       treeData.items,
       'suite-root',
       statusFilter,
-      (item) => {
-        const data = item.data as SuiteTestTreeItemData | undefined;
-        const itemIndex = String(item.index);
-        if (!data) {
-          return 'default';
-        }
-        if (data.type === 'root') {
-          return 'default';
-        }
-        if (data.type === 'group') {
-          const match = /^group-(\d+)$/.exec(itemIndex);
-          if (match) {
-            return ownRunStatus(runStateById, createSuiteNodeId([Number(match[1]) - 1]));
-          }
-          const bundleId = (data as { id?: string }).id;
-          return ownRunStatus(runStateById, typeof bundleId === 'string' ? bundleId : undefined);
-        }
-        const itemBundleId = (data as { id?: string }).id;
-        const ownerEntryId = owningEntryIdFromTreeIndex(itemIndex);
-        const belongs =
-          !itemBundleId || bundleIdBelongsToEntry(ownerEntryId, itemBundleId);
-        if (!belongs) {
-          return 'default';
-        }
-        return ownRunStatus(runStateById, itemBundleId || itemIndex);
-      },
+      (item) => treeItemRunStatus(item, runStateById),
     );
   }, [treeData.items, statusFilter, runStateById]);
+
+  // Click the failed icon on a row: open boxes down to its first failed case.
+  const [revealRequest, setRevealRequest] = useState<{ startId: string; nonce: number } | null>(null);
+  const [revealedItem, setRevealedItem] = useState<{ id: string; token: number } | null>(null);
+  const revealNonceRef = useRef(0);
+
+  const requestRevealFailure = useCallback((startId: string) => {
+    revealNonceRef.current += 1;
+    setRevealRequest({ startId, nonce: revealNonceRef.current });
+  }, []);
+
+  useEffect(() => {
+    if (!revealRequest) {
+      return;
+    }
+    const items = treeData.items;
+    const failedBundleIds = Object.keys(runStateById).filter((id) => runStateById[id] === 'failed');
+    const hit = revealSuiteFailurePath(
+      items,
+      (itemId) => {
+        const item = items[itemId];
+        return item ? treeItemRunStatus(item, runStateById) === 'failed' : false;
+      },
+      failedBundleIds,
+      revealRequest.startId,
+    );
+    if (!hit) {
+      setRevealRequest(null);
+      return;
+    }
+
+    setExpandedItems((prev) => {
+      const seen = new Set(prev);
+      const next = [...prev];
+      for (const id of hit.expandIds) {
+        if (items[id]?.isFolder && !seen.has(id)) {
+          next.push(id);
+          seen.add(id);
+        }
+      }
+      if (next.length === prev.length) {
+        return prev;
+      }
+      syncExpandedItems(next, items);
+      return next;
+    });
+
+    if (hit.needsChildren) {
+      // Failed cases are still loading; this effect runs again when the tree grows.
+      const ownerEntryId = owningEntryIdFromTreeIndex(hit.terminalId);
+      if (onRequestHierarchy && topLevelEntryIds.has(ownerEntryId) && !hierarchyByEntryId[ownerEntryId]) {
+        onRequestHierarchy(ownerEntryId);
+      }
+      return;
+    }
+
+    setRevealedItem({ id: hit.terminalId, token: revealRequest.nonce });
+    setRevealRequest(null);
+  }, [
+    revealRequest,
+    treeData.items,
+    runStateById,
+    syncExpandedItems,
+    onRequestHierarchy,
+    topLevelEntryIds,
+    hierarchyByEntryId,
+  ]);
 
   const hasVisibleLeaves = useMemo(() => {
     if (statusFilter === 'all') {
@@ -612,7 +687,9 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
     [syncExpandedItems]
   );
 
-  // Icon status is own-id only: never roll up children into parents.
+  // Icon status is own-id only. Parents are kept correct in the run state itself:
+  // core sets them for executed nodes, and SuiteTest rolls ancestors up after a
+  // partial run (rollupAncestorRunStatus), so no rollup happens at render time.
   const getGroupStatus = useCallback((groupItemId: string): StepStatus => {
     const match = /^group-(\d+)$/.exec(groupItemId);
     if (match) {
@@ -668,9 +745,10 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
           statusIconFor={statusIconFor}
           canShowStatusIcon={data.type === 'group' || data.type === 'root'}
           showRunButton={data.type === 'group'}
-          runButtonTitle="Run group"
-          runDisabled={!hasTargets}
+          runButtonTitle={runBusy ? RUN_BUSY_TITLE : 'Run group'}
+          runDisabled={!hasTargets || runBusy}
           paused={paused}
+          onRevealFailure={data.type === 'group' ? () => requestRevealFailure(itemId) : undefined}
           onRun={() => hasTargets && onRunTargets(groupTargets[0])}
           onRunInCore={
             hasTargets && onRunTargetsInCore
@@ -714,14 +792,16 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
           status={status}
           hierarchyLoading={hierarchyLoading}
           paused={paused}
+          onRevealFailure={() => requestRevealFailure(entryId)}
+          revealToken={revealedItem?.id === entryId ? revealedItem.token : 0}
           onRun={effectiveTarget ? () => onRunTargets(effectiveTarget) : undefined}
           onRunInCore={
             effectiveTarget && onRunTargetsInCore
               ? () => onRunTargetsInCore(effectiveTarget)
               : undefined
           }
-          runButtonTitle="Run suite"
-          runDisabled={!effectiveTarget}
+          runButtonTitle={runBusy ? RUN_BUSY_TITLE : 'Run suite'}
+          runDisabled={!effectiveTarget || runBusy}
           displayPath={displayPath}
         />
       );
@@ -751,6 +831,8 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
         reportSpilled={reportSpilled}
         reportLoading={reportLoading}
         paused={paused}
+        onRevealFailure={data.type !== 'server' ? () => requestRevealFailure(entryId) : undefined}
+        revealToken={revealedItem?.id === entryId ? revealedItem.token : 0}
         onRequestReports={
           reportSpilled && testLeafId && onRequestReports
             ? () => onRequestReports(testLeafId)
@@ -762,8 +844,8 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
             ? () => onRunTargetsInCore(testLeafId!)
             : undefined
         }
-        runButtonTitle={data.type === 'server' ? 'Run server' : 'Run test'}
-        runDisabled={!canRunLeaf}
+        runButtonTitle={runBusy ? RUN_BUSY_TITLE : data.type === 'server' ? 'Run server' : 'Run test'}
+        runDisabled={!canRunLeaf || runBusy}
         displayPath={displayPath}
         duplicateServer={Boolean(itemBundleId && duplicateServerIds?.has(itemBundleId))}
       />
@@ -777,7 +859,10 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
     duplicateServerIds,
     statusIconFor,
     paused,
+    runBusy,
     topLevelEntryIds,
+    requestRevealFailure,
+    revealedItem,
     // Force row re-render when hierarchy load spinners change (values read via refs).
     loadingHierarchyIds,
     deepeningHierarchyIds,

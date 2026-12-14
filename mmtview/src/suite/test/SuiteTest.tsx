@@ -7,6 +7,7 @@ import { formatReportRelativeTime } from 'mmt-core/report/reportFormat';
 import { splitSuiteGroups } from 'mmt-core/parse/suiteParsePack';
 import { parseSuiteYamlFilter } from 'mmt-core/suite/suiteTagFilter';
 import { createSuiteNodeId } from 'mmt-core/suite/suiteNodeId';
+import { aggregateStepStatuses } from 'mmt-core/suite/suiteItemStatus';
 import { StepStatus } from '../../shared/types';
 import { SuiteEntry, SuiteGroup } from '../types';
 import type { SuiteTestTreeHandle } from './SuiteTestTree';
@@ -18,6 +19,7 @@ import { getSuiteHierarchy } from '../../vsAPI';
 import {
     buildFullSuitePendingState,
     buildTargetPendingState,
+    finishRunState,
     isUnderSuiteTarget,
 } from './suiteRunStatus';
 import {
@@ -44,6 +46,7 @@ import {
     materializeSpilledReports,
 } from '../../shared/reportSpillStore';
 import { spillExcessReports } from '../../shared/reportSpillRunner';
+import { createRequestPool } from './requestPool';
 import { setEnvironmentVariables } from '../../environment/environmentUtils';
 
 /** Get basename from a file path. */
@@ -344,6 +347,11 @@ const LoadOverviewBoxes: React.FC<{
     );
 };
 
+/** Hierarchy responses arrive one by one; commit them to React at most this often. */
+const HIERARCHY_UI_BATCH_MS = 60;
+/** Hierarchy requests allowed in flight at once. */
+const HIERARCHY_MAX_CONCURRENT_REQUESTS = 8;
+
 type SuiteYamlDoc = Record<string, unknown> | null;
 
 const parseSuiteYamlDoc = (content: string): SuiteYamlDoc => {
@@ -531,6 +539,8 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
     const pendingLeafResetRef = useRef<'all' | string[] | null>(null);
     /** Partial-run target id; null means full suite run (all ids allowed). */
     const partialRunTargetRef = useRef<string | null>(null);
+    /** Partial run started in the UI but not yet sent to the host (tree refresh in flight). */
+    const unsentSuiteRunIdRef = useRef<string | null>(null);
     const reportQueueRef = useRef<any[]>([]);
     const reportFlushTimerRef = useRef<number | null>(null);
     const durationTimerRef = useRef<number | null>(null);
@@ -733,6 +743,9 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
             const suiteRunId = suiteRunIdRef.current || '';
             if (fileKey && suiteRunId) {
                 const protectNodeIds = new Set(expandedReportNodeIdsRef.current);
+                // Spilling is async (IndexedDB). A new run can reset the store before it
+                // finishes; applying that stale result would resurrect old pass counts.
+                const spillEpoch = runDataStore.getResetEpoch();
                 void (async () => {
                     const spilled = await spillExcessReports({
                         reports: next,
@@ -752,7 +765,7 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                         }
                         clearedIds.push(id);
                     });
-                    runDataStore.applySpill(spilled.spilled, spilled.stats, clearedIds);
+                    runDataStore.applySpill(spilled.spilled, spilled.stats, clearedIds, spillEpoch);
                 })();
             }
         }
@@ -828,8 +841,14 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
         }
         return ids;
     }, [groups, hierarchyByEntryId, duplicateServerPathKeys]);
+    /**
+     * Live hierarchy: updated in place the moment a response arrives (run paths read it).
+     * React state is refreshed in batches (see `scheduleHierarchyUiFlush`) so a suite with
+     * hundreds of entries does not re-render and rebuild the tree once per response.
+     */
     const hierarchyByEntryIdRef = useRef<Record<string, SuiteTreeNode>>({});
-    hierarchyByEntryIdRef.current = hierarchyByEntryId;
+    /** Caps in-flight hierarchy requests to the extension host. */
+    const [hierarchyPool] = useState(() => createRequestPool(HIERARCHY_MAX_CONCURRENT_REQUESTS));
 
     const hierarchyMissingPaths = useMemo(() => {
         const missing = new Set<string>();
@@ -875,7 +894,10 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
             for (const entry of group.entries) {
                 tasks.push((async () => {
                     try {
-                        const res = await getSuiteHierarchy(entry.path, entry.id, maxDepth);
+                        const res = await hierarchyPool.run(
+                            () => getSuiteHierarchy(entry.path, entry.id, maxDepth),
+                            'high',
+                        );
                         const tree = res?.tree;
                         if (tree && typeof tree === 'object') {
                             // Key by entry id (position), not path — duplicate
@@ -890,35 +912,41 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
         }
         await Promise.all(tasks);
         return result;
-    }, [groups]);
+    }, [groups, hierarchyPool]);
 
-    const allEntriesHaveHierarchy = useCallback((
-        hierarchyByEntryId: Record<string, SuiteTreeNode>,
-    ): boolean => {
-        for (const group of groups) {
-            for (const entry of group.entries) {
-                if (!entry?.id || !hierarchyByEntryId[entry.id]) {
-                    return false;
-                }
-            }
-        }
-        return groups.some((group) => group.entries.length > 0);
-    }, [groups]);
-
-    /** Rebuild hierarchy from current YAML; update UI only when structure changed. */
-    const ensureHierarchyFresh = useCallback(async (): Promise<Record<string, SuiteTreeNode>> => {
+    /**
+     * Re-ask the extension host for every entry's hierarchy and update the tree
+     * when its structure changed. Needed because editing a suite that is
+     * *imported* by this one does not change this suite's own YAML, so nothing
+     * else triggers a reload. The host cache is stamp-validated (stat / doc
+     * version per dependency), so unchanged suites are answered cheaply.
+     */
+    const refreshHierarchyFromHost = useCallback(async (): Promise<Record<string, SuiteTreeNode>> => {
         const previous = hierarchyByEntryIdRef.current;
-        if (allEntriesHaveHierarchy(previous)) {
+        let fetched: Record<string, SuiteTreeNode> = {};
+        try {
+            fetched = await fetchHierarchyByEntryId();
+        } catch {
             return previous;
         }
-        // Full depth for run/flowchart readiness (run path also builds its own tree).
-        const next = await fetchHierarchyByEntryId();
-        if (fingerprintHierarchyByEntryId(next) !== fingerprintHierarchyByEntryId(previous)) {
-            hierarchyByEntryIdRef.current = next;
-            setHierarchyByEntryId(next);
+        if (Object.keys(fetched).length === 0) {
+            return previous;
         }
-        return next;
-    }, [allEntriesHaveHierarchy, fetchHierarchyByEntryId]);
+        const merged = { ...hierarchyByEntryIdRef.current, ...fetched };
+        if (fingerprintHierarchyByEntryId(merged) !== fingerprintHierarchyByEntryId(hierarchyByEntryIdRef.current)) {
+            hierarchyByEntryIdRef.current = merged;
+            setHierarchyByEntryId({ ...merged });
+        }
+        return merged;
+    }, [fetchHierarchyByEntryId]);
+
+    /** Settle leftover running/pending under the run target and roll ancestors up. */
+    const finishLocalRunState = useCallback((cancelled: boolean) => {
+        const target = partialRunTargetRef.current;
+        runDataStore.replaceRunState((prev) =>
+            finishRunState(prev, target, cancelled, groups, hierarchyByEntryIdRef.current));
+        partialRunTargetRef.current = null;
+    }, [groups, runDataStore]);
 
     /** UI spinner sets (mirrored in state for re-renders). */
     const loadingHierarchyRef = useRef<Set<string>>(new Set());
@@ -929,63 +957,97 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
     const firstSectionReadyRef = useRef<Set<string>>(new Set());
     const prefetchGenerationRef = useRef(0);
 
+    /** Coalesces hierarchy / spinner updates into one React commit per interval. */
+    const hierarchyUiFlushTimerRef = useRef<number | null>(null);
+    const hierarchyUiDirtyRef = useRef(false);
+    const loadingUiDirtyRef = useRef(false);
+    const deepeningUiDirtyRef = useRef(false);
+
+    const flushHierarchyUi = useCallback(() => {
+        hierarchyUiFlushTimerRef.current = null;
+        if (hierarchyUiDirtyRef.current) {
+            hierarchyUiDirtyRef.current = false;
+            setHierarchyByEntryId({ ...hierarchyByEntryIdRef.current });
+        }
+        if (loadingUiDirtyRef.current) {
+            loadingUiDirtyRef.current = false;
+            setLoadingHierarchyIds(new Set(loadingHierarchyRef.current));
+        }
+        if (deepeningUiDirtyRef.current) {
+            deepeningUiDirtyRef.current = false;
+            setDeepeningHierarchyIds(new Set(deepeningHierarchyRef.current));
+        }
+    }, []);
+
+    const scheduleHierarchyUiFlush = useCallback(() => {
+        if (hierarchyUiFlushTimerRef.current !== null) {
+            return;
+        }
+        hierarchyUiFlushTimerRef.current = window.setTimeout(flushHierarchyUi, HIERARCHY_UI_BATCH_MS);
+    }, [flushHierarchyUi]);
+
+    useEffect(() => () => {
+        if (hierarchyUiFlushTimerRef.current !== null) {
+            window.clearTimeout(hierarchyUiFlushTimerRef.current);
+            hierarchyUiFlushTimerRef.current = null;
+        }
+    }, []);
+
     const syncLoadingHierarchyIds = useCallback((next: Set<string>) => {
-        loadingHierarchyRef.current = next;
+        loadingHierarchyRef.current = new Set(next);
+        loadingUiDirtyRef.current = false;
         setLoadingHierarchyIds(next);
     }, []);
 
     const syncDeepeningHierarchyIds = useCallback((next: Set<string>) => {
-        deepeningHierarchyRef.current = next;
+        deepeningHierarchyRef.current = new Set(next);
+        deepeningUiDirtyRef.current = false;
         setDeepeningHierarchyIds(next);
     }, []);
 
     const setEntryHierarchyLoading = useCallback((entryId: string, loading: boolean) => {
-        const prev = loadingHierarchyRef.current;
-        if (loading === prev.has(entryId)) {
+        const live = loadingHierarchyRef.current;
+        if (loading === live.has(entryId)) {
             return;
         }
-        const next = new Set(prev);
         if (loading) {
-            next.add(entryId);
+            live.add(entryId);
         } else {
-            next.delete(entryId);
+            live.delete(entryId);
         }
-        syncLoadingHierarchyIds(next);
-    }, [syncLoadingHierarchyIds]);
+        loadingUiDirtyRef.current = true;
+        scheduleHierarchyUiFlush();
+    }, [scheduleHierarchyUiFlush]);
 
     const setEntryHierarchyDeepening = useCallback((entryId: string, deepening: boolean) => {
-        const prev = deepeningHierarchyRef.current;
-        if (deepening === prev.has(entryId)) {
+        const live = deepeningHierarchyRef.current;
+        if (deepening === live.has(entryId)) {
             return;
         }
-        const next = new Set(prev);
         if (deepening) {
-            next.add(entryId);
+            live.add(entryId);
         } else {
-            next.delete(entryId);
+            live.delete(entryId);
         }
-        syncDeepeningHierarchyIds(next);
-    }, [syncDeepeningHierarchyIds]);
+        deepeningUiDirtyRef.current = true;
+        scheduleHierarchyUiFlush();
+    }, [scheduleHierarchyUiFlush]);
 
     /** Replace entries with deeper trees after first-section / full deepen. */
     const replaceHierarchyByEntryId = useCallback((incoming: Record<string, SuiteTreeNode>) => {
-        setHierarchyByEntryId((prev) => {
-            let changed = false;
-            const next = { ...prev };
-            for (const [entryId, tree] of Object.entries(incoming)) {
-                if (!tree || typeof tree !== 'object') {
-                    continue;
-                }
-                next[entryId] = tree;
-                changed = true;
+        let changed = false;
+        for (const [entryId, tree] of Object.entries(incoming)) {
+            if (!tree || typeof tree !== 'object') {
+                continue;
             }
-            if (!changed) {
-                return prev;
-            }
-            hierarchyByEntryIdRef.current = next;
-            return next;
-        });
-    }, []);
+            hierarchyByEntryIdRef.current[entryId] = tree;
+            changed = true;
+        }
+        if (changed) {
+            hierarchyUiDirtyRef.current = true;
+            scheduleHierarchyUiFlush();
+        }
+    }, [scheduleHierarchyUiFlush]);
 
     /**
      * Full recursive deepen after the first section is visible.
@@ -1001,7 +1063,13 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
         }
         setEntryHierarchyDeepening(entryId, true);
         try {
-            const res = await getSuiteHierarchy(entry.path, entry.id);
+            // Low priority: first sections of other entries are served before deep loads.
+            const res = await hierarchyPool.run(async () => {
+                if (generation !== prefetchGenerationRef.current) {
+                    return undefined;
+                }
+                return getSuiteHierarchy(entry.path, entry.id);
+            }, 'low');
             if (generation !== prefetchGenerationRef.current) {
                 return;
             }
@@ -1017,7 +1085,7 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                 setEntryHierarchyDeepening(entryId, false);
             }
         }
-    }, [groups, replaceHierarchyByEntryId, setEntryHierarchyDeepening]);
+    }, [groups, hierarchyPool, replaceHierarchyByEntryId, setEntryHierarchyDeepening]);
 
     /**
      * Load one top-level entry: title → first section (maxDepth 1) → full deepen.
@@ -1036,39 +1104,44 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
         setEntryHierarchyLoading(entryId, true);
         let shouldDeepen = false;
         try {
-            // Titles only first so the row label can resolve quickly.
-            const titleRes = await getSuiteHierarchy(entry.path, entry.id, 0);
-            if (generation !== prefetchGenerationRef.current) {
-                return;
-            }
-            const titleTree = titleRes?.tree;
-            if (titleTree && typeof titleTree === 'object') {
-                setHierarchyByEntryId((prev) => {
-                    if (prev[entryId]) {
-                        return prev;
-                    }
-                    const next = { ...prev, [entryId]: titleTree };
-                    hierarchyByEntryIdRef.current = next;
-                    return next;
-                });
-                // Non-suite leaves: first section is just the title/kind.
-                if (titleTree.kind !== 'suite') {
-                    firstSectionReadyRef.current.add(entryId);
+            // Title + first section share one pool slot so each entry finishes its first
+            // section before the next entry starts (no "all titles, then all sections" wave).
+            await hierarchyPool.run(async () => {
+                // Left the queue after the suite was reloaded: skip the request entirely.
+                if (generation !== prefetchGenerationRef.current) {
                     return;
                 }
-            }
+                // Titles only first so the row label can resolve quickly.
+                const titleRes = await getSuiteHierarchy(entry.path, entry.id, 0);
+                if (generation !== prefetchGenerationRef.current) {
+                    return;
+                }
+                const titleTree = titleRes?.tree;
+                if (titleTree && typeof titleTree === 'object') {
+                    if (!hierarchyByEntryIdRef.current[entryId]) {
+                        hierarchyByEntryIdRef.current[entryId] = titleTree;
+                        hierarchyUiDirtyRef.current = true;
+                        scheduleHierarchyUiFlush();
+                    }
+                    // Non-suite leaves: first section is just the title/kind.
+                    if (titleTree.kind !== 'suite') {
+                        firstSectionReadyRef.current.add(entryId);
+                        return;
+                    }
+                }
 
-            // First section: direct children; nested suites stay as title stubs.
-            const sectionRes = await getSuiteHierarchy(entry.path, entry.id, 1);
-            if (generation !== prefetchGenerationRef.current) {
-                return;
-            }
-            const sectionTree = sectionRes?.tree;
-            if (sectionTree && typeof sectionTree === 'object') {
-                replaceHierarchyByEntryId({ [entryId]: sectionTree });
-            }
-            firstSectionReadyRef.current.add(entryId);
-            shouldDeepen = true;
+                // First section: direct children; nested suites stay as title stubs.
+                const sectionRes = await getSuiteHierarchy(entry.path, entry.id, 1);
+                if (generation !== prefetchGenerationRef.current) {
+                    return;
+                }
+                const sectionTree = sectionRes?.tree;
+                if (sectionTree && typeof sectionTree === 'object') {
+                    replaceHierarchyByEntryId({ [entryId]: sectionTree });
+                }
+                firstSectionReadyRef.current.add(entryId);
+                shouldDeepen = true;
+            }, 'high');
         } catch {
             // Ignore; tree keeps the placeholder folder.
         } finally {
@@ -1081,11 +1154,12 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
         if (shouldDeepen && generation === prefetchGenerationRef.current) {
             void deepenHierarchyForEntry(entryId, generation);
         }
-    }, [deepenHierarchyForEntry, groups, replaceHierarchyByEntryId, setEntryHierarchyLoading]);
+    }, [deepenHierarchyForEntry, groups, hierarchyPool, replaceHierarchyByEntryId, scheduleHierarchyUiFlush, setEntryHierarchyLoading]);
 
     useEffect(() => {
         setHierarchyByEntryId({});
         hierarchyByEntryIdRef.current = {};
+        hierarchyUiDirtyRef.current = false;
         hierarchyFetchInFlightRef.current.clear();
         firstSectionReadyRef.current.clear();
         const pending = new Set<string>();
@@ -1217,7 +1291,8 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                 if (hint === 'all') {
                     runDataStore.resetReportsAndSpill();
                 } else if (Array.isArray(hint) && hint.length) {
-                    runDataStore.resetPartial(hint);
+                    // Keep run state: onRunTargets already primed pending icons.
+                    runDataStore.resetPartialReports(hint);
                 } else {
                     resetLeafState('all');
                 }
@@ -1235,37 +1310,16 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                 const cancelled = Boolean((message as any).cancelled);
                 flushReportQueue();
                 flushPendingSetenvToPanel();
-                // Clear stuck "running" on own nodes only (no child→parent rollup).
-                runDataStore.replaceRunState((prev) => {
-                    const next = { ...prev };
-                    let changed = false;
-                    Object.keys(next).forEach((id) => {
-                        if (next[id] !== 'running') {
-                            return;
-                        }
-                        if (!isUnderSuiteTarget(partialRunTargetRef.current, id)) {
-                            return;
-                        }
-                        next[id] = cancelled ? 'cancelled' : 'failed';
-                        changed = true;
-                    });
-                    return changed ? next : prev;
-                });
-                partialRunTargetRef.current = null;
+                finishLocalRunState(cancelled);
                 setIsPaused(false);
                 if (cancelled) {
                     setSuiteRunState('cancelled');
                 } else if (mode === 'loadtest' && typeof (message as any).success === 'boolean') {
                     setSuiteRunState((message as any).success ? 'passed' : 'failed');
                 } else {
-                    const vals = Object.values(runDataStore.getRunStateById());
-                    const hasFailed = vals.some(v => v === 'failed');
-                    const hasInvalid = vals.some(v => v === 'invalid');
-                    setSuiteRunState(
-                        hasFailed ? 'failed' :
-                        hasInvalid ? 'invalid' :
-                        vals.some(v => v === 'skipped') && !vals.some(v => v === 'passed' || v === 'running') ? 'skipped' :
-                        'passed');
+                    const rolled = aggregateStepStatuses(Object.values(runDataStore.getRunStateById()));
+                    // Toolbar has no "default" chrome state after a finished run.
+                    setSuiteRunState((rolled === 'default' ? 'passed' : rolled) as StepStatus);
                 }
                 if (suiteRunStartTimeRef.current) {
                     setSuiteRunDurationMs(Date.now() - suiteRunStartTimeRef.current);
@@ -1287,18 +1341,9 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                 }
                 setIsPaused(false);
                 setSuiteRunState('cancelled');
-                runDataStore.replaceRunState((prev) => {
-                    const next: typeof prev = { ...prev };
-                    Object.keys(next).forEach((k) => {
-                        if (next[k] === 'running' || next[k] === 'pending') {
-                            next[k] = 'cancelled';
-                        }
-                    });
-                    return next;
-                });
-                partialRunTargetRef.current = null;
                 flushReportQueue();
                 flushPendingSetenvToPanel();
+                finishLocalRunState(true);
                 return;
             }
 
@@ -1345,7 +1390,7 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
         };
         window.addEventListener('message', handler);
         return () => window.removeEventListener('message', handler);
-    }, [groups, resetLeafState, flushReportQueue, flushPendingSetenvToPanel, mode, trimIgnoredSuiteRuns, runDataStore]);
+    }, [groups, resetLeafState, flushReportQueue, flushPendingSetenvToPanel, finishLocalRunState, mode, trimIgnoredSuiteRuns, runDataStore]);
 
     useEffect(() => {
         if (allPaths.length === 0) {
@@ -1382,12 +1427,15 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
             setSuiteRunState('running');
         });
         window.vscode?.postMessage({ command: 'runSuite', suiteRunId: nextSuiteRunId });
-        if (!allEntriesHaveHierarchy(hierarchy)) {
-            void ensureHierarchyFresh().then((fresh) => {
-                runDataStore.mergeRunState(buildFullSuitePendingState(groups, fresh));
-            });
-        }
-    }, [groups, allEntriesHaveHierarchy, ensureHierarchyFresh, beginSuiteRun, clearReportSpillState, runDataStore, suiteRunState]);
+        // The host already runs the current structure; refresh the tree so an
+        // edited imported suite shows up, and prime pending icons for new nodes.
+        void refreshHierarchyFromHost().then((fresh) => {
+            if (suiteRunIdRef.current !== nextSuiteRunId || suiteRunStartTimeRef.current === null) {
+                return;
+            }
+            runDataStore.mergeRunState(buildFullSuitePendingState(groups, fresh));
+        });
+    }, [groups, refreshHierarchyFromHost, beginSuiteRun, clearReportSpillState, runDataStore, suiteRunState]);
 
     usePrimaryAction(canRun ? onRunSuite : null);
 
@@ -1401,79 +1449,99 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
         }
 
         const previousHierarchy = hierarchyByEntryIdRef.current;
-        const startPartialRun = (hierarchy: Record<string, SuiteTreeNode>) => {
-            const effectiveTarget = remapSuiteTargetId(requestedTarget, previousHierarchy, hierarchy);
-            const nextSuiteRunId = `suite-ui:${Date.now()}`;
-            const startedAt = Date.now();
-            flushSync(() => {
-                setSuiteRunDurationMs(0);
+        const nextSuiteRunId = `suite-ui:${Date.now()}`;
+        const startedAt = Date.now();
+
+        // Instant feedback from the tree we already have (also disables Run buttons).
+        flushSync(() => {
+            setSuiteRunDurationMs(0);
+            pendingLeafResetRef.current = [requestedTarget];
+            partialRunTargetRef.current = requestedTarget;
+            runDataStore.resetPartial([requestedTarget]);
+            runDataStore.patchRunState(buildTargetPendingState(requestedTarget, groups, previousHierarchy));
+            beginSuiteRun(nextSuiteRunId);
+            suiteRunStartTimeRef.current = startedAt;
+            setSuiteRunStartedAt(startedAt);
+            setIsPaused(false);
+            setSuiteRunState('running');
+        });
+
+        // Ids are positional, so an edit to this suite or to an imported suite
+        // can shift them. Refresh, remap the target, then start the run.
+        unsentSuiteRunIdRef.current = nextSuiteRunId;
+        void (async () => {
+            const fresh = await refreshHierarchyFromHost();
+            // Stop pressed (or another run began) before we sent this one.
+            if (unsentSuiteRunIdRef.current !== nextSuiteRunId || suiteRunIdRef.current !== nextSuiteRunId) {
+                return;
+            }
+            unsentSuiteRunIdRef.current = null;
+            const effectiveTarget = remapSuiteTargetId(requestedTarget, previousHierarchy, fresh);
+            if (effectiveTarget !== requestedTarget) {
+                // Drop pending marks left on the stale id, then prime the real target.
+                runDataStore.resetPartial([requestedTarget]);
                 pendingLeafResetRef.current = [effectiveTarget];
                 partialRunTargetRef.current = effectiveTarget;
-                const pendingMap = buildTargetPendingState(effectiveTarget, groups, hierarchy);
-                runDataStore.resetPartial([effectiveTarget]);
-                runDataStore.patchRunState(pendingMap);
-                beginSuiteRun(nextSuiteRunId);
-                suiteRunStartTimeRef.current = startedAt;
-                setSuiteRunStartedAt(startedAt);
-                setIsPaused(false);
-                setSuiteRunState('running');
-            });
+            }
+            runDataStore.mergeRunState(buildTargetPendingState(effectiveTarget, groups, fresh));
             window.vscode?.postMessage({
                 command: 'runSuite',
                 suiteRunId: nextSuiteRunId,
                 target: effectiveTarget,
             });
-        };
-
-        startPartialRun(previousHierarchy);
-        if (!allEntriesHaveHierarchy(previousHierarchy)) {
-            void ensureHierarchyFresh().then((fresh) => {
-                runDataStore.mergeRunState(buildTargetPendingState(
-                    remapSuiteTargetId(requestedTarget, previousHierarchy, fresh),
-                    groups,
-                    fresh,
-                ));
-            });
-        }
-    }, [groups, allEntriesHaveHierarchy, ensureHierarchyFresh, beginSuiteRun, runDataStore, suiteRunState]);
+        })();
+    }, [groups, refreshHierarchyFromHost, beginSuiteRun, runDataStore, suiteRunState]);
 
     const onRunSuiteInCore = useCallback(() => {
+        if (suiteRunState === 'pending' || suiteRunState === 'running') {
+            return;
+        }
         window.vscode?.postMessage({
             command: 'runSuite',
             suiteRunId: `suite-logs:${Date.now()}`,
             report: { type: 'lifecycle' },
         });
-        if (!allEntriesHaveHierarchy(hierarchyByEntryIdRef.current)) {
-            void ensureHierarchyFresh();
-        }
-    }, [allEntriesHaveHierarchy, ensureHierarchyFresh]);
+        void refreshHierarchyFromHost();
+    }, [refreshHierarchyFromHost, suiteRunState]);
 
-    const onRunTargetsInCore = useCallback((target: string) => {
+    const onRunTargetsInCore = useCallback(async (target: string) => {
         const requestedTarget = typeof target === 'string' ? target : '';
         if (!requestedTarget) {
             return;
         }
+        if (suiteRunState === 'pending' || suiteRunState === 'running') {
+            return;
+        }
         const previousHierarchy = hierarchyByEntryIdRef.current;
-        const hierarchy = previousHierarchy;
-        const effectiveTarget = remapSuiteTargetId(requestedTarget, previousHierarchy, hierarchy);
+        const fresh = await refreshHierarchyFromHost();
+        const effectiveTarget = remapSuiteTargetId(requestedTarget, previousHierarchy, fresh);
         window.vscode?.postMessage({
             command: 'runSuite',
             suiteRunId: `suite-logs:${Date.now()}`,
             target: effectiveTarget,
             report: { type: 'lifecycle' },
         });
-        if (!allEntriesHaveHierarchy(previousHierarchy)) {
-            void ensureHierarchyFresh();
-        }
-    }, [allEntriesHaveHierarchy, ensureHierarchyFresh]);
+    }, [refreshHierarchyFromHost, suiteRunState]);
 
     const onStopSuite = useCallback(() => {
         if (!suiteRunId) {
             return;
         }
         setIsPaused(false);
+        // The host does not know this run yet (it ignores stops for unknown ids),
+        // so cancel it here and keep the pending start from sending it.
+        if (unsentSuiteRunIdRef.current === suiteRunId) {
+            unsentSuiteRunIdRef.current = null;
+            setSuiteRunState('cancelled');
+            finishLocalRunState(true);
+            if (suiteRunStartTimeRef.current) {
+                setSuiteRunDurationMs(Date.now() - suiteRunStartTimeRef.current);
+                suiteRunStartTimeRef.current = null;
+            }
+            return;
+        }
         window.vscode?.postMessage({ command: 'stopSuiteRun', suiteRunId });
-    }, [suiteRunId]);
+    }, [suiteRunId, finishLocalRunState]);
 
     const handlePause = useCallback(() => {
         window.vscode?.postMessage({ command: 'pauseTestRun' });
@@ -1563,7 +1631,7 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
             paused: isPaused,
             canPause: suiteRunState === 'pending' || suiteRunState === 'running',
             onRunInCore: onRunSuiteInCore,
-            runInCoreDisabled: !canRun,
+            runInCoreDisabled: !canRun || suiteRunState === 'pending' || suiteRunState === 'running',
             onClear: handleClearReport,
             clearDisabled: suiteClearDisabled,
             onExport: (format) => {
@@ -1653,6 +1721,7 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
             onExpandedItemsChange={handleExpandedItemsChange}
             onRequestReports={loadReportsForNode}
             paused={isPaused}
+            runBusy={suiteRunState === 'pending' || suiteRunState === 'running'}
         />
     );
 

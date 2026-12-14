@@ -899,7 +899,9 @@ describe('step id locals across stages', () => {
     });
     expect(js).toContain('let doLogin;');
     expect(js).toContain('doLogin = await login(');
-    expect(js).toContain('${doLogin.token}');
+    // Whole-value ${doLogin.token} stays typed (not string-wrapped).
+    expect(js).toContain('console.log(doLogin.token)');
+    expect(js).not.toContain('console.log(`${doLogin.token}`)');
   });
 
   it('hoists step ids across stages for ${id} after after:', async () => {
@@ -931,7 +933,8 @@ describe('step id locals across stages', () => {
     expect(js).not.toContain('const doLogin =');
     expect(js).toContain('await Promise.all([loginPromise]);');
     expect(js).toContain('const profilePromise = (async () => {');
-    expect(js).toContain('${doLogin.token}');
+    expect(js).toContain('console.log(doLogin.token)');
+    expect(js).not.toContain('console.log(`${doLogin.token}`)');
     expect(js).not.toContain('ids_');
   });
 });
@@ -1498,7 +1501,7 @@ describe('empty test items are valid', () => {
 });
 
 describe('call steps without expect', () => {
-  it('does not generate temp variable when no expect', async () => {
+  it('still binds a result var and emits a report row when no expect', async () => {
     const ctx: TestContext = {
       name: 'callNoCheck',
       test: {
@@ -1508,8 +1511,9 @@ describe('call steps without expect', () => {
       envVars: {},
     };
     const js = await testToJsfunc(ctx, true);
-    expect(js).toContain('await login(');
-    expect(js).not.toContain('const _login_0');
+    expect(js).toContain('const _login_0 = await login(');
+    expect(js).toContain('checkExpects_');
+    expect(js).toContain('const __mmtExpectItems = [');
   });
 
   it('generates unique variable names for duplicate call aliases', async () => {
@@ -1712,8 +1716,11 @@ describe('conditionalStatementToJSfunc', () => {
   });
 
   it('treats bare words as YAML strings and ${…} as JS', () => {
+    // Default output keys (status/body/…) use the same _-fallback access as actual.
     expect(conditionalStatementToJSfunc('${result.status} == 200'))
-        .toBe('equals_(result.status, 200)');
+        .toBe('equals_((Object.prototype.hasOwnProperty.call(result, "status") ? result["status"] : (result._ ? result._["status"] : undefined)), 200)');
+    expect(conditionalStatementToJSfunc('${result.custom} == 200'))
+        .toBe('equals_(result.custom, 200)');
     expect(conditionalStatementToJSfunc('12s == 100'))
         .toBe('equals_("12s", 100)');
     expect(conditionalStatementToJSfunc('akjsdhk == true'))
@@ -2000,7 +2007,175 @@ describe('expect on call steps', () => {
       envVars: {},
     };
     const js = await testToJsfunc(ctx, true);
-    expect(js).toContain('equals_(result.echoed_message, `${message}`)');
+    // Whole-value input token stays typed (not string-wrapped).
+    expect(js).toContain('equals_(result.echoed_message, message)');
+    expect(js).not.toContain('equals_(result.echoed_message, `${message}`)');
+  });
+
+  it('preserves types for whole-value ${…} refs in expect maps', async () => {
+    const ctx: TestContext = {
+      name: 'callExpectCrossStep',
+      test: {
+        steps: [
+          {
+            call: 'echo',
+            id: 'i1',
+            expect: { 'body.body.xxx': 10 },
+          } as any,
+          {
+            call: 'echo',
+            id: 'i2',
+            expect: { 'body.body.xxx': '${i1.body.body.xxx}' },
+          } as any,
+        ],
+      } as any,
+      inputs: {},
+      envVars: {},
+    };
+    const js = await testToJsfunc(ctx, true);
+    // Expected must be a typed JS ref (with output access), not a string template.
+    expect(js).toContain(
+        'equals_(mmtAccess_((Object.prototype.hasOwnProperty.call(i2, "body") ? i2["body"] : (i2._ ? i2._["body"] : undefined)), ".body.xxx"), mmtAccess_((Object.prototype.hasOwnProperty.call(i1, "body") ? i1["body"] : (i1._ ? i1._["body"] : undefined)), ".body.xxx"))');
+    expect(js).not.toContain('`${i1.body.body.xxx}`');
+  });
+
+  it('preserves types for whole-value ${…} expected in object checks', () => {
+    const checkJs = checkToJSfunc({
+      actual: 10,
+      operator: '==',
+      expected: '${i1.body.body.xxx}',
+    } as any, false);
+    expect(checkJs).toContain(
+        'equals_(10, mmtAccess_((Object.prototype.hasOwnProperty.call(i1, "body") ? i1["body"] : (i1._ ? i1._["body"] : undefined)), ".body.xxx"))');
+    expect(checkJs).not.toContain('equals_(10, `${i1.body.body.xxx}`)');
+  });
+
+  it('keeps whole-value ${x} typed in var/set while plain and mixed text stay strings', async () => {
+    const ctx: TestContext = {
+      name: 'varSetTypedRef',
+      test: {
+        steps: [
+          {var: {x: 10, label: 'hello', mixed: '${x}-suffix', copy: '${x}'}} as any,
+          {set: {y: '${x}', title: 'plain', joined: 'id-${x}'}} as any,
+          {check: {actual: 10, operator: '==', expected: '${x}'}} as any,
+          {check: {actual: 10, operator: '==', expected: '${y}'}} as any,
+          {check: {actual: 'hello', operator: '==', expected: '${label}'}} as any,
+        ],
+      } as any,
+      inputs: {},
+      envVars: {},
+    };
+    const js = await testToJsfunc(ctx, true);
+    expect(js).toContain('var x = 10;');
+    expect(js).toContain('var label = `hello`;');
+    expect(js).toContain('var mixed = `${x}-suffix`;');
+    expect(js).toContain('var copy = x;');
+    expect(js).not.toContain('var copy = `${x}`;');
+    expect(js).toContain('y = x;');
+    expect(js).not.toContain('y = `${x}`;');
+    expect(js).toContain('title = `plain`;');
+    expect(js).toContain('joined = `id-${x}`;');
+    expect(js).toContain('equals_(10, x)');
+    expect(js).toContain('equals_(10, y)');
+    expect(js).not.toContain('equals_(10, `${x}`)');
+    expect(js).not.toContain('equals_(10, `${y}`)');
+  });
+
+  it('keeps concatenated i:/e: and any multi-${…} value as string templates', async () => {
+    const ctx: TestContext = {
+      name: 'mixedTokenTemplates',
+      test: {
+        inputs: {xx: 'a', yyy: 'b'},
+        steps: [
+          {var: {
+            joinedInputs: '<<i:xx>>_<<i:yyy>>',
+            joinedEnv: '<<e:HOST>>_<<e:PATH>>',
+            joinedSlash: '<<i:xx>>/<<i:yyy>>',
+            joinedAdjacent: '<<i:xx>><<i:yyy>>',
+            joinedDollar: '${xx}_${yyy}',
+            joinedAdjacentDollar: '${xx}${yyy}',
+            joinedSlashDollar: '${xx}/${yyy}',
+            propPath: '${user.name}',
+          }} as any,
+          {check: {
+            actual: '${joinedInputs}',
+            operator: '==',
+            expected: '<<i:xx>>_<<i:yyy>>',
+          }} as any,
+          {check: {
+            actual: '${joinedDollar}',
+            operator: '==',
+            expected: '${xx}_${yyy}',
+          }} as any,
+          {check: {
+            actual: '${joinedAdjacentDollar}',
+            operator: '==',
+            expected: '${xx}${yyy}',
+          }} as any,
+          {check: {
+            actual: '${propPath}',
+            operator: '==',
+            expected: '${user.name}',
+          }} as any,
+        ],
+      } as any,
+      inputs: {},
+      envVars: {},
+    };
+    const js = await testToJsfunc(ctx, true);
+    expect(js).toContain('var joinedInputs = `${xx}_${yyy}`;');
+    expect(js).toContain(
+        'var joinedEnv = `${(await mmtEnv_("HOST"))}_${(await mmtEnv_("PATH"))}`;');
+    expect(js).toContain('var joinedSlash = `${xx}/${yyy}`;');
+    expect(js).toContain('var joinedAdjacent = `${xx}${yyy}`;');
+    expect(js).toContain('var joinedDollar = `${xx}_${yyy}`;');
+    expect(js).toContain('var joinedAdjacentDollar = `${xx}${yyy}`;');
+    expect(js).toContain('var joinedSlashDollar = `${xx}/${yyy}`;');
+    expect(js).not.toContain('var joinedDollar = xx}_${yyy');
+    expect(js).not.toContain('var joinedAdjacentDollar = xx}${yyy');
+    expect(js).toContain('var propPath = user.name;');
+    expect(js).toContain('equals_(joinedInputs, `${xx}_${yyy}`)');
+    expect(js).toContain('equals_(joinedDollar, `${xx}_${yyy}`)');
+    expect(js).toContain('equals_(joinedAdjacentDollar, `${xx}${yyy}`)');
+    expect(js).toContain('equals_(propPath, user.name)');
+    expect(js).not.toContain('equals_(propPath, `${user.name}`)');
+  });
+
+  it('passes runtime int equality against whole-value ${x} from var', async () => {
+    const events: Record<string, any>[] = [];
+    const js = await rootTestToJsfunc({
+      name: 'runtimeTypedVarRef',
+      test: {
+        type: 'test',
+        steps: [
+          {var: {x: 10}} as any,
+          {check: {actual: 10, operator: '==', expected: '${x}'}} as any,
+          {check: {actual: '${x}', operator: '==', expected: 10}} as any,
+          // Mixed text forces a string ("100"), so int equality fails.
+          {check: {actual: 10, operator: '==', expected: '${x}0'}} as any,
+        ],
+      } as any,
+      inputs: {},
+      envVars: {},
+      filePath: '/root/main.mmt',
+    });
+
+    await runJSCode({
+      js: `${js}`,
+      title: 'runtime-typed-var-ref',
+      logger: jest.fn(),
+      runId: 'run-typed-var-ref',
+      reporter: (event: Record<string, any>) => {
+        events.push(event);
+      },
+    });
+
+    const checks = events.filter(
+        (e) => e.scope === 'test-step' && e.stepType === 'check');
+    expect(checks).toHaveLength(3);
+    expect(checks[0]?.status).toBe('passed');
+    expect(checks[1]?.status).toBe('passed');
+    expect(checks[2]?.status).toBe('failed');
   });
 
   it('resolves current and random tokens in expected values at runtime', async () => {
@@ -3067,7 +3242,9 @@ describe('API query handling', () => {
         any;
     const js = await apiToJSfunc(ctx);
     expect(js).toContain('query: {');
-    expect(js).toContain('"page": `${page}`');
+    // Whole-value i:page / ${page} keeps the input's YAML type (number default).
+    expect(js).toContain('"page": page');
+    expect(js).not.toContain('"page": `${page}`');
     expect(js).toContain('"locale": (await mmtEnv_("LOCALE"))');
   });
 
@@ -3122,6 +3299,31 @@ describe('delay step generation', () => {
     expect(js3).toContain('Math.min(__delayLeft, 2000)');
     expect(js3).not.toContain('setTimeout(r, 3900000)');
   });
+
+  it('resolves e: and i: delay values at runtime', async () => {
+    const envJs = await testToJsfunc({
+      name: 'delayEnv',
+      test: {steps: [{delay: 'e:delay'} as any]} as any,
+      inputs: {},
+      envVars: {},
+    }, true);
+    expect(envJs).toContain('mmtEnv_("delay")');
+    expect(envJs).toContain('__parseDurationMs');
+    expect(envJs).not.toContain('"e:delay"');
+
+    const inputJs = await testToJsfunc({
+      name: 'delayInput',
+      test: {
+        inputs: {wait: '50ms'},
+        steps: [{delay: 'i:wait'} as any],
+      } as any,
+      inputs: {},
+      envVars: {},
+    }, true);
+    expect(inputJs).toContain('__parseDurationMs');
+    expect(inputJs).not.toContain('"i:wait"');
+    expect(inputJs).toMatch(/wait/);
+  });
 });
 
 describe('repeat step generation', () => {
@@ -3145,6 +3347,42 @@ describe('repeat step generation', () => {
     };
     const js = await testToJsfunc(ctx, true);
     expect(js).toContain('for (let i = 0; i < 3; i++)');
+  });
+
+  it('resolves e: and i: repeat values at runtime', async () => {
+    const envJs = await testToJsfunc({
+      name: 'repeatEnv',
+      test: {
+        steps: [{repeat: 'e:times', steps: [{print: 'tick'} as any]} as any],
+      } as any,
+      inputs: {},
+      envVars: {},
+    }, true);
+    expect(envJs).toContain('mmtEnv_("times")');
+    expect(envJs).toContain('__repeatRaw');
+    expect(envJs).not.toContain('i < e:times');
+
+    const inputJs = await testToJsfunc({
+      name: 'repeatInput',
+      test: {
+        inputs: {times: 2},
+        steps: [{repeat: 'i:times', steps: [{print: 'tick'} as any]} as any],
+      } as any,
+      inputs: {},
+      envVars: {},
+    }, true);
+    expect(inputJs).toContain('__repeatRaw');
+    expect(inputJs).not.toContain('i < i:times');
+  });
+
+  it('emits infinite loop for static inf', async () => {
+    const js = await testToJsfunc({
+      name: 'repeatInf',
+      test: {steps: [{repeat: 'inf', steps: [{print: 'tick'} as any]} as any]} as any,
+      inputs: {},
+      envVars: {},
+    }, true);
+    expect(js).toContain('for (;;)');
   });
 });
 

@@ -21,6 +21,7 @@ import {
   rewriteOutputSetKey,
   toTemplateValueJs,
   toTemplateWithEnvVars,
+  unwrapWholeValueDollarRef,
 } from './variableReplacer';
 
 describe('normalizeEnvTokens', () => {
@@ -179,6 +180,76 @@ describe('toTemplateValueJs', () => {
   it('full <<i:name>> returns bare input identifier', () => {
     expect(toTemplateValueJs('<<i:message>>')).toBe('message');
     expect(toTemplateValueJs('i:message')).toBe('message');
+  });
+
+  it('whole-value ${…} returns a typed JS ref (not a string template)', () => {
+    expect(toTemplateValueJs('${x}')).toBe('x');
+    expect(toTemplateValueJs('${x.y}')).toBe('x.y');
+    expect(toTemplateValueJs('${xxx.yyy}')).toBe('xxx.yyy');
+    expect(toTemplateValueJs('${i1.body.body.xxx}')).toBe('i1.body.body.xxx');
+    expect(toTemplateValueJs('  ${count}  ')).toBe('count');
+    expect(toTemplateValueJs('${  spaced  }')).toBe('spaced');
+    expect(toTemplateValueJs('${}')).toBe('undefined');
+    // Same type-preserving behavior as whole-value i: tokens.
+    expect(toTemplateValueJs('${message}')).toBe(toTemplateValueJs('<<i:message>>'));
+  });
+
+  it('mixed ${…} text stays a string template', () => {
+    expect(toTemplateValueJs('${x}other')).toBe('`${x}other`');
+    expect(toTemplateValueJs('pre${x}')).toBe('`pre${x}`');
+    expect(toTemplateValueJs('a${x}b')).toBe('`a${x}b`');
+    expect(toTemplateValueJs('id-${user.id}')).toBe('`id-${user.id}`');
+    // Any second `${` means multiple values — never unwrap as a typed ref.
+    expect(toTemplateValueJs('${xx}_${yyy}')).toBe('`${xx}_${yyy}`');
+    expect(toTemplateValueJs('${a}_${b}_${c}')).toBe('`${a}_${b}_${c}`');
+    expect(toTemplateValueJs('${a}${b}')).toBe('`${a}${b}`');
+    expect(toTemplateValueJs('${a}/${b}')).toBe('`${a}/${b}`');
+    expect(toTemplateValueJs('${a} ${b}')).toBe('`${a} ${b}`');
+    expect(toTemplateValueJs('${a}-${b}-${c}')).toBe('`${a}-${b}-${c}`');
+  });
+
+  it('concatenated i:/e: tokens stay string templates', () => {
+    expect(toTemplateValueJs('<<i:xx>>_<<i:yyy>>')).toBe('`${xx}_${yyy}`');
+    expect(toTemplateValueJs('<<i:a>>-<<i:b>>')).toBe('`${a}-${b}`');
+    expect(toTemplateValueJs('<<i:a>><<i:b>>')).toBe('`${a}${b}`');
+    expect(toTemplateValueJs('<<i:a>>/<<i:b>>')).toBe('`${a}/${b}`');
+    expect(toTemplateValueJs('<<e:a>>_<<e:b>>'))
+        .toBe('`${(await mmtEnv_("a"))}_${(await mmtEnv_("b"))}`');
+    expect(toTemplateValueJs('<<e:a>>/<<e:b>>'))
+        .toBe('`${(await mmtEnv_("a"))}/${(await mmtEnv_("b"))}`');
+    expect(toTemplateValueJs('<<i:xx>>_<<e:host>>'))
+        .toBe('`${xx}_${(await mmtEnv_("host"))}`');
+    expect(toTemplateValueJs('{{i:xx}}_{{i:yyy}}')).toBe('`${xx}_${yyy}`');
+    expect(toTemplateValueJs('{{e:a}}_{{e:b}}'))
+        .toBe('`${(await mmtEnv_("a"))}_${(await mmtEnv_("b"))}`');
+    expect(toTemplateValueJs('{{i:a}}{{i:b}}')).toBe('`${a}${b}`');
+  });
+
+  it('plain YAML text stays a string template', () => {
+    expect(toTemplateValueJs('hello')).toBe('`hello`');
+    expect(toTemplateValueJs('hello suite')).toBe('`hello suite`');
+  });
+
+  describe('unwrapWholeValueDollarRef', () => {
+    it('accepts exactly one ${…} including property paths', () => {
+      expect(unwrapWholeValueDollarRef('${x}')).toBe('x');
+      expect(unwrapWholeValueDollarRef('${xxx.yyy}')).toBe('xxx.yyy');
+      expect(unwrapWholeValueDollarRef('${i1.body.body.xxx}')).toBe('i1.body.body.xxx');
+      expect(unwrapWholeValueDollarRef('  ${ count }  ')).toBe('count');
+      expect(unwrapWholeValueDollarRef('${}')).toBe('');
+    });
+
+    it('rejects any value with a second ${ or surrounding text', () => {
+      expect(unwrapWholeValueDollarRef('${xx}_${yyy}')).toBeUndefined();
+      expect(unwrapWholeValueDollarRef('${a}${b}')).toBeUndefined();
+      expect(unwrapWholeValueDollarRef('${a}/${b}')).toBeUndefined();
+      expect(unwrapWholeValueDollarRef('${a} ${b}')).toBeUndefined();
+      expect(unwrapWholeValueDollarRef('${a}other')).toBeUndefined();
+      expect(unwrapWholeValueDollarRef('pre${a}')).toBeUndefined();
+      expect(unwrapWholeValueDollarRef('<<i:xx>>_<<i:yyy>>')).toBeUndefined();
+      expect(unwrapWholeValueDollarRef('hello')).toBeUndefined();
+      expect(unwrapWholeValueDollarRef('')).toBeUndefined();
+    });
   });
 
   it('embeds sibling i: refs in default templates', () => {
@@ -759,6 +830,16 @@ describe('multiple template vars in one string', () => {
         .toBe("mmtCurrent_('utc_datetime(+1h1m)')");
     expect(toTemplateValueJs('at-<<c:datetime(-1d2m1s)>>'))
         .toContain("mmtCurrent_('datetime(-1d2m1s)')");
+    // Future/past aliases use unsigned args — must keep `(1h)` inside the
+    // mmtCurrent_ call (not leave it as a literal postfix in the template).
+    expect(toTemplateValueJs('c:utc_datetime_future(1h)'))
+        .toBe("mmtCurrent_('utc_datetime_future(1h)')");
+    expect(toTemplateValueJs('c:datetime_future(65)'))
+        .toBe("mmtCurrent_('datetime_future(65)')");
+    expect(toTemplateValueJs('at-<<c:utc_datetime_future(65s)>>'))
+        .toBe("`at-${mmtCurrent_('utc_datetime_future(65s)')}`");
+    expect(toTemplateWithEnvVars('ts=<<c:utc_datetime_future(1h)>>'))
+        .toBe('`ts=${mmtCurrent_(\'utc_datetime_future(1h)\')}`');
   });
 });
 

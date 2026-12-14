@@ -6,7 +6,7 @@ const highlights = [
     icon: Code2,
     title: 'Apache 2.0',
     description: 'Use it anywhere — personal projects, startups, or enterprise.',
-    color: 'text-green-400',
+    color: 'text-primary',
   },
   {
     icon: Github,
@@ -18,13 +18,13 @@ const highlights = [
     icon: Users,
     title: 'Community Driven',
     description: 'Built with feedback from developers like you.',
-    color: 'text-purple-400',
+    color: 'text-primary',
   },
   {
     icon: Heart,
     title: 'Forever Free',
     description: 'No subscriptions. No feature gates. No restrictions.',
-    color: 'text-pink-400',
+    color: 'text-primary',
   },
 ]
 
@@ -36,11 +36,10 @@ export default function Replaces() {
           <span className="text-primary text-sm font-semibold uppercase tracking-wider">
             Open Source
           </span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mt-3 mb-4">
-            100% free and{' '}
-            <span className="gradient-text">open source</span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-ink mt-3 mb-4">
+            100% free and open source
           </h2>
-          <p className="text-lg text-slate-400 max-w-2xl mx-auto mb-12">
+          <p className="text-lg text-muted max-w-2xl mx-auto mb-12">
             Multimeter is open source under the Apache License 2.0. Use it for any project,
             contribute to its development, or fork it for your own needs.
           </p>
@@ -56,8 +55,8 @@ export default function Replaces() {
                 <div className="w-12 h-12 rounded-xl bg-surface-light flex items-center justify-center mb-4">
                   <item.icon size={24} className={item.color} />
                 </div>
-                <h3 className="text-lg font-semibold text-white mb-2">{item.title}</h3>
-                <p className="text-sm text-slate-400">{item.description}</p>
+                <h3 className="text-lg font-semibold text-ink mb-2">{item.title}</h3>
+                <p className="text-sm text-muted">{item.description}</p>
               </div>
             ))}
           </div>
