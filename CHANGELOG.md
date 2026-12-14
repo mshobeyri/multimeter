@@ -2,6 +2,42 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.52.2]
+
+Stable release of the 1.52.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.52.2` on `@latest`.
+
+### API tester
+
+- Expand Sandbox / Telescope / Edit as inline icons when the request header has room; compact to a menu when tight
+- Order mode icons Sandbox · Telescope · Edit; frame sandbox on the API tester without dimming
+- Move environment globe into the editor title bar (next to YAML layout)
+- Hide omit leaves in Telescope JSON/XML instead of showing null
+
+### Suite / reports
+
+- Warm a shared suite FileStore after open so Start can join the same hierarchy pipeline instead of cold-loading every nested file
+- Prefer open editor buffers, reload on stamp change, clear FileStore when the suite tab closes, and drop import JS cache at suite run end
+- Add root suite `params` for extra report overview fields (resolved at export across HTML / Markdown / MMT / JUnit)
+- Allow dynamic suite `params` extras on `type: report` overview / summary in the YAML schema
+- Report every `call` / `http` step even when it has no `expect` / `require` (`report:` still controls all / fails / none)
+- Add suite autocomplete for environment and export
+
+### Convert / export
+
+- Fix curl and Postman export for XML and other non-JSON body formats
+- Harden Windows curl quoting for cmd and Win32 argv
+
+### Editor / docs
+
+- Add Copy as section to the YAML context menu
+- Remove emoji from README and marketplace readme
+
+### Website (mmt.dev)
+
+- Redesign with a shared night palette and Git CSS demo
+- Tighten hero spacing; match roadmap check rings; tone marketing gradients to brand rules
+- Match hero Send button proportions to the extension control
+
 ## [1.52.1-pre]
 
 Pre-release. VS Code extension `1.52.1`; Testlight CLI and MCP `1.52.1-pre` on `@pre`.
