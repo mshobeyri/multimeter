@@ -4,6 +4,8 @@ import {
   formatCurlCommandSet,
   prepareCurlRequestInput,
   quoteCurlArgument,
+  quoteCurlArgumentCmd,
+  quoteWin32Argv,
   stringifyCurlBody,
 } from './curlGenerator';
 import {formatBody} from '../parse/markupConvertor';
@@ -22,7 +24,15 @@ describe('curlGenerator', () => {
   it('quotes arguments per shell', () => {
     expect(quoteCurlArgument('posix', `a'b`)).toBe(`'a'\\''b'`);
     expect(quoteCurlArgument('powershell', `a'b`)).toBe(`'a''b'`);
-    expect(quoteCurlArgument('cmd', `a"b`)).toBe(`"a""b"`);
+    expect(quoteCurlArgumentCmd(`a"b`)).toBe(`^"a^"^"b^"`);
+    expect(quoteCurlArgument('cmd', `a"b`)).toBe(`^"a^"^"b^"`);
+  });
+
+  it('quotes Win32 argv without doubling ordinary backslashes', () => {
+    expect(quoteWin32Argv('C:\\certs\\ca.pem')).toBe('"C:\\certs\\ca.pem"');
+    expect(quoteWin32Argv('C:\\dir\\')).toBe('"C:\\dir\\\\"');
+    expect(quoteWin32Argv('{"name":"Jane"}')).toBe('"{\\"name\\":\\"Jane\\"}"');
+    expect(quoteWin32Argv('{"path":"C:\\\\temp"}')).toBe('"{\\"path\\":\\"C:\\\\temp\\"}"');
   });
 
   it('builds posix curl with single quotes and data-raw', () => {
@@ -44,11 +54,13 @@ describe('curlGenerator', () => {
     expect(cmd).toContain('"https://example.com/users?active=true"');
   });
 
-  it('builds cmd curl with doubled quotes', () => {
+  it('builds cmd curl with caret-escaped quotes', () => {
     const cmd = buildCurlCommand(sample, 'cmd');
     expect(cmd.startsWith('curl ')).toBe(true);
-    expect(cmd).toContain('-H "Content-Type: application/json"');
-    expect(cmd).toContain('--data-raw "{""name"":""Jane"",""note"":""it\'s fine""}"');
+    expect(cmd).toContain('-H ^"Content-Type: application/json^"');
+    // Chrome-style: "" for quotes, then ^ on unsafe chars → ^"^" around JSON keys/values.
+    expect(cmd).toContain(
+        '--data-raw ^"^{^"^"name^"^":^"^"Jane^"^",^"^"note^"^":^"^"it\'s fine^"^"^}^"');
   });
 
   it('includes certificate flags in all shells', () => {
@@ -62,12 +74,13 @@ describe('curlGenerator', () => {
     expect(set.posix).toContain(`--cacert 'C:\\certs\\ca.pem'`);
     expect(set.posix).toContain('--cert-type P12');
     expect(set.posix).toContain(`--cert 'C:\\certs\\client.p12'`);
-    expect(set.powershell).toContain('--cacert "C:\\\\certs\\\\ca.pem"');
+    expect(set.powershell).toContain('--cacert "C:\\certs\\ca.pem"');
     expect(set.powershell).toContain('--cert-type P12');
-    expect(set.powershell).toContain('--cert "C:\\\\certs\\\\client.p12"');
-    expect(set.cmd).toContain('--cacert "C:\\certs\\ca.pem"');
+    expect(set.powershell).toContain('--cert "C:\\certs\\client.p12"');
+    // CMD doubles backslashes then caret-escapes each `\`.
+    expect(set.cmd).toContain('--cacert ^"C:^\\^\\certs^\\^\\ca.pem^"');
     expect(set.cmd).toContain('--cert-type P12');
-    expect(set.cmd).toContain('--cert "C:\\certs\\client.p12"');
+    expect(set.cmd).toContain('--cert ^"C:^\\^\\certs^\\^\\client.p12^"');
   });
 
   it('formats a multi-shell reference block', () => {

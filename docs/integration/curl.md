@@ -18,8 +18,8 @@ Shared flags are the same across shells (`-X`, `-H`, `--data-raw`, certificate o
 | Shell | Executable | Quoting |
 |-------|------------|---------|
 | Bash / macOS / Linux / Git Bash / WSL | `curl` | Single quotes (`'…'`) |
-| PowerShell (Windows) | `curl.exe --% …` | Native quoting after stop-parsing (avoids the `Invoke-WebRequest` alias) |
-| CMD (Windows) | `curl` | Double quotes with `""` for embedded `"` |
+| PowerShell (Windows) | `curl.exe --% …` | Win32 argv quoting after stop-parsing (avoids the `Invoke-WebRequest` alias) |
+| CMD (Windows) | `curl` | Chrome-style `^"` wrapping with caret escapes (paste into Command Prompt) |
 
 Available for HTTP only — not GraphQL, gRPC, or WebSocket.
 

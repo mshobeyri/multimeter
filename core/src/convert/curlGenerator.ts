@@ -276,18 +276,58 @@ function buildCurlParts(
   return parts;
 }
 
+/**
+ * Quote a value for pasting into cmd.exe (Chrome DevTools “Copy as cURL (cmd)” rules).
+ * Order matters: cmd.exe and the MS CRT argv parser share escape characters.
+ */
+export function quoteCurlArgumentCmd(value: string): string {
+  const encaps = '^"';
+  return encaps +
+      value
+          .replace(/\\/g, '\\\\')
+          .replace(/"/g, '""')
+          .replace(/[^a-zA-Z0-9\s_\-:=+~'\/.',?;*]/g, '^$&')
+          .replace(/%(?=[a-zA-Z0-9_])/g, '%^')
+          .replace(/[^ -~\r\n]/g, ' ')
+          .replace(/\r?\n|\r/g, '^\n\n') +
+      encaps;
+}
+
 export function quoteCurlArgument(shell: CurlShellKind, value: string): string {
   if (shell === 'powershell') {
     return `'${value.replace(/'/g, "''")}'`;
   }
   if (shell === 'cmd') {
-    return `"${value.replace(/"/g, '""')}"`;
+    return quoteCurlArgumentCmd(value);
   }
   return `'${value.replace(/'/g, "'\\''")}'`;
 }
 
-function quoteNativeWindows(value: string): string {
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+/**
+ * Quote one argv token for a native Win32 program (CommandLineToArgvW rules).
+ * Used after PowerShell `--%`, which forwards the rest of the line unparsed.
+ * Only backslashes that precede a double-quote (or the closing quote) are special —
+ * do not blindly double every `\`, or Windows paths and JSON `\\` break.
+ */
+export function quoteWin32Argv(value: string): string {
+  let out = '"';
+  let backslashes = 0;
+  for (const ch of value) {
+    if (ch === '\\') {
+      backslashes++;
+      continue;
+    }
+    if (ch === '"') {
+      out += '\\'.repeat(backslashes * 2 + 1) + '"';
+      backslashes = 0;
+      continue;
+    }
+    out += '\\'.repeat(backslashes) + ch;
+    backslashes = 0;
+  }
+  // Trailing backslashes sit before the closing quote — double them.
+  out += '\\'.repeat(backslashes * 2) + '"';
+  return out;
 }
 
 function shouldQuoteCurlPairValue(flag: string): boolean {
@@ -302,7 +342,7 @@ function formatPairValue(
     return value;
   }
   if (shell === 'powershell') {
-    return quoteNativeWindows(value);
+    return quoteWin32Argv(value);
   }
   return quoteCurlArgument(shell, value);
 }
@@ -373,7 +413,7 @@ function renderPowerShellParts(parts: CurlPart[]): string {
       args.push(part.flag, formatPairValue('powershell', part.flag, part.value));
       continue;
     }
-    args.push(quoteNativeWindows(part.value));
+    args.push(quoteWin32Argv(part.value));
   }
   return `curl.exe --% ${args.join(' ')}`;
 }
