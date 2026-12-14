@@ -6,12 +6,12 @@ Import and run HTTP requests with curl in VS Code.
 
 Paste a `curl ...` command into an API editor (YAML side). Multimeter detects it and converts the paste into `type: api` YAML you can edit and send.
 
-## Run in Curl
+## Copy as / Run in Curl
 
-For HTTP APIs in the tester, click **More** next to {{btn:send:Send}} and choose **Run in Curl**. Multimeter builds curl commands from the current request (method, URL, headers, body, environment) and:
+For HTTP APIs:
 
-- Runs the variant that matches your default terminal (Bash/Zsh, PowerShell, or CMD)
-- Copies a reference block to the clipboard with **Bash**, **PowerShell**, and **CMD** variants
+- Right-click the YAML editor for a **Copy as** section (above Command Palette): **Copy as Trimmed**, **Copy as Curl (Bash)**, **Copy as Curl (PowerShell)**, **Copy as Curl (CMD)** — all shells are listed on every OS
+- In the API tester, click **More** next to {{btn:send:Send}} and choose **Run in Curl** to run the variant that matches your default terminal and copy a reference block with all three shells
 
 Shared flags are the same across shells (`-X`, `-H`, `--data-raw`, certificate options). Only quoting differs:
 

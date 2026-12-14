@@ -4,25 +4,23 @@ import parseYaml, { parseYamlDoc } from "mmt-core/parse/markupConvertor";
 import { apiToYaml } from "mmt-core/parse/apiParsePack";
 import { formatMmtYaml } from "mmt-core/parse/mmtFormat";
 import { curlToAPI, isCurlCommand } from "mmt-core/convert/curlConvertor";
-import { resolveYamlText } from "mmt-core/tokens/resolveYamlText";
 import TextEditor from "../text/TextEditor";
 import { handleBeforeMount } from "./BeforeMount";
 import { validateYamlContent, validationMarkersToProblems } from "./Validate";
 import { safeList } from "mmt-core/util/safer";
 import { opsList } from "mmt-core/data/TestData";
-import { openRelativeFile, openUntitledMmt, showEnvironmentPanel, showVSCodeMessage } from "../vsAPI";
+import { openRelativeFile, openUntitledMmt, showEnvironmentPanel } from "../vsAPI";
 import { loadEnvVariables } from "../workspaceStorage";
 import { FileContext } from "../fileContext";
 import {
-  getLiveInputs,
-  getLiveRequest,
-  getLiveRunInputs,
-} from "../inputs/liveInputsStore";
-import {
-  getTokenHoverEnvMap,
   getTokenValueHoverTipAtPosition,
   setTokenHoverEnvVariables,
 } from "./tokenValueHover";
+import {
+  copyAsContextMenuOptions,
+  copyCurlCommand,
+  copyTrimmedRequestYaml,
+} from "../api/copyRequestActions";
 import { useImportValidation } from "./useImportValidation";
 import { useDocFileValidation } from "./useDocFileValidation";
 import { useSuiteTestsValidation } from "./useSuiteTestsValidation";
@@ -1101,75 +1099,31 @@ const YamlEditorPanel: React.FC<YamlEditorPanelProps> = ({
       run: () => reorderDocument(),
     });
 
-    const copyTrimmedAction = editor.addAction({
-      id: "mmt.copyTrimmed",
-      label: "Copy trimmed",
-      contextMenuGroupId: "9_cutcopypaste",
-      contextMenuOrder: 1.5,
-      run: async () => {
-        const yamlText = editor.getValue() ?? contentRef.current ?? "";
-        try {
-          const resolved = resolveYamlText({
-            yamlText,
-            inputs: getLiveInputs(mmtFilePath) as Record<string, any>,
-            env: getTokenHoverEnvMap() as Record<string, any>,
-            resolveRuntimeTokens: false,
-            requestOnly: true,
-          });
-          await navigator.clipboard.writeText(resolved);
-          showVSCodeMessage("info", "Copied trimmed request YAML.");
-        } catch (err) {
-          const message = err instanceof Error ? err.message : "Unable to resolve YAML.";
-          showVSCodeMessage("warn", message);
-        }
-      },
-    });
-
-    const postCopyCurl = (shell: "posix" | "powershell" | "cmd") => {
-      const yamlText = editor.getValue() ?? contentRef.current ?? "";
-      window.vscode?.postMessage({
-        command: "copyCurlCommand",
-        shell,
-        rawFile: yamlText,
-        request: getLiveRequest(mmtFilePath),
-        inputs: getLiveRunInputs(mmtFilePath),
-      });
-    };
-
-    const isWindowsHost = /win/i.test(navigator.platform || "") ||
-      /windows/i.test(navigator.userAgent || "");
-
-    const curlActions = isWindowsHost
-      ? [
-          editor.addAction({
-            id: "mmt.copyAsCurlCmd",
-            label: "Copy as Curl (CMD)",
-            contextMenuGroupId: "9_cutcopypaste",
-            contextMenuOrder: 1.6,
-            run: () => postCopyCurl("cmd"),
-          }),
-          editor.addAction({
-            id: "mmt.copyAsCurlPowerShell",
-            label: "Copy as Curl (PowerShell)",
-            contextMenuGroupId: "9_cutcopypaste",
-            contextMenuOrder: 1.7,
-            run: () => postCopyCurl("powershell"),
-          }),
-        ]
-      : [
-          editor.addAction({
-            id: "mmt.copyAsCurl",
-            label: "Copy as Curl",
-            contextMenuGroupId: "9_cutcopypaste",
-            contextMenuOrder: 1.6,
-            run: () => postCopyCurl("posix"),
-          }),
-        ];
+    // Own section before Command Palette (`z_commands`): Copy as Trimmed / Curl …
+    const copyAsActions = copyAsContextMenuOptions().map((option, index) =>
+      editor.addAction({
+        id: `mmt.copyAs.${option.id}`,
+        label: option.label,
+        contextMenuGroupId: "y_copyas",
+        contextMenuOrder: 1 + index,
+        run: () => {
+          const yamlText = editor.getValue() ?? contentRef.current ?? "";
+          if (option.shell) {
+            copyCurlCommand({
+              shell: option.shell,
+              yamlText,
+              filePath: mmtFilePath,
+            });
+            return;
+          }
+          void copyTrimmedRequestYaml({ yamlText, filePath: mmtFilePath });
+        },
+      }),
+    );
 
     return () => {
       formatAction.dispose();
-      copyTrimmedAction.dispose();
-      for (const action of curlActions) {
+      for (const action of copyAsActions) {
         action.dispose();
       }
     };
