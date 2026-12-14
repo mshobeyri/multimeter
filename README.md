@@ -34,6 +34,9 @@
     <a href="https://github.com/mshobeyri/multimeter/blob/main/LICENSE.md">
       <img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License"/>
     </a>
+    <a href="https://glama.ai/mcp/servers/mshobeyri/multimeter">
+      <img src="https://glama.ai/mcp/servers/mshobeyri/multimeter/badges/score.svg" alt="mshobeyri/multimeter MCP server"/>
+    </a>
   </p>
 </div>
 
