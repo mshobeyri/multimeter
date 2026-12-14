@@ -210,7 +210,7 @@ function TabStrip({
   )
 }
 
-/** Circular send/run + more chevron — mirrors mmtview SendButton. */
+/** Pill send/run + menu — match mmtview SendButton (28×34+20, 16px send / 12px chevron). */
 function ActionControl({
   mode,
   title,
@@ -222,23 +222,38 @@ function ActionControl({
   const icon = mode === 'run' ? 'run' : 'send'
   return (
     <div
-      className="inline-flex h-[28px] shrink-0 overflow-hidden rounded-full border shadow-lg shadow-emerald-500/15"
+      className="inline-flex h-7 shrink-0 overflow-hidden rounded-full border"
       style={{
         backgroundColor: `color-mix(in oklab, ${POST_ACCENT} 52%, var(--color-panel))`,
         borderColor: `color-mix(in oklab, ${POST_ACCENT} 55%, transparent)`,
+        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.12)',
       }}
       title={label}
     >
-      <span className="flex w-[28px] items-center justify-center">
-        <Codicon name={icon} className={`text-white text-sm${mode === 'send' ? ' ml-0.5' : ''}`} />
+      <span
+        className="flex w-[34px] shrink-0 items-center justify-center"
+        style={{ fontSize: 16, lineHeight: 1 }}
+      >
+        <span
+          className="inline-flex shrink-0 items-center justify-center"
+          style={{ width: 16, height: 16 }}
+        >
+          <Codicon name={icon} className="text-white leading-none [vertical-align:0]" />
+        </span>
       </span>
       <span
-        className="w-px self-stretch my-1"
-        style={{ backgroundColor: 'color-mix(in srgb, white 45%, transparent)' }}
+        className="w-px shrink-0 self-stretch"
+        style={{
+          margin: '5px 0',
+          backgroundColor: 'color-mix(in srgb, white 45%, transparent)',
+        }}
         aria-hidden
       />
-      <span className="flex w-5 items-center justify-center">
-        <Codicon name="chevron-down" className="text-white text-[11px]" />
+      <span
+        className="flex w-5 shrink-0 items-center justify-center"
+        style={{ fontSize: 12, lineHeight: 1 }}
+      >
+        <Codicon name="chevron-down" className="text-white leading-none [vertical-align:0]" />
       </span>
     </div>
   )
