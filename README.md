@@ -46,9 +46,6 @@
   </video>
 </div>
 
-[Download the video (MP4)](./res/media/multimeter-demo.mp4)
-· [More demos](https://mmt.dev/demos)
-
 ## What is Multimeter
 
 **Multimeter** brings your API tests into the repo as a set of YAML `.mmt` files. That can be as simple as one HTTP request — and the same files can grow into multi-step tests, suites, mocks, generated docs, reports, and AI judges when you need them.
