@@ -1,9 +1,10 @@
 # VS Code Marketplace pipeline for publisher mshobeyri.
 # This is not the customer Testlight task sample in mmtazure/azure-pipelines.yml.
 #
-# Manual run on a branch: pack + verify-pat + VSIX artifact. No publish.
+# Manual run on a branch: pack + verify-pat + VSIX artifact. No publish unless
+# parameter publishStable=true (stable Marketplace only; never --pre-release).
 # Tag vX.Y.Z-pre (except v1.44.0-pre): pack, then vsce publish --pre-release.
-# Stable tags (vX.Y.Z) do not use this pipeline.
+# Stable tags (vX.Y.Z) do not auto-publish; use publishStable on a manual run.
 
 name: vscode-marketplace-$(Date:yyyyMMdd)$(Rev:.r)
 
@@ -16,6 +17,12 @@ trigger:
       - 'v*-pre'
 
 pr: none
+
+parameters:
+  - name: publishStable
+    displayName: Publish stable VSIX to Marketplace
+    type: boolean
+    default: false
 
 pool:
   vmImage: ubuntu-latest
@@ -95,5 +102,24 @@ jobs:
             --allow-package-env-file
         displayName: Publish pre-release to Marketplace
         condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/tags/v'), endsWith(variables['Build.SourceBranch'], '-pre'), ne(variables['Build.SourceBranch'], 'refs/tags/v1.44.0-pre'))
+        env:
+          VSCE_PAT: $(VSCE_PAT)
+
+      - script: |
+          set -euo pipefail
+          EXT_VERSION="$(node -p "require('./package.json').version")"
+          if [[ "$EXT_VERSION" == *-* ]]; then
+            echo "Refusing stable Marketplace publish for hyphenated version: $EXT_VERSION"
+            exit 1
+          fi
+          VSIX="$(ls -1 multimeter-*.vsix | head -n 1)"
+          echo "Publishing $VSIX to Marketplace as stable $EXT_VERSION (publisher $(publisher))"
+          vsce publish \
+            --packagePath "$VSIX" \
+            --allow-proposed-apis chatProvider \
+            --allow-package-all-secrets \
+            --allow-package-env-file
+        displayName: Publish stable to Marketplace
+        condition: and(succeeded(), eq('${{ parameters.publishStable }}', true))
         env:
           VSCE_PAT: $(VSCE_PAT)
