@@ -1051,6 +1051,37 @@
   box-sizing: border-box;
 }
 
+/* Reset + mode toggle sit as one tight cluster in the request header. */
+.apitest-mode-cluster {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.apitest-mode-reset-btn.section-edit-toggle.apitest-header-tool-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--vscode-descriptionForeground, #9d9d9d);
+  background: transparent !important;
+}
+
+.apitest-mode-reset-btn.section-edit-toggle.apitest-header-tool-btn .codicon {
+  font-size: 18px;
+}
+
+.apitest-mode-reset-btn.section-edit-toggle:hover,
+.apitest-mode-reset-btn.section-edit-toggle:focus-visible {
+  color: var(--vscode-foreground, #cccccc);
+  background: color-mix(
+    in srgb,
+    var(--vscode-foreground, #cccccc) 6%,
+    transparent
+  ) !important;
+}
+
 /* Edit / Telescope / Sandbox — expanded icon row when space allows; else menu. */
 .apitest-mode-menu {
   position: relative;
@@ -1064,15 +1095,71 @@
   gap: 2px;
 }
 
+/* Quiet three-way well: recessed (negative) track, tight to the glyphs. */
 .apitest-mode-inline-group {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid
+    color-mix(in srgb, var(--vscode-foreground, #cccccc) 14%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--vscode-editor-background, #1e1e1e) 55%,
+    transparent
+  );
+  box-shadow: inset 0 1px 2px color-mix(in srgb, #000 22%, transparent);
+}
+
+.apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--vscode-descriptionForeground, #9d9d9d);
+  background: transparent !important;
+}
+
+.apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn .codicon {
+  font-size: 18px;
+}
+
+/* edit-code reads heavier / denser than telescope + sandbox — keep it a step smaller. */
+.apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn .codicon-edit-code {
+  font-size: 16px;
 }
 
 .apitest-mode-inline-btn .apitest-mode-custom-icon {
-  width: 19.2px;
-  height: 19.2px;
+  width: 18px;
+  height: 18px;
+}
+
+.apitest-mode-inline-btn.section-edit-toggle:hover,
+.apitest-mode-inline-btn.section-edit-toggle:focus-visible {
+  color: var(--vscode-foreground, #cccccc);
+  background: color-mix(
+    in srgb,
+    var(--vscode-foreground, #cccccc) 6%,
+    transparent
+  ) !important;
+}
+
+/* Selected segment: slightly deeper well, not a raised chip. */
+.apitest-mode-inline-btn.section-edit-toggle.is-active,
+.apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active {
+  color: var(--vscode-foreground, #cccccc);
+  background: color-mix(in srgb, #000 14%, transparent) !important;
+  box-shadow: inset 0 1px 1px color-mix(in srgb, #000 22%, transparent);
+  border-radius: 4px;
+}
+
+.apitest-mode-inline-btn.section-edit-toggle.is-active:hover,
+.apitest-mode-inline-btn.section-edit-toggle.is-active:focus-visible,
+.apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active:hover,
+.apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active:focus-visible {
+  color: var(--vscode-foreground, #cccccc);
+  background: color-mix(in srgb, #000 18%, transparent) !important;
 }
 
 .apitest-mode-menu-panel {

@@ -1698,21 +1698,23 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           className={`apitest-tabs-tools-divider${shouldShowBody() ? "" : " is-hidden"}`}
           aria-hidden
         />
-        {isSandbox ? (
-          <button
-            type="button"
-            className="button-icon no-shrink section-edit-toggle apitest-header-tool-btn"
-            onClick={resetSandbox}
-            title="Reset sandbox from YAML"
-            aria-label="Reset sandbox from YAML"
-          >
-            <span className="codicon codicon-discard" aria-hidden />
-          </button>
-        ) : null}
-        <RequestModeDrawer
-          mode={requestViewMode}
-          onChange={(mode) => { void handleRequestViewModeChange(mode); }}
-        />
+        <div className="apitest-mode-cluster">
+          {isSandbox ? (
+            <button
+              type="button"
+              className="button-icon no-shrink section-edit-toggle apitest-header-tool-btn apitest-mode-reset-btn"
+              onClick={resetSandbox}
+              title="Reset sandbox from YAML"
+              aria-label="Reset sandbox from YAML"
+            >
+              <span className="codicon codicon-discard" aria-hidden />
+            </button>
+          ) : null}
+          <RequestModeDrawer
+            mode={requestViewMode}
+            onChange={(mode) => { void handleRequestViewModeChange(mode); }}
+          />
+        </div>
       </div>
       <FadePane paneKey={editorTab} className="apitest-pane-fill" durationMs={100}>
 

@@ -1099,27 +1099,30 @@ const YamlEditorPanel: React.FC<YamlEditorPanelProps> = ({
       run: () => reorderDocument(),
     });
 
-    // Own section before Command Palette (`z_commands`): Copy as Trimmed / Curl …
-    const copyAsActions = copyAsContextMenuOptions().map((option, index) =>
-      editor.addAction({
-        id: `mmt.copyAs.${option.id}`,
-        label: option.label,
-        contextMenuGroupId: "y_copyas",
-        contextMenuOrder: 1 + index,
-        run: () => {
-          const yamlText = editor.getValue() ?? contentRef.current ?? "";
-          if (option.shell) {
-            copyCurlCommand({
-              shell: option.shell,
-              yamlText,
-              filePath: mmtFilePath,
-            });
-            return;
-          }
-          void copyTrimmedRequestYaml({ yamlText, filePath: mmtFilePath });
-        },
-      }),
-    );
+    // API files only — Copy as Trimmed / Curl (before Command Palette `z_commands`)
+    const copyAsActions =
+      docType === "api"
+        ? copyAsContextMenuOptions().map((option, index) =>
+            editor.addAction({
+              id: `mmt.copyAs.${option.id}`,
+              label: option.label,
+              contextMenuGroupId: "y_copyas",
+              contextMenuOrder: 1 + index,
+              run: () => {
+                const yamlText = editor.getValue() ?? contentRef.current ?? "";
+                if (option.shell) {
+                  copyCurlCommand({
+                    shell: option.shell,
+                    yamlText,
+                    filePath: mmtFilePath,
+                  });
+                  return;
+                }
+                void copyTrimmedRequestYaml({ yamlText, filePath: mmtFilePath });
+              },
+            }),
+          )
+        : [];
 
     return () => {
       formatAction.dispose();
@@ -1127,7 +1130,7 @@ const YamlEditorPanel: React.FC<YamlEditorPanelProps> = ({
         action.dispose();
       }
     };
-  }, [editorReady, reorderDocument, mmtFilePath]);
+  }, [editorReady, reorderDocument, mmtFilePath, docType]);
 
   // Ctrl/Cmd hover + click: open imports/calls, or select API example by name
   useEffect(() => {

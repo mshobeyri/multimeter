@@ -22,7 +22,7 @@ export type CopyAsOption = {
 };
 
 /**
- * YAML right-click "Copy as" section (before Command Palette).
+ * YAML right-click "Copy as" section for API files only (before Command Palette).
  * Always lists every curl shell — no OS filter.
  */
 export function copyAsContextMenuOptions(): CopyAsOption[] {
