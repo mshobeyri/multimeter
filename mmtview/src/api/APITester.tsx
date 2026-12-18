@@ -405,13 +405,6 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   );
   const [requestBodyToolbar, setRequestBodyToolbar] = useState<BodyViewToolbarState | null>(null);
   const [responseBodyToolbar, setResponseBodyToolbar] = useState<BodyViewToolbarState | null>(null);
-  const tokenModeState = useMemo(
-    () => ({
-      mode: tokenDisplayModeFor(requestViewMode),
-      previewEpoch: tokenPreviewEpoch,
-    }),
-    [requestViewMode, tokenPreviewEpoch],
-  );
   const bodyTokenMode = requestViewMode === "edit" ? "tokens" : "resolved";
   /** Snapshot of Inputs as loaded from YAML / selected example (before manual edits). */
   const inputsBaselineRef = useRef<JSONRecord>({});
@@ -1047,6 +1040,23 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     setBodyYamlEncodeError(false);
     setRequestViewMode("edit");
   }, [tokensTextFromYaml]);
+
+  /** Field edit while telescope is on → same as choosing Edit. */
+  const exitTelescopeToEdit = useCallback(() => {
+    if (requestViewMode !== "telescope") {
+      return;
+    }
+    openBodyTokens();
+  }, [requestViewMode, openBodyTokens]);
+
+  const tokenModeState = useMemo(
+    () => ({
+      mode: tokenDisplayModeFor(requestViewMode),
+      previewEpoch: tokenPreviewEpoch,
+      onEditFromTelescope: exitTelescopeToEdit,
+    }),
+    [requestViewMode, tokenPreviewEpoch, exitTelescopeToEdit],
+  );
 
   /**
    * Peer write: tokens/display text → YAML body (immediate).

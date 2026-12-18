@@ -1095,21 +1095,19 @@
   gap: 2px;
 }
 
-/* Quiet three-way well: recessed (negative) track, tight to the glyphs. */
+/* Three-way track: same surface as dropdown / mode drawers. */
 .apitest-mode-inline-group {
   display: inline-flex;
   align-items: center;
   gap: 0;
   padding: 0;
   border-radius: 5px;
-  border: 1px solid
-    color-mix(in srgb, var(--vscode-foreground, #cccccc) 14%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--vscode-editor-background, #1e1e1e) 55%,
-    transparent
+  border: 1px solid var(--vscode-editorWidget-border, #454545);
+  background: var(
+    --vscode-dropdown-background,
+    var(--vscode-editor-background, #1e1e1e)
   );
-  box-shadow: inset 0 1px 2px color-mix(in srgb, #000 22%, transparent);
+  box-shadow: none;
 }
 
 .apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn {
@@ -1119,6 +1117,7 @@
   border-radius: 4px;
   color: var(--vscode-descriptionForeground, #9d9d9d);
   background: transparent !important;
+  box-shadow: none !important;
 }
 
 .apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn .codicon {
@@ -1138,28 +1137,122 @@
 .apitest-mode-inline-btn.section-edit-toggle:hover,
 .apitest-mode-inline-btn.section-edit-toggle:focus-visible {
   color: var(--vscode-foreground, #cccccc);
-  background: color-mix(
-    in srgb,
-    var(--vscode-foreground, #cccccc) 6%,
-    transparent
-  ) !important;
+  background: var(--vscode-list-hoverBackground, rgba(90, 93, 94, 0.31)) !important;
 }
 
-/* Selected segment: slightly deeper well, not a raised chip. */
+/* Selected segment: same accent / list-selection theme as other drawers. */
 .apitest-mode-inline-btn.section-edit-toggle.is-active,
 .apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active {
-  color: var(--vscode-foreground, #cccccc);
-  background: color-mix(in srgb, #000 14%, transparent) !important;
-  box-shadow: inset 0 1px 1px color-mix(in srgb, #000 22%, transparent);
+  color: var(
+    --mmt-accent-on-fill,
+    var(--vscode-list-activeSelectionForeground, #fff)
+  );
+  background: var(
+    --mmt-accent-fill,
+    var(--vscode-list-activeSelectionBackground, #094771)
+  ) !important;
   border-radius: 4px;
+  box-shadow: none !important;
 }
 
 .apitest-mode-inline-btn.section-edit-toggle.is-active:hover,
 .apitest-mode-inline-btn.section-edit-toggle.is-active:focus-visible,
 .apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active:hover,
 .apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active:focus-visible {
+  color: var(
+    --mmt-accent-on-fill,
+    var(--vscode-list-activeSelectionForeground, #fff)
+  );
+  background: var(
+    --mmt-accent-fill,
+    var(--vscode-list-activeSelectionBackground, #094771)
+  ) !important;
+}
+
+.apitest-mode-group-tip {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  max-width: min(320px, 70vw);
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--vscode-editorHoverWidget-background, #252526);
+  color: var(--vscode-editorHoverWidget-foreground, #cccccc);
+  border: 1px solid var(--vscode-editorHoverWidget-border, #454545);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  pointer-events: none;
+}
+
+.apitest-mode-group-tip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 6px;
+  margin: 0 -2px;
+  border-radius: 4px;
+}
+
+.apitest-mode-group-tip-row.is-selected {
+  background: var(
+    --mmt-accent-fill,
+    var(--vscode-list-activeSelectionBackground, #094771)
+  );
+  color: var(
+    --mmt-accent-on-fill,
+    var(--vscode-list-activeSelectionForeground, #fff)
+  );
+}
+
+.apitest-mode-group-tip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: var(--vscode-descriptionForeground, #9d9d9d);
+}
+
+.apitest-mode-group-tip-row.is-selected .apitest-mode-group-tip-icon {
+  color: inherit;
+}
+
+.apitest-mode-group-tip-icon .codicon {
+  font-size: 14px;
+}
+
+.apitest-mode-group-tip-custom-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.apitest-mode-group-tip-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.apitest-mode-group-tip-label {
+  font-weight: 600;
   color: var(--vscode-foreground, #cccccc);
-  background: color-mix(in srgb, #000 18%, transparent) !important;
+}
+
+.apitest-mode-group-tip-row.is-selected .apitest-mode-group-tip-label,
+.apitest-mode-group-tip-row.is-selected .apitest-mode-group-tip-blurb {
+  color: inherit;
+}
+
+.apitest-mode-group-tip-blurb {
+  color: var(--vscode-descriptionForeground, #9d9d9d);
 }
 
 .apitest-mode-menu-panel {
@@ -1191,9 +1284,19 @@
 }
 
 .apitest-mode-menu-option:hover,
-.apitest-mode-menu-option:focus,
-.apitest-mode-menu-option.is-selected {
+.apitest-mode-menu-option:focus {
   background: var(--vscode-list-hoverBackground, rgba(90, 93, 94, 0.31));
+}
+
+.apitest-mode-menu-option.is-selected {
+  background: var(
+    --mmt-accent-fill,
+    var(--vscode-list-activeSelectionBackground, #094771)
+  );
+  color: var(
+    --mmt-accent-on-fill,
+    var(--vscode-list-activeSelectionForeground, #fff)
+  );
 }
 
 .apitest-mode-menu-option:focus-visible {
@@ -1210,9 +1313,12 @@
   color: var(--vscode-descriptionForeground, #9d9d9d);
 }
 
-.apitest-mode-menu-option.is-selected .apitest-mode-menu-option-icon,
 .apitest-mode-menu-option:hover .apitest-mode-menu-option-icon {
   color: var(--vscode-foreground, #cccccc);
+}
+
+.apitest-mode-menu-option.is-selected .apitest-mode-menu-option-icon {
+  color: inherit;
 }
 
 .apitest-mode-menu-option-icon .codicon {

@@ -1,4 +1,8 @@
-import { useTokenMode, useTokenPreviewEpoch } from "./TokenModeContext";
+import {
+  useEditFromTelescope,
+  useTokenMode,
+  useTokenPreviewEpoch,
+} from "./TokenModeContext";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -110,6 +114,7 @@ const TokenFieldInput: React.FC<TokenFieldInputProps> = ({
 }) => {
   const tokenMode = useTokenMode();
   const previewEpoch = useTokenPreviewEpoch();
+  const onEditFromTelescope = useEditFromTelescope();
   const hasTokens = canContainToken && stringContainsFieldToken(value);
   const [draft, setDraft] = useState(value);
   const [tokenEdit, setTokenEdit] = useState(false);
@@ -274,6 +279,10 @@ const TokenFieldInput: React.FC<TokenFieldInputProps> = ({
         value={displayValue}
         onChange={e => {
           const next = e.target.value;
+          if (tokenMode === "resolved") {
+            // Any edit in telescope leaves resolved mirror for token edit mode.
+            onEditFromTelescope?.();
+          }
           if (showPreview) {
             if (tokenMode === "sandbox") {
               // Sandbox edits the resolved literal; YAML tokens stay untouched.
