@@ -7,6 +7,7 @@ import {registerMcpProvider} from './mcpProvider';
 import {HistoryManager} from './historyManager';
 import {convertUriToMmt} from './mmtAPI/convertToMmt';
 import {convertUriToPostman} from './mmtAPI/convertToPostman';
+import {openProjectRootEnvFile} from './mmtAPI/file';
 import {MmtDocumentLinkProvider} from './mmtDocumentLinkProvider';
 import {MmtEditorProvider} from './mmtEditorProvider';
 import CachePanel from './panels/CachePanel';
@@ -270,6 +271,12 @@ function registerEnvironmentCommands(
         await loadWorkspaceEnvFile(context, true);
         environmentPanel.refreshEnvironmentVars();
         mmtviewPanel.refreshEnvironmentVars();
+      }));
+
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.environment.openProjectFile', async (uri?: vscode.Uri) => {
+        const targetUri = resolveMmtTargetUri(uri);
+        await openProjectRootEnvFile(targetUri?.fsPath);
       }));
 }
 

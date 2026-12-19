@@ -67,8 +67,12 @@ The editor title bar (top right of the `.mmt` tab) has three layout buttons:
 | {{btn:layout-sidebar-left:Hide YAML}} | Show only the UI pane |
 | {{btn:layout-centered:Show both}} | Show YAML and UI side by side |
 | {{btn:layout-sidebar-right:Hide UI}} | Show only the YAML pane |
+| {{btn:globe:Show Environment Variables}} | Open the Environment Variables panel |
+| {{btn:file-globe:Open Project Environment File}} | Open the project env file that `+/` imports resolve from for the current file |
 
 The default is both at 50%/50%. Change that with `multimeter.editor.yamlPaneSize` (percentage splits, `Only YAML`, `Only UI`, or fixed YAML widths).
+
+**Open Project Environment File** walks up from the current file the same way `+/` imports do, then opens that `multimeter.mmt` (or the configured workspace env file when that is the fallback root). See [Project root](./files/env/project-root.md).
 
 To open the file in the default text editor, use the **MMT Editor** dropdown on the tab, **Open With...**, or **MMT: Open as Text** from the Command Palette.
 

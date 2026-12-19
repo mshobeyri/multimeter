@@ -76,6 +76,58 @@ function findProjectRoot(startPath: string): string | undefined {
 }
 
 /**
+ * Env file that anchors +/ imports for startPath.
+ * Walks up for multimeter.mmt, then uses the same configured / workspace
+ * fallback that +/ import resolution uses.
+ */
+export function resolveProjectRootEnvFilePath(startPath: string): string | undefined {
+  if (!startPath) {
+    return undefined;
+  }
+  const walkedRoot =
+      findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join);
+  if (walkedRoot) {
+    return path.join(walkedRoot, 'multimeter.mmt');
+  }
+  const configuredFile = resolveWorkspaceEnvFilePath(startPath);
+  if (configuredFile && fs.existsSync(configuredFile)) {
+    return configuredFile;
+  }
+  const workspaceRoot = findWorkspaceProjectRoot();
+  if (workspaceRoot) {
+    return path.join(workspaceRoot, 'multimeter.mmt');
+  }
+  return undefined;
+}
+
+export async function openProjectRootEnvFile(startPath?: string): Promise<void> {
+  if (!startPath) {
+    vscode.window.showWarningMessage(
+        'Open a Multimeter file to locate its project environment file.');
+    return;
+  }
+  const envFile = resolveProjectRootEnvFilePath(startPath);
+  if (!envFile || !fs.existsSync(envFile)) {
+    vscode.window.showWarningMessage(
+        'No project environment file found. Add multimeter.mmt at the project root so +/ imports can resolve.');
+    return;
+  }
+  const uri = vscode.Uri.file(envFile);
+  try {
+    await vscode.commands.executeCommand(
+        'vscode.openWith', uri, 'mmt.editor', {preview: false});
+  } catch (err) {
+    try {
+      const doc = await vscode.workspace.openTextDocument(uri);
+      await vscode.window.showTextDocument(doc, {preview: false});
+    } catch {
+      vscode.window.showErrorMessage(
+          `Failed to open project environment file ${envFile}: ${err}`);
+    }
+  }
+}
+
+/**
  * Resolve an import path that may be relative or use +/ project root prefix.
  * @param basePath The path of the file containing the import
  * @param importPath The import path (e.g., "./foo.mmt" or "+/apis/bar.mmt")

@@ -484,6 +484,15 @@
         "icon": "$(globe)"
       },
       {
+        "command": "multimeter.environment.openProjectFile",
+        "title": "Open Project Environment File",
+        "category": "Multimeter",
+        "icon": {
+          "light": "res/file-globe-light.svg",
+          "dark": "res/file-globe-dark.svg"
+        }
+      },
+      {
         "command": "multimeter.environment.clear",
         "title": "Clear Environment Variables",
         "icon": "$(clear-all)"
@@ -677,6 +686,11 @@
           "command": "multimeter.environment.focus",
           "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor",
           "group": "navigation@13"
+        },
+        {
+          "command": "multimeter.environment.openProjectFile",
+          "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor",
+          "group": "navigation@14"
         },
         {
           "command": "multimeter.mmt.show.as.mmt",
