@@ -92,6 +92,8 @@ function registerEditorProvider(
         webviewOptions: {retainContextWhenHidden: true, enableFindWidget: true}
       }));
 
+  mmtviewPanel.syncDefaultLayoutContext();
+
   context.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration(event => {
         if (event.affectsConfiguration('multimeter.body.auto.format') ||

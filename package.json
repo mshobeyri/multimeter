@@ -386,18 +386,30 @@
       },
       {
         "command": "multimeter.mmt.show.yaml",
-        "title": "Hide UI Preview",
-        "icon": "$(layout-sidebar-right-dock)"
+        "title": "YAML only",
+        "category": "Multimeter",
+        "icon": {
+          "light": "res/layout-yaml-light.svg",
+          "dark": "res/layout-yaml-dark.svg"
+        }
       },
       {
         "command": "multimeter.mmt.show.ui",
-        "title": "Hide YAML Preview",
-        "icon": "$(layout-sidebar-left-dock)"
+        "title": "UI only",
+        "category": "Multimeter",
+        "icon": {
+          "light": "res/layout-ui-light.svg",
+          "dark": "res/layout-ui-dark.svg"
+        }
       },
       {
         "command": "multimeter.mmt.show.full",
-        "title": "Show Full Preview",
-        "icon": "$(layout-centered)"
+        "title": "YAML and UI",
+        "category": "Multimeter",
+        "icon": {
+          "light": "res/layout-split-light.svg",
+          "dark": "res/layout-split-dark.svg"
+        }
       },
       {
         "command": "multimeter.mmt.show.as.text",
@@ -628,6 +640,32 @@
         "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor || activeCustomEditorId == mmt.specEditor"
       }
     ],
+    "submenus": [
+      {
+        "id": "multimeter.mmt.layout.full",
+        "label": "YAML and UI",
+        "icon": {
+          "light": "res/layout-split-light.svg",
+          "dark": "res/layout-split-dark.svg"
+        }
+      },
+      {
+        "id": "multimeter.mmt.layout.yaml",
+        "label": "YAML only",
+        "icon": {
+          "light": "res/layout-yaml-light.svg",
+          "dark": "res/layout-yaml-dark.svg"
+        }
+      },
+      {
+        "id": "multimeter.mmt.layout.ui",
+        "label": "UI only",
+        "icon": {
+          "light": "res/layout-ui-light.svg",
+          "dark": "res/layout-ui-dark.svg"
+        }
+      }
+    ],
     "menus": {
       "view/title": [
         {
@@ -666,21 +704,63 @@
           "group": "navigation"
         }
       ],
-      "editor/title": [
-        {
-          "command": "multimeter.mmt.show.ui",
-          "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor",
-          "group": "navigation@10"
-        },
+      "multimeter.mmt.layout.full": [
         {
           "command": "multimeter.mmt.show.full",
-          "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor",
-          "group": "navigation@11"
+          "group": "1_layout@1"
         },
         {
           "command": "multimeter.mmt.show.yaml",
-          "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor",
-          "group": "navigation@12"
+          "group": "1_layout@2"
+        },
+        {
+          "command": "multimeter.mmt.show.ui",
+          "group": "1_layout@3"
+        }
+      ],
+      "multimeter.mmt.layout.yaml": [
+        {
+          "command": "multimeter.mmt.show.full",
+          "group": "1_layout@1"
+        },
+        {
+          "command": "multimeter.mmt.show.yaml",
+          "group": "1_layout@2"
+        },
+        {
+          "command": "multimeter.mmt.show.ui",
+          "group": "1_layout@3"
+        }
+      ],
+      "multimeter.mmt.layout.ui": [
+        {
+          "command": "multimeter.mmt.show.full",
+          "group": "1_layout@1"
+        },
+        {
+          "command": "multimeter.mmt.show.yaml",
+          "group": "1_layout@2"
+        },
+        {
+          "command": "multimeter.mmt.show.ui",
+          "group": "1_layout@3"
+        }
+      ],
+      "editor/title": [
+        {
+          "submenu": "multimeter.mmt.layout.full",
+          "when": "(activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor) && multimeter.editorLayout == 'full'",
+          "group": "navigation@10"
+        },
+        {
+          "submenu": "multimeter.mmt.layout.yaml",
+          "when": "(activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor) && multimeter.editorLayout == 'yaml'",
+          "group": "navigation@10"
+        },
+        {
+          "submenu": "multimeter.mmt.layout.ui",
+          "when": "(activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor) && multimeter.editorLayout == 'ui'",
+          "group": "navigation@10"
         },
         {
           "command": "multimeter.environment.focus",

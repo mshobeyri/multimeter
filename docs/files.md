@@ -60,17 +60,17 @@ If the YAML has errors, the right pane keeps the last valid UI and shows a red {
 
 ### Show YAML, UI, or both
 
-The editor title bar (top right of the `.mmt` tab) has three layout buttons:
+The editor title bar (top right of the `.mmt` tab) shows the current layout. Click that icon to open the layout menu:
 
 | Control | What it does |
 |---|---|
-| {{btn:layout-sidebar-left:Hide YAML}} | Show only the UI pane |
-| {{btn:layout-centered:Show both}} | Show YAML and UI side by side |
-| {{btn:layout-sidebar-right:Hide UI}} | Show only the YAML pane |
+| {{btn:layout-split:YAML and UI}} | Current layout is YAML and UI side by side. The menu can switch to YAML only or UI only |
+| {{btn:layout-yaml:YAML only}} | Current layout is the YAML pane only |
+| {{btn:layout-ui:UI only}} | Current layout is the UI pane only |
 | {{btn:globe:Show Environment Variables}} | Open the Environment Variables panel |
 | {{btn:file-globe:Open Project Environment File}} | Open the project env file that `+/` imports resolve from for the current file |
 
-The default is both at 50%/50%. Change that with `multimeter.editor.yamlPaneSize` (percentage splits, `Only YAML`, `Only UI`, or fixed YAML widths).
+The layout menu lists each mode with its icon and label. The default is both at 50%/50%. Change that with `multimeter.editor.yamlPaneSize` (percentage splits, `Only YAML`, `Only UI`, or fixed YAML widths).
 
 **Open Project Environment File** walks up from the current file the same way `+/` imports do, then opens that `multimeter.mmt` (or the configured workspace env file when that is the fallback root). See [Project root](./files/env/project-root.md).
 
