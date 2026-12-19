@@ -138,6 +138,17 @@ const updateSuiteContentWithGroups = (content: string, groups: SuiteGroup[]): st
   });
 };
 
+const updateSuiteContentWithSequential = (
+  content: string,
+  groups: SuiteGroup[],
+  sequential: boolean,
+): string | null => {
+  return rewriteSuiteYaml(content, (suite) => {
+    suite.mode = sequential ? 'sequential' : undefined;
+    suite.items = flattenSuiteGroups(groups, sequential);
+  });
+};
+
 const buildServersFromContent = (content: string): string[] => {
   const parsed = parseYaml(content);
   if (!Array.isArray(parsed?.servers)) {
@@ -360,14 +371,25 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
     }
   }, [content, setContent]);
 
+  const sequential = suiteModeFromContent(content) === 'sequential';
+
+  const handleSequentialChange = useCallback((nextSequential: boolean) => {
+    const normalized = normalizeSuiteGroups(groups);
+    const updated = updateSuiteContentWithSequential(content, normalized, nextSequential);
+    if (updated) {
+      setContent(updated);
+    }
+  }, [content, groups, setContent]);
+
   const handleAddGroup = useCallback(() => {
+    if (sequential) {
+      return;
+    }
     const placeholder = createPlaceholderEntry();
     const nextGroups = [...groups, { label: `Group ${groups.length + 1}`, entries: [placeholder] }];
     persistGroups(nextGroups);
     closeAddMenu();
-  }, [closeAddMenu, groups, persistGroups]);
-
-  const sequential = suiteModeFromContent(content) === 'sequential';
+  }, [closeAddMenu, groups, persistGroups, sequential]);
 
   const handleAddTestFile = useCallback(() => {
     const placeholder = createPlaceholderEntry();
@@ -557,7 +579,18 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
 
   const testsTabContent = (
     <div className="pt-8">
-      <div className="actions-end">
+      <div className="suite-edit-items-bar">
+        <label
+          className="suite-edit-mode-check"
+          title="Run each item one after another. Removes then separators."
+        >
+          <input
+            type="checkbox"
+            checked={sequential}
+            onChange={(event) => handleSequentialChange(event.target.checked)}
+          />
+          <span>Sequential</span>
+        </label>
         <PrimaryButton
           ref={addButtonRef}
           icon="add"
@@ -576,15 +609,19 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
             menuRef={addMenuRef}
             className="popup-menu is-wide"
             itemClassName="menu-item"
+            portal
             onClose={closeAddMenu}
             items={[
-              ...(sequential ? [] : [{
+              {
                 label: "Add group (then)",
                 icon: "codicon-list-tree",
                 iconClass: "icon-sm",
-                title: "Insert a group separator (then)",
+                disabled: sequential,
+                title: sequential
+                  ? "Sequential mode runs each item as its own stage"
+                  : "Insert a group separator (then)",
                 onClick: handleAddGroup,
-              }]),
+              },
               {
                 label: "Add test file",
                 icon: "codicon-symbol-file",

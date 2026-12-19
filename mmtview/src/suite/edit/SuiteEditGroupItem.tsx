@@ -41,7 +41,7 @@ const SuiteEditGroupItem: React.FC<SuiteEditGroupItemProps> = ({
 
   return (
     <TreeDepthContainer context={context} depth={depth} baseDepth={0}>
-      <div className="tree-view-box" {...context.itemContainerWithoutChildrenProps}>
+      <div className="tree-view-box tree-view-box-row" {...context.itemContainerWithoutChildrenProps}>
         {arrow}
         <div className="tree-row">
           {statusIcon && (

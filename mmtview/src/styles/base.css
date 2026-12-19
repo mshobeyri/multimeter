@@ -1564,6 +1564,23 @@ button.field-button:focus-visible,
   margin-bottom: 8px;
 }
 
+.suite-edit-items-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.suite-edit-mode-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vscode-foreground);
+  font-size: var(--vscode-font-size, 13px);
+  cursor: pointer;
+}
+
 .unit-suffix {
   font-size: 11px;
   color: var(--vscode-descriptionForeground);
@@ -1650,6 +1667,7 @@ button.field-button:focus-visible,
 
 .tree-view-box.is-row {
   display: flex;
+  align-items: center;
 }
 
 .tree-arrow-slot {

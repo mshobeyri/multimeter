@@ -78,7 +78,7 @@ const SuiteEditFileItem: React.FC<SuiteEditFileItemProps> = ({
     return (
         <TreeDepthContainer context={context} depth={depth} baseDepth={0}>
             <div
-                className="tree-view-box is-row"
+                className="tree-view-box tree-view-box-row is-row"
                 {...context.itemContainerWithoutChildrenProps}
             >
                 <div className="tree-arrow-slot">{arrow}</div>
