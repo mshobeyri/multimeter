@@ -237,6 +237,7 @@ export function getCanonicalOrder(docType: string | null): string[] | null {
         "title",
         "description",
         "tags",
+        "mode",
         "filter",
         "import",
         "environment",
@@ -1430,6 +1431,16 @@ export function findSuiteThenSeparatorProblems(
       column: entry.column,
     });
   };
+
+  const suiteDoc = typeof yamlDoc?.toJS === 'function' ? yamlDoc.toJS() : yamlDoc;
+  if (suiteDoc?.mode === 'sequential') {
+    for (const entry of entries) {
+      if (entry.path === 'then') {
+        push(entry, '"then" is not allowed when mode is sequential.');
+      }
+    }
+    return problems;
+  }
 
   if (entries.length === 1 && entries[0].path === 'then') {
     push(entries[0], '"then" must sit between groups of items.');

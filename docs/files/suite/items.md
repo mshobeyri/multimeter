@@ -31,7 +31,7 @@ See [Project Root Marker](../env/project-root.md) for details on setting up `mul
 
 When converting larger Postman collections, Multimeter generates `multimeter.mmt` and uses `+/` paths in generated tests and suites so files can move within the generated project without breaking imports.
 
-Use `then` in the `items` array to separate sequential execution stages. See [Execution](./execution.md).
+Use `mode: sequential` to run every item one after another. When `mode` is `parallel` (the default), use `then` in the `items` array to separate sequential execution stages. See [Execution](./execution.md).
 
 ---
 

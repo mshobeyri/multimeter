@@ -20,6 +20,8 @@ title: string                    # optional, human-readable suite name
 tags:                            # optional, for grouping
   - string
 
+mode: parallel                   # optional: parallel (default) or sequential
+
 description: string              # optional, short explanation
 
 servers:                         # optional: mock servers started before items
@@ -53,11 +55,14 @@ params:                          # optional, root-only: extra / override report 
 ## Execution Flow (`items` array)
 
 The `items` array defines the execution flow.
-- All files listed between `then` separators (or before the first one) are run in parallel.
+- `mode` is `parallel` when omitted. All files listed between `then` separators (or before the first one) are run in parallel.
 - The groups of files separated by `then` are run sequentially.
+- `mode: sequential` runs each item one after another, as if `then` sat between every item. Do not use `then` in a sequential suite.
+- Nested suites keep their own `mode`.
 - **Server files** (`type: server`) can be included — they start before items in the same stage and stop when the suite completes.
 
 Example: `[a, b, then, c]` will run `a` and `b` in parallel, and once both are finished, it will run `c`.
+Example: `mode: sequential` with `[a, b, c]` runs `a`, then `b`, then `c`.
 
 ---
 
@@ -84,9 +89,9 @@ User asks: "Create a suite that first runs `login.mmt`, and then `get_user.mmt`.
 type: suite
 title: Login and Get User
 tags: [smoke, auth]
+mode: sequential
 items:
   - ./tests/login.mmt
-  - then
   - ./tests/get_user.mmt
 ```
 

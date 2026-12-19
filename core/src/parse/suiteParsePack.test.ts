@@ -26,6 +26,27 @@ describe('suiteParsePack', () => {
         .toEqual([['a'], ['b', 'c'], ['d']]);
   });
 
+  it('splits sequential mode into one group per item', () => {
+    expect(splitSuiteGroups(['a', 'b', 'c'], 'sequential'))
+        .toEqual([['a'], ['b'], ['c']]);
+  });
+
+  it('rejects then in sequential mode', () => {
+    expect(() => splitSuiteGroups(['a', 'then', 'b'], 'sequential'))
+        .toThrow(/sequential/i);
+    expect(() => yamlToSuite('type: suite\nmode: sequential\nitems:\n  - a.mmt\n  - then\n  - b.mmt\n'))
+        .toThrow(/sequential/i);
+  });
+
+  it('parses suite mode and rejects unknown values', () => {
+    expect(yamlToSuite('type: suite\nitems:\n  - a.mmt\n').mode).toBeUndefined();
+    expect(yamlToSuite('type: suite\nmode: parallel\nitems:\n  - a.mmt\n').mode).toBe('parallel');
+    expect(yamlToSuite('type: suite\nmode: sequential\nitems:\n  - a.mmt\n  - b.mmt\n').mode)
+        .toBe('sequential');
+    expect(() => yamlToSuite('type: suite\nmode: series\nitems:\n  - a.mmt\n'))
+        .toThrow(/parallel or sequential/);
+  });
+
   it('rejects leading then', () => {
     expect(() => splitSuiteGroups(['then', 'a']))
         .toThrow(/empty group/i);

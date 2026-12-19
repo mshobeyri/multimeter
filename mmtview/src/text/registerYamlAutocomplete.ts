@@ -471,7 +471,7 @@ export function registerYamlAutocomplete(monaco: any) {
     };
 
     const suiteTestsItemFoldersCache = new Map<string, string[]>();
-    const getSuiteTestsItemSuggestions = async (): Promise<any[]> => {
+    const getSuiteTestsItemSuggestions = async (modelContent: string): Promise<any[]> => {
         if (!window?.vscode) {
             return [];
         }
@@ -482,14 +482,16 @@ export function registerYamlAutocomplete(monaco: any) {
             suiteTestsItemFoldersCache.set(folder, files);
         }
 
+        const modeLine = String(modelContent ?? '').split(/\r?\n/).find((line) => /^\s*mode\s*:/.test(line));
+        const sequential = /\bsequential\b/.test(modeLine || '');
         const suggestions = [
-            {
+            ...(sequential ? [] : [{
                 label: 'then',
                 kind: monaco.languages.CompletionItemKind.Keyword,
                 insertText: `- then`,
                 detail: 'Suite barrier',
                 documentation: 'Barrier token. Splits suite items into sequential groups.'
-            },
+            }]),
             ...files
                 .filter((p) => typeof p === 'string' && p.toLowerCase().endsWith('.mmt'))
                 .sort((a, b) => a.localeCompare(b))
@@ -969,7 +971,7 @@ export function registerYamlAutocomplete(monaco: any) {
             const inListItemLine = trimmed.startsWith('-') || trimmed === '';
             if (docType === 'suite' && inListItemLine) {
                 if (parentContext === 'items' || parentContext === 'tests') {
-                    const suggestionList = await getSuiteTestsItemSuggestions();
+                    const suggestionList = await getSuiteTestsItemSuggestions(model.getValue());
                     const wordInfo = model.getWordUntilPosition(position);
                     const wordRange = wordCompletionRange(position, wordInfo);
                     return {
@@ -1030,10 +1032,12 @@ export function registerYamlAutocomplete(monaco: any) {
                         ((key === 'internal' || key === 'external') && parentContext === 'report')
                     );
                     const isAuthTypeKey = key === 'type' && parentContext === 'auth';
+                    const isSuiteModeKey = docType === 'suite' && key === 'mode';
                     const isFormatSideKey = (key === 'request' || key === 'response' || key === 'respond')
                         && parentContext === 'format';
                     const effectiveKey = isReportLevelKey ? 'report-level'
                         : isAuthTypeKey ? 'auth-type'
+                        : isSuiteModeKey ? 'suite-mode'
                         : isFormatSideKey && key === 'request' ? 'format-value'
                         : isFormatSideKey && (key === 'response' || key === 'respond') ? 'format-response-value'
                         : isFormatSideKey ? 'format-value'
@@ -1110,7 +1114,9 @@ export function registerYamlAutocomplete(monaco: any) {
                         }
                     }
 
-                    const suggestionList = getValueSuggestions(key);
+                    const suggestionList = getValueSuggestions(
+                        docType === 'suite' && key === 'mode' ? 'suite-mode' : key,
+                    );
 
                     if (suggestionList.length > 0) {
                         return {

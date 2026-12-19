@@ -95,6 +95,37 @@ describe('suite autocomplete context', () => {
       'servers',
       'export',
       'items',
+      'mode',
     ]));
+  });
+
+  it('inserts a space before suite mode values', () => {
+    jest.resetModules();
+    jest.doMock('../workspaceStorage', () => ({
+      loadEnvVariables: () => () => undefined,
+    }));
+    (global as any).window = {
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      vscode: {postMessage: jest.fn()},
+    };
+    const monaco = {
+      languages: {
+        CompletionItemKind: {
+          Property: 9,
+          Keyword: 17,
+          Text: 0,
+          Enum: 12,
+          EnumMember: 19,
+          Snippet: 27,
+          Value: 11,
+        },
+        CompletionItemInsertTextRule: {InsertAsSnippet: 4},
+      },
+    };
+    const {KeySuggestionsByParent} = require('./AutoComplete');
+    const values = (KeySuggestionsByParent(monaco)['suite-mode'] || [])
+      .map((item: {insertText?: string}) => String(item.insertText || ''));
+    expect(values).toEqual([' parallel', ' sequential']);
   });
 });

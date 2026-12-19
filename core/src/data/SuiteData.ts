@@ -12,11 +12,20 @@ export interface SuiteYamlFilter {
   skip?: string[];
 }
 
+export type SuiteMode = 'parallel' | 'sequential';
+
 export interface SuiteData {
   type: 'suite';
   title?: string;
   description?: string;
   tags?: string[];
+  /**
+   * How direct items of this suite run.
+   * Omitted or `parallel`: items in a group run together; `then` starts the next group.
+   * `sequential`: each item waits for the previous one; `then` is not allowed.
+   * Nested suites keep their own `mode`.
+   */
+  mode?: SuiteMode;
   /** Run-root / nested-run tag filter (only + skip). */
   filter?: SuiteYamlFilter;
   import?: Record<string, string>;

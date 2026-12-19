@@ -10,11 +10,12 @@ export type SuiteImportTreeNode = {
   kind?: 'suite-file' | 'group' | 'suite-info';
   // Only on suite nodes.
   items?: string[];
+  mode?: string;
   groups?: string[][];
 };
 
 export type SuiteImportTreeResult = {
-  results: Record<string, { path: string; docType: SuiteImportDocType; items?: string[]; cycle?: boolean; error?: string }>;
+  results: Record<string, { path: string; docType: SuiteImportDocType; items?: string[]; mode?: string; cycle?: boolean; error?: string }>;
 };
 
 const stableIdFor = (kind: string, key: string) => `suite-import-node:${kind}:${key}`;
@@ -32,7 +33,13 @@ export const createGroupNode = (parentPath: string, groupIndex: number): SuiteIm
   children: [],
 });
 
-export const splitSuiteGroups = (items: string[]): string[][] => {
+export const splitSuiteGroups = (items: string[], mode?: string): string[][] => {
+  if (mode === 'sequential') {
+    return items
+      .map((raw) => String(raw ?? '').trim())
+      .filter((item) => item && item !== 'then')
+      .map((item) => [item]);
+  }
   const groups: string[][] = [];
   let current: string[] = [];
   const push = () => {

@@ -104,6 +104,7 @@ export const SuiteSchema = {
         title: { type: 'string' },
         description: { type: 'string' },
         tags: { type: 'array', items: { type: 'string' } },
+        mode: { type: 'string', enum: ['parallel', 'sequential'] },
         filter: {
             oneOf: [
                 { type: 'array', items: { type: 'string' } },

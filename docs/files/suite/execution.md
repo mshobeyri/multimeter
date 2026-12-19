@@ -1,11 +1,25 @@
 # Execution
 
 ## Sequential and Parallel Execution
-By default, all items listed in the `items` array will run in parallel. To control the flow and run items in sequential stages, use `then` to separate groups. All items between `then` separators form a group that runs in parallel. The groups themselves run sequentially, one after the other.
+By default, all items listed in the `items` array run in parallel. Set `mode: sequential` to run every item one after another, as if `then` sat between each item. Sequential suites cannot use `then`. Nested suites keep their own `mode`.
 
-Tip: against **public or rate-limited APIs**, prefer `then` between items (or keep parallel groups small). Parallel fan-out can trigger upstream overload or empty/error responses that look like flaky tests.
+To mix parallel groups and sequential stages, leave `mode` as `parallel` (or omit it) and use `then` to separate groups. All items between `then` separators form a group that runs in parallel. The groups themselves run sequentially, one after the other.
 
-Multimeter caps how many suite **test/api** items run at once across the whole suite (including nested suites) at **CPU cores × 4** (or **8** if the CPU count cannot be read). Extra items in a parallel group wait for a free slot. Use `then` when later items must wait for earlier ones to finish entirely.
+```yaml
+type: suite
+title: Sequential suite
+mode: sequential
+items:
+  - test1.mmt
+  - test2.mmt
+  - test3.mmt
+```
+
+In the example above, `test1.mmt` finishes, then `test2.mmt` runs, then `test3.mmt`. The suite tree shows **Group 1**, **Group 2**, and **Group 3**.
+
+Tip: against **public or rate-limited APIs**, prefer `mode: sequential` or `then` between items (or keep parallel groups small). Parallel fan-out can trigger upstream overload or empty/error responses that look like flaky tests.
+
+Multimeter caps how many suite **test/api** items run at once across the whole suite (including nested suites) at **CPU cores × 4** (or **8** if the CPU count cannot be read). Extra items in a parallel group wait for a free slot. Use `mode: sequential` or `then` when later items must wait for earlier ones to finish entirely.
 
 ```yaml
 type: suite

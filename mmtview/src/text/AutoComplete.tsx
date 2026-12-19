@@ -103,7 +103,7 @@ export const KeySuggestionsByParent = (monaco: any) => {
             kind: monaco.languages.CompletionItemKind.Property,
             insertText: "type: ",
             detail: 'Type of mmt file [api, env, doc, test, suite, loadtest, server, report]',
-            documentation: 'Type of mmt file, must be one of: api, env, doc, test, suite, loadtest, server, judge, report\n\t- api: Define an API\n\t- env: Define environment variables\n\t- doc: Define a documentation page (title/description/sources/theme)\n\t- test: Define a functional test (steps/stages)\n\t- suite: Orchestrate multiple .mmt files in groups split by "then"\n\t- loadtest: Run one test file with load configuration\n\t- server: Define a mock server\n\t- judge: AI judge resource (BYO model / Ollama)\n\t- report: Test/suite run results\nExample: type: loadtest',
+            documentation: 'Type of mmt file, must be one of: api, env, doc, test, suite, loadtest, server, judge, report\n\t- api: Define an API\n\t- env: Define environment variables\n\t- doc: Define a documentation page (title/description/sources/theme)\n\t- test: Define a functional test (steps/stages)\n\t- suite: Orchestrate multiple .mmt files; parallel by default, sequential with mode, or then between groups\n\t- loadtest: Run one test file with load configuration\n\t- server: Define a mock server\n\t- judge: AI judge resource (BYO model / Ollama)\n\t- report: Test/suite run results\nExample: type: loadtest',
         }];
 
     const dataImportSuggestion = {
@@ -373,6 +373,13 @@ export const KeySuggestionsByParent = (monaco: any) => {
             documentation: 'Tags for categorizing suites.',
         },
         {
+            label: "mode",
+            kind: monaco.languages.CompletionItemKind.Property,
+            insertText: "mode: parallel",
+            detail: 'Suite run mode [parallel, sequential]',
+            documentation: 'parallel (default): items in a group run together; then starts the next group. sequential: each item waits for the previous one; then is not allowed. Nested suites keep their own mode.',
+        },
+        {
             label: "filter",
             kind: monaco.languages.CompletionItemKind.Property,
             insertText: "filter:\n\tonly:\n\t\t- \n\tskip:\n\t\t- ",
@@ -413,7 +420,7 @@ export const KeySuggestionsByParent = (monaco: any) => {
             kind: monaco.languages.CompletionItemKind.Property,
             insertText: "items:\n\t- ",
             detail: 'Suite items [array]',
-            documentation: 'List of .mmt paths and the literal "then" barrier. Items in a group run in parallel; groups run sequentially.',
+            documentation: 'List of .mmt paths. In parallel mode, items in a group run together and the literal "then" starts the next group. In sequential mode, each item waits for the previous one and "then" is not allowed.',
         },
     ];
     const loadtestSuggestions = [
@@ -2122,6 +2129,22 @@ export const KeySuggestionsByParent = (monaco: any) => {
         mock: mockSuggestions,
         judge: judgeSuggestions,
         engine: engineValueSuggestions,
+        'suite-mode': [
+            {
+                label: 'parallel',
+                kind: monaco.languages.CompletionItemKind.EnumMember,
+                insertText: ' parallel',
+                detail: 'Default suite mode',
+                documentation: 'Items in a group run together. Use then to start the next group.',
+            },
+            {
+                label: 'sequential',
+                kind: monaco.languages.CompletionItemKind.EnumMember,
+                insertText: ' sequential',
+                detail: 'Run suite items one after another',
+                documentation: 'Each item waits for the previous one, as if then sat between every item. then is not allowed.',
+            },
+        ],
         services: servicesSuggestions,
         html: htmlSuggestions,
         env: envSuggestions,

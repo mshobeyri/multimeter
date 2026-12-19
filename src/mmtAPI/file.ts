@@ -399,6 +399,7 @@ type SuiteTreeNodeInfo = {
   absPath?: string;
   docType: 'suite' | 'test' | 'api' | 'env' | 'doc' | 'unknown' | 'missing';
   items?: string[];
+  mode?: string;
   cycle?: boolean;
   error?: string;
 };
@@ -455,7 +456,8 @@ export async function handleGetSuiteImportTree(
           ? js.items
           : (Array.isArray(js?.tests) ? js.tests : []);
         const strings = items.filter(t => typeof t === 'string').map(t => String(t));
-        return { path: relPath, absPath: abs, docType, items: strings };
+        const mode = js?.mode === 'sequential' || js?.mode === 'parallel' ? js.mode : undefined;
+        return { path: relPath, absPath: abs, docType, items: strings, mode };
       }
       return { path: relPath, absPath: abs, docType };
     } catch (err: any) {

@@ -105,6 +105,57 @@ describe('suiteHierarchy (core)', () => {
       });
   });
 
+  test('sequential mode puts each item in its own group and leaves nested suite mode alone', async () => {
+    const files: Record<string, string> = {
+      '/repo/root.mmt': ['type: suite', 'mode: sequential', 'items:', '  - ./child.mmt', '  - ./second.test.mmt'].join('\n'),
+      '/repo/child.mmt': ['type: suite', 'items:', '  - ./first.test.mmt', '  - ./parallel.test.mmt'].join('\n'),
+      '/repo/first.test.mmt': 'type: test\n',
+      '/repo/parallel.test.mmt': 'type: test\n',
+      '/repo/second.test.mmt': 'type: test\n',
+    };
+    const fileLoader = async (p: string) => files[p] ?? '';
+
+    const tree = await buildSuiteHierarchyFromSuiteFile({
+      suiteFilePath: '/repo/root.mmt',
+      suiteRawText: files['/repo/root.mmt'],
+      fileLoader,
+    });
+
+    expect(tree.children).toEqual([
+      {
+        kind: 'group',
+        id: 'suite-node:0',
+        label: 'Group 1',
+        children: [
+          {
+            kind: 'suite',
+            id: 'suite-node:0.0',
+            path: '/repo/child.mmt',
+            children: [
+              {
+                kind: 'group',
+                id: 'suite-node:0.0.0',
+                label: 'Group 1',
+                children: [
+                  {kind: 'test', id: 'suite-node:0.0.0.0', path: '/repo/first.test.mmt', title: undefined},
+                  {kind: 'test', id: 'suite-node:0.0.0.1', path: '/repo/parallel.test.mmt', title: undefined},
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        kind: 'group',
+        id: 'suite-node:1',
+        label: 'Group 2',
+        children: [
+          {kind: 'test', id: 'suite-node:1.0', path: '/repo/second.test.mmt', title: undefined},
+        ],
+      },
+    ]);
+  });
+
   test('suite hierarchy preserves groups and duplicate tests in nested suites', async () => {
     const files: Record<string, string> = {
       '/repo/suite.mmt': ['type: suite', 'items:', '  - suite1.mmt'].join('\n'),

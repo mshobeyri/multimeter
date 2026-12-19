@@ -67,6 +67,47 @@ describe('runner suite', () => {
     expect(startC).toBeGreaterThan(endB);
   });
 
+  it('runs sequential mode items one after another', async () => {
+    const events: string[] = [];
+
+    const fileLoader = async (p: string) => {
+      if (p.endsWith('suite.mmt')) {
+        return `type: suite\nmode: sequential\nitems:\n  - a.mmt\n  - b.mmt\n`;
+      }
+      if (p.endsWith('a.mmt')) {
+        return `type: test\nsteps:\n  - print: a\n`;
+      }
+      if (p.endsWith('b.mmt')) {
+        return `type: test\nsteps:\n  - print: b\n`;
+      }
+      return '';
+    };
+
+    const res = await runFile({
+      fileType: 'path',
+      file: 'suite.mmt',
+      filePath: '/tmp/suite.mmt',
+      fileLoader,
+      jsRunner: async (ctx: any) => {
+        const t = String(ctx?.title);
+        events.push(`start:${t}`);
+        if (t.includes('a')) {
+          await new Promise(r => setTimeout(r, 40));
+        }
+        events.push(`end:${t}`);
+        ctx?.logger('info', 'ok');
+      },
+      logger: () => {},
+    } as any);
+
+    expect(res.docType).toBe('suite');
+    const startA = events.findIndex(e => e.startsWith('start:') && e.includes('a'));
+    const endA = events.findIndex(e => e.startsWith('end:') && e.includes('a'));
+    const startB = events.findIndex(e => e.startsWith('start:') && e.includes('b'));
+    expect(startA).toBeGreaterThanOrEqual(0);
+    expect(startB).toBeGreaterThan(endA);
+  });
+
   it('continues on check failure but stops on assert failure', async () => {
     const fileLoader = async (p: string) => {
       if (p.endsWith('suite.mmt')) {
