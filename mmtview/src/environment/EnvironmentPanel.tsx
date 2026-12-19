@@ -362,7 +362,7 @@ const EnvironmentPanel: React.FC<EnvironmentPanelProps> = ({ content, setContent
             <div className="api-swipe-page api-swipe-page--test">
               <div className="panel-page">
                 <PanelRunHeader
-                  icon="server-environment"
+                  icon="file-globe"
                   title="Environment"
                   actions={
                       <HeaderAction

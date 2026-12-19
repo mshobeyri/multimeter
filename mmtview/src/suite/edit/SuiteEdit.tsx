@@ -25,7 +25,7 @@ const SUITE_EDIT_TABS = [
   { id: 'items' as const, label: 'Items', icon: 'beaker' },
   { id: 'filter' as const, label: 'Filter', icon: 'filter' },
   { id: 'servers' as const, label: 'Servers', icon: 'server-environment' },
-  { id: 'environment' as const, label: 'Environment', icon: 'symbol-namespace' },
+  { id: 'environment' as const, label: 'Environment', icon: 'file-globe' },
   { id: 'exports' as const, label: 'Exports', icon: 'export' },
 ];
 

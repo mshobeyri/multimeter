@@ -8,7 +8,7 @@ Multimeter projects are folders of YAML `.mmt` files. The top-level `type` field
 |---|---|---|---|
 | $(symbol-method) | `api` | Single HTTP / WebSocket / GraphQL / gRPC request | [API](./files/api/index.md) |
 | $(beaker) | `test` | Executable flow with steps and assertions | [Test](./files/test/index.md) |
-| $(server-environment) | `env` | Variables, presets, certificates | [Environment](./files/env/index.md) |
+| $(file-globe) | `env` | Variables, presets, certificates | [Environment](./files/env/index.md) |
 | $(layers) | `suite` | Group and run tests or other suites | [Suite](./files/suite/index.md) |
 | $(book) | `doc` | Generate API documentation | [Doc](./files/doc/index.md) |
 | $(server) | `server` | Mock server endpoints | [Mock Server](./files/server/index.md) |

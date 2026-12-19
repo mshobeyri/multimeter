@@ -14,7 +14,7 @@ Edit mode shows a tab bar with six tabs:
 | {{btn:beaker:Items}} | Suite item tree — add, reorder, and group entries; **Sequential** writes `mode: sequential` and removes `then`; `then` separators create parallel stages when `mode` is `parallel` |
 | {{btn:filter:Filter}} | `filter.only` / `filter.skip` tags that decide which items run |
 | {{btn:server-environment:Servers}} | Mock server files (`type: server`) started at the beginning of this suite |
-| {{btn:symbol-namespace:Environment}} | Preset, env file, and inline variable overrides for the suite run |
+| {{btn:file-globe:Environment}} | Preset, env file, and inline variable overrides for the suite run |
 | {{btn:export:Exports}} | Report export paths (HTML, Markdown, MMT, JUnit) and `params` |
 
 ### Overview

@@ -2,7 +2,7 @@
 
 ![Environment variables panel — presets and variables table](../../screenshots/environment-variables-panel.png)
 
-Open the Multimeter sidebar and choose **Environment Variables** ({{btn:server-environment:Environment Variables}}), or run **Multimeter: Focus Environment Variables**. This panel holds workspace runtime variables and presets used by API runs, tests, and suites.
+Open the Multimeter sidebar and choose **Environment Variables** ({{btn:file-globe:Environment Variables}}), or run **Multimeter: Focus Environment Variables**. This panel holds workspace runtime variables and presets used by API runs, tests, and suites.
 
 Toolbar actions (top right of the view):
 
@@ -19,7 +19,7 @@ When an environment file defines preset groups, they appear under **Presets**. E
 
 | Column | What it shows |
 |---|---|
-| **Name** | Variable name — referenced as `e:name` or `<<e:name>>` in tests and APIs |
+| **Name** | Variable name — referenced as `e:name` or `<<e:name>>` in tests and APIs. File variables show a file icon with a globe. |
 | **Label** | Selected choice from the env file definition (dropdown when the variable has choices) |
 | **Value** | Environment value — edit inline when the variable allows it. Editing a file value marks the row as manual. File-backed `./….mmt` [live variables](./live-variables.md) show a clickable `(live)` chip that opens the target file |
 

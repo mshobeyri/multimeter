@@ -16,7 +16,7 @@ Click {{btn:edit:Edit Load Test}} in the top bar to switch to edit mode. Use the
 | {{btn:references:Imports}} | Top-level `import` map (data files) |
 | {{btn:beaker:Test}} | Path to the `type: test` file to run under load |
 | {{btn:dashboard:Load}} | `threads`, `repeat`, and `rampup` settings |
-| {{btn:symbol-namespace:Environment}} | Preset, env file, and inline variable overrides |
+| {{btn:file-globe:Environment}} | Preset, env file, and inline variable overrides |
 | {{btn:export:Exports}} | Report output paths (`.html`, `.xml`, `.md`, `.mmt`) |
 
 ### Overview

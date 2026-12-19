@@ -1792,7 +1792,7 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                     <div className="meta-block">
                         {environment.preset && (
                             <div className="meta-row">
-                                <span className="codicon codicon-symbol-namespace meta-icon" aria-hidden />
+                                <span className="codicon codicon-file-globe meta-icon" aria-hidden />
                                 <span>Preset: <code>{environment.preset}</code></span>
                             </div>
                         )}

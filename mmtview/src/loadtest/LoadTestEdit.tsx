@@ -17,7 +17,7 @@ const LOADTEST_EDIT_TABS = [
   { id: 'imports' as const, label: 'Imports', icon: 'references' },
   { id: 'test' as const, label: 'Test', icon: 'beaker' },
   { id: 'load' as const, label: 'Load', icon: 'dashboard' },
-  { id: 'environment' as const, label: 'Environment', icon: 'symbol-namespace' },
+  { id: 'environment' as const, label: 'Environment', icon: 'file-globe' },
   { id: 'exports' as const, label: 'Exports', icon: 'export' },
 ];
 

@@ -344,7 +344,7 @@
             "path": "files/env/reference.md"
           }
         ],
-        "icon": "server-environment"
+        "icon": "file-globe"
       },
       {
         "title": "Suite",
