@@ -978,6 +978,86 @@ button:focus {
   font-size: 16px;
 }
 
+.tree-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.tree-row-action {
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.tree-row-action .codicon {
+  font-size: 16px;
+}
+
+.tree-row-action-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Codicons sit inside 16px with inner padding; match that optical size. */
+.tree-first-fail-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  color: inherit;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.tree-row-action:has(.tree-first-fail-icon) {
+  padding-right: 4px;
+}
+
+.tree-row-action-tip {
+  position: fixed;
+  z-index: 10000;
+  transform: translateX(-50%);
+  max-width: min(280px, 70vw);
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--vscode-editorHoverWidget-background, #252526);
+  color: var(--vscode-editorHoverWidget-foreground, #cccccc);
+  border: 1px solid var(--vscode-editorHoverWidget-border, #454545);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Actions stay in layout so hover does not shift the row; they appear on hover/focus. */
+.tree-view-box-row .tree-row-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.tree-view-box-row:hover .tree-row-actions,
+.tree-view-box-row:focus-within .tree-row-actions,
+.tree-row-actions:hover,
+.tree-row-actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .tree-view-box-row .tree-row-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-view-box-row .tree-row-actions {
+    transition: none;
+  }
+}
+
 /* Field/inline small icon button used next to inputs.
    Must beat the global `button` primary chrome (blue fill / white text). */
 button.field-button,

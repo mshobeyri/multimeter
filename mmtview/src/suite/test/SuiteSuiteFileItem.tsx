@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { TreeItem } from 'react-complex-tree';
 import { StepStatus } from '../../shared/types';
 import { openRelativeFile } from '../../vsAPI';
-import TreeRunButton from '../../components/TreeRunButton';
+import TreeRowActions from '../../components/TreeRowActions';
 import {
     handleSuiteFileLabelActivate,
     isOpenFileModifier,
@@ -34,7 +34,7 @@ interface SuiteSuiteFileItemProps {
     displayPath?: string;
     /** Included for tree-row memo when pause toggles running → pause icons. */
     paused?: boolean;
-    /** Click the failed icon to open down to the first failed case. */
+    /** Open down to the first failed case (hover action). */
     onRevealFailure?: () => void;
     /** Non-zero when this row is the revealed case. */
     revealToken?: number;
@@ -125,19 +125,21 @@ const SuiteSuiteFileItem: React.FC<SuiteSuiteFileItemProps> = ({
                         <StatusGlyph
                             icon={statusIcon.icon}
                             color={statusIcon.color}
-                            title={status === 'failed' && onRevealFailure ? 'Failed - click to open the first failed case' : statusIcon.title}
+                            title={statusIcon.title}
                             spin={hierarchyLoading && !isMissing}
-                            onActivate={status === 'failed' && !isMissing && !hierarchyLoading ? onRevealFailure : undefined}
                         />
                         <SuiteKindIcon kind="suite" />
                         {labelPath}
                     </div>
-                    {onRun && !isMissing && (
-                        <TreeRunButton
+                    {!isMissing && (
+                        <TreeRowActions
+                            onRevealFailure={status === 'failed' && !hierarchyLoading ? onRevealFailure : undefined}
+                            onOpenFile={() => openRelativeFile(data.path)}
+                            openFileTitle="Go to suite"
                             onRun={onRun}
                             onRunInCore={onRunInCore}
-                            title={runButtonTitle}
-                            disabled={runDisabled}
+                            runTitle={runButtonTitle}
+                            runDisabled={runDisabled}
                         />
                     )}
                 </div>

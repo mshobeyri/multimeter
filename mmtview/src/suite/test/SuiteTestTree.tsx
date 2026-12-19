@@ -586,7 +586,7 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
     );
   }, [treeData.items, statusFilter, runStateById]);
 
-  // Click the failed icon on a row: open boxes down to its first failed case.
+  // Hover action on a failed row: open boxes down to its first failed case.
   const [revealRequest, setRevealRequest] = useState<{ startId: string; nonce: number } | null>(null);
   const [revealedItem, setRevealedItem] = useState<{ id: string; token: number } | null>(null);
   const revealNonceRef = useRef(0);
