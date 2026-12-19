@@ -627,6 +627,37 @@ span.vertical.disabled:active {
   flex-shrink: 0;
 }
 
+.report-step .report-step-copy {
+  padding: 2px 4px;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.report-step .report-step-copy .codicon {
+  font-size: 14px;
+}
+
+.report-step:hover .report-step-copy,
+.report-step:focus-within .report-step-copy {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .report-step .report-step-copy {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-step .report-step-copy {
+    transition: none;
+  }
+}
+
 .report-step-body {
   margin: 0 12px 8px;
   padding-left: 32px;
