@@ -2,6 +2,42 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.53.0-pre]
+
+Pre-release. VS Code extension `1.53.0`; Testlight CLI and MCP `1.53.0-pre` on `@pre`.
+
+### Samples / gallery
+
+- Ship runnable built-in samples, and let files, CLI, and MCP refer to them as `mmt-gallery:`
+- Add GraphQL and SOAP routes on the Multimeter test server, and point those gallery samples at `https://test.mmt.dev`
+
+### Suites / reports
+
+- Add suite `mode: parallel` or `sequential`
+- Show suite tree run, go-to-file, and first-fail actions on row hover
+- Add hover copy on report steps
+- Allow `title`, `details`, and `report` beside an inline `check` or `assert`
+
+### Editor / environment
+
+- Show the current YAML / UI layout in a title-bar menu, including global layout choices
+- Add a title-bar button to open the project env file
+- Use a file-and-globe icon for env files and variables
+
+### API tester
+
+- Polish the request mode control, and switch to Edit when editing in Telescope
+- Limit Copy as to API files
+- Fix GraphQL Send so the tester posts the operation body
+
+### Test server
+
+- Use Web Crypto for random bytes so the Cloudflare Worker can deploy
+
+### README
+
+- Tighten the README intro, add the Glama MCP score badge, and remove demo download links
+
 ## [1.52.2]
 
 Stable release of the 1.52.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.52.2` on `@latest`.
