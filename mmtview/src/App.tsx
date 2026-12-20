@@ -418,6 +418,9 @@ const App: React.FC = () => {
       }
 
       if (message.command === "multimeter.mmt.show.panel") {
+        if (typeof message.yamlPaneSize === "string" && message.yamlPaneSize.trim()) {
+          yamlPaneSizeRef.current = parseYamlPaneSize(message.yamlPaneSize);
+        }
         const width = getLayoutWidth();
         if (message.panelId === "full") {
           applyConfiguredSplit(width);

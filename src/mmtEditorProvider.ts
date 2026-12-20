@@ -137,8 +137,21 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
     this.postMessageToPanel(activePanel, message);
   }
 
-  public showPanel(panelId: EditorLayoutMode) {
-    const message = {command: 'multimeter.mmt.show.panel', panelId};
+  public showPanel(
+      panelId: EditorLayoutMode, scope: 'active'|'all' = 'active',
+      yamlPaneSize?: string) {
+    const message = yamlPaneSize ?
+        {command: 'multimeter.mmt.show.panel', panelId, yamlPaneSize} :
+        {command: 'multimeter.mmt.show.panel', panelId};
+
+    if (scope === 'all') {
+      this.activeWebviewPanels.forEach(panel => {
+        this.setPanelLayout(panel, panelId);
+        this.postMessageToPanel(panel, message);
+      });
+      this.syncActiveLayoutContext();
+      return;
+    }
 
     const activePanel =
         Array.from(this.activeWebviewPanels).find(panel => panel.active);

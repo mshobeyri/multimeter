@@ -9,6 +9,11 @@ import {convertUriToMmt} from './mmtAPI/convertToMmt';
 import {convertUriToPostman} from './mmtAPI/convertToPostman';
 import {openProjectRootEnvFile} from './mmtAPI/file';
 import {MmtDocumentLinkProvider} from './mmtDocumentLinkProvider';
+import {
+  editorLayoutFromYamlPaneSize,
+  yamlPaneSplitSetting,
+  yamlSplitForGlobalBoth,
+} from './editorLayout';
 import {MmtEditorProvider} from './mmtEditorProvider';
 import CachePanel from './panels/CachePanel';
 import ConnectionsPanel from './panels/ConnectionsPanel';
@@ -94,8 +99,12 @@ function registerEditorProvider(
 
   mmtviewPanel.syncDefaultLayoutContext();
 
+  rememberYamlSplit(context);
   context.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration(event => {
+        if (event.affectsConfiguration('multimeter.editor.yamlPaneSize')) {
+          rememberYamlSplit(context);
+        }
         if (event.affectsConfiguration('multimeter.body.auto.format') ||
             event.affectsConfiguration('multimeter.body.lineNumbers') ||
             event.affectsConfiguration('multimeter.editor.fontSize') ||
@@ -117,6 +126,27 @@ function registerEditorProvider(
   context.subscriptions.push(
       vscode.commands.registerCommand('multimeter.mmt.show.ui', () => {
         mmtviewPanel.showPanel('ui');
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.mmt.layout.global.full', () => {
+        const value = yamlSplitForGlobalBoth(
+            currentYamlPaneSize(),
+            context.globalState.get(LAST_YAML_SPLIT_KEY));
+        return applyYamlPaneSizeToAllFiles(mmtviewPanel, value);
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.mmt.layout.global.yaml', () => {
+        return applyYamlPaneSizeToAllFiles(mmtviewPanel, 'Only YAML');
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.mmt.layout.global.ui', () => {
+        return applyYamlPaneSizeToAllFiles(mmtviewPanel, 'Only UI');
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.mmt.layout.settings', () => {
+        return vscode.commands.executeCommand(
+            'workbench.action.openSettings',
+            'multimeter.editor.yamlPaneSize');
       }));
   context.subscriptions.push(
       vscode.commands.registerCommand('multimeter.sendRequest', () => {
@@ -391,6 +421,27 @@ function isMmtFamilyUri(uri: vscode.Uri): boolean {
       lowerPath.endsWith('.https') || lowerPath.endsWith('.bru') ||
       lowerPath.endsWith('.bruno') || isBrunoJsonPath(lowerPath) ||
       isSpecFamilyPath(lowerPath);
+}
+
+const LAST_YAML_SPLIT_KEY = 'multimeter.editor.lastYamlSplit';
+
+function currentYamlPaneSize(): unknown {
+  return vscode.workspace.getConfiguration('multimeter').get('editor.yamlPaneSize');
+}
+
+function rememberYamlSplit(context: vscode.ExtensionContext): void {
+  const split = yamlPaneSplitSetting(currentYamlPaneSize());
+  if (split) {
+    void context.globalState.update(LAST_YAML_SPLIT_KEY, split);
+  }
+}
+
+async function applyYamlPaneSizeToAllFiles(
+    panel: MmtEditorProvider, value: string): Promise<void> {
+  await vscode.workspace.getConfiguration('multimeter')
+      .update(
+          'editor.yamlPaneSize', value, vscode.ConfigurationTarget.Global);
+  panel.showPanel(editorLayoutFromYamlPaneSize(value), 'all', value);
 }
 
 function mmtViewTypeForUri(uri: vscode.Uri): string {

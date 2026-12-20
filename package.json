@@ -402,6 +402,40 @@
           "dark": "res/layout-ui-dark.svg"
         }
       },
+
+      {
+        "command": "multimeter.mmt.layout.global.full",
+        "title": "Global YAML and UI",
+        "category": "Multimeter",
+        "icon": {
+          "light": "res/layout-split-light.svg",
+          "dark": "res/layout-split-dark.svg"
+        }
+      },
+      {
+        "command": "multimeter.mmt.layout.global.yaml",
+        "title": "Global YAML only",
+        "category": "Multimeter",
+        "icon": {
+          "light": "res/layout-yaml-light.svg",
+          "dark": "res/layout-yaml-dark.svg"
+        }
+      },
+      {
+        "command": "multimeter.mmt.layout.global.ui",
+        "title": "Global UI only",
+        "category": "Multimeter",
+        "icon": {
+          "light": "res/layout-ui-light.svg",
+          "dark": "res/layout-ui-dark.svg"
+        }
+      },
+      {
+        "command": "multimeter.mmt.layout.settings",
+        "title": "Settings",
+        "category": "Multimeter",
+        "icon": "$(gear)"
+      },
       {
         "command": "multimeter.mmt.show.full",
         "title": "YAML and UI",
@@ -716,6 +750,22 @@
         {
           "command": "multimeter.mmt.show.ui",
           "group": "1_layout@3"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.full",
+          "group": "2_all@1"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.yaml",
+          "group": "2_all@2"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.ui",
+          "group": "2_all@3"
+        },
+        {
+          "command": "multimeter.mmt.layout.settings",
+          "group": "3_settings@1"
         }
       ],
       "multimeter.mmt.layout.yaml": [
@@ -730,6 +780,22 @@
         {
           "command": "multimeter.mmt.show.ui",
           "group": "1_layout@3"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.full",
+          "group": "2_all@1"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.yaml",
+          "group": "2_all@2"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.ui",
+          "group": "2_all@3"
+        },
+        {
+          "command": "multimeter.mmt.layout.settings",
+          "group": "3_settings@1"
         }
       ],
       "multimeter.mmt.layout.ui": [
@@ -744,6 +810,22 @@
         {
           "command": "multimeter.mmt.show.ui",
           "group": "1_layout@3"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.full",
+          "group": "2_all@1"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.yaml",
+          "group": "2_all@2"
+        },
+        {
+          "command": "multimeter.mmt.layout.global.ui",
+          "group": "2_all@3"
+        },
+        {
+          "command": "multimeter.mmt.layout.settings",
+          "group": "3_settings@1"
         }
       ],
       "editor/title": [

@@ -1,6 +1,8 @@
 import {
   editorLayoutFromYamlPaneSize,
   isEditorLayoutMode,
+  yamlPaneSplitSetting,
+  yamlSplitForGlobalBoth,
 } from './editorLayout';
 
 describe('editorLayoutFromYamlPaneSize', () => {
@@ -16,6 +18,18 @@ describe('editorLayoutFromYamlPaneSize', () => {
     expect(editorLayoutFromYamlPaneSize('400px')).toBe('full');
     expect(editorLayoutFromYamlPaneSize(40)).toBe('full');
     expect(editorLayoutFromYamlPaneSize(undefined)).toBe('full');
+  });
+});
+
+describe('yamlSplitForGlobalBoth', () => {
+  it('keeps the current split, otherwise the last split, otherwise 50%-50%', () => {
+    expect(yamlPaneSplitSetting('40%-60%')).toBe('40%-60%');
+    expect(yamlPaneSplitSetting('400px')).toBe('400px');
+    expect(yamlPaneSplitSetting(30)).toBe('30%-70%');
+    expect(yamlPaneSplitSetting('Only YAML')).toBeUndefined();
+    expect(yamlSplitForGlobalBoth('40%-60%', '20%-80%')).toBe('40%-60%');
+    expect(yamlSplitForGlobalBoth('Only UI', '30%-70%')).toBe('30%-70%');
+    expect(yamlSplitForGlobalBoth('Only YAML', undefined)).toBe('50%-50%');
   });
 });
 

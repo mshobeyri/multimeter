@@ -70,7 +70,7 @@ The editor title bar (top right of the `.mmt` tab) shows the current layout. Cli
 | {{btn:globe:Show Environment Variables}} | Open the Environment Variables panel |
 | {{btn:file-globe:Open Project Environment File}} | Open the project env file that `+/` imports resolve from for the current file |
 
-The layout menu lists each mode with its icon and label. The default is both at 50%/50%. Change that with `multimeter.editor.yamlPaneSize` (percentage splits, `Only YAML`, `Only UI`, or fixed YAML widths).
+The layout menu lists each mode with its icon and label. The first three items change the current file. Below the separator, **Global YAML and UI**, **Global YAML only**, and **Global UI only** update the global `multimeter.editor.yamlPaneSize` setting and apply it to every open editor. **Global YAML and UI** restores the last split from that setting, or `50%-50%` when the last setting was YAML only or UI only. **Settings** at the end of the menu opens that setting. The default is both at 50%/50%.
 
 **Open Project Environment File** walks up from the current file the same way `+/` imports do, then opens that `multimeter.mmt` (or the configured workspace env file when that is the fallback root). See [Project root](./files/env/project-root.md).
 
