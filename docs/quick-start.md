@@ -21,7 +21,7 @@ See **[Panels](./panels/index.md)** for Temp Files, Get Started, Mock Server, Co
 Create a draft from [Temp Files](./panels/temp-files.md) → **New MMT file** (or Command Palette **New Multimeter File**). When a file has no `type:` yet, Multimeter shows the empty page instead of the full editor:
 
 1. **Select type** — click a type icon such as {{btn:symbol-method:API}} or {{btn:beaker:Test}} to write `type: …` and open that editor
-2. **Gallery** — or click a sample card; it fills the file with a working snippet you can run immediately
+2. **Gallery** — or click a sample card; it fills the file with a working snippet you can run immediately. Suite, doc, and load test cards refer to built-in files such as `mmt-gallery:simple_get_test.mmt`
 
 ## 3. Create an API file
 

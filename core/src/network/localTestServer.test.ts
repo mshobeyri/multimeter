@@ -54,6 +54,34 @@ describe('handleLocalTestServerHttp', () => {
     expect(body.body).toEqual({hello: 'world'});
   });
 
+  it('answers GraphQL country queries and SOAP country lookup', async () => {
+    const graphql = await handleLocalTestServerHttp({
+      method: 'POST',
+      url: `https://${LOCAL_MMT_DEV_HOST}/graphql`,
+      headers: {'Content-Type': 'application/json'},
+      bodyText: JSON.stringify({
+        query: 'query { countries { code name capital } country(code: "NL") { name } }',
+      }),
+    });
+    expect(graphql.status).toBe(200);
+    const graphqlBody = JSON.parse(String(graphql.body));
+    expect(graphqlBody.data.countries[0]).toEqual({
+      code: 'AD',
+      name: 'Andorra',
+      capital: 'Andorra la Vella',
+    });
+    expect(graphqlBody.data.country).toEqual({name: 'Netherlands'});
+
+    const soap = await handleLocalTestServerHttp({
+      method: 'POST',
+      url: `https://${LOCAL_MMT_DEV_HOST}/soap`,
+      headers: {'Content-Type': 'text/xml; charset=utf-8'},
+      bodyText: '<soap:Envelope><soap:Body><CountryName><sCountryISOCode>NL</sCountryISOCode></CountryName></soap:Body></soap:Envelope>',
+    });
+    expect(soap.status).toBe(200);
+    expect(String(soap.body)).toContain('<m:CountryNameResult>Netherlands</m:CountryNameResult>');
+  });
+
   it('returns status codes and sample JSON', async () => {
     const status = await handleLocalTestServerHttp({
       method: 'GET',

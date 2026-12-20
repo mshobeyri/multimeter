@@ -3,6 +3,8 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 import {findProjectRootSync} from 'mmt-core/util/fileHelper';
+import {isBundledSamplePath} from 'mmt-core/samples/bundledSamples';
+import {sampleUri} from './samples/sampleDocuments';
 
 function findProjectRoot(startPath: string): string | undefined {
   return findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join)
@@ -11,6 +13,9 @@ function findProjectRoot(startPath: string): string | undefined {
 
 function resolveImportPath(basePath: string, importPath: string): string {
   const trimmed = (importPath || '').trim();
+  if (isBundledSamplePath(trimmed)) {
+    return trimmed;
+  }
   if (trimmed.startsWith('+/')) {
     const root = findProjectRoot(basePath);
     if (!root) {
@@ -115,23 +120,44 @@ export class MmtDocumentLinkProvider implements vscode.DocumentLinkProvider {
         continue;
       }
       const resolved = resolveImportPath(basePath, importEntry.path);
-      if (!resolved || !fs.existsSync(resolved)) {
+      const sampleTarget = sampleUri(resolved);
+      if (!resolved || (!sampleTarget && !fs.existsSync(resolved))) {
         continue;
       }
       const range = new vscode.Range(ref.line, ref.startCol, ref.line, ref.endCol);
-      const link = new vscode.DocumentLink(range, vscode.Uri.file(resolved));
+      const link = new vscode.DocumentLink(range, sampleTarget ?? vscode.Uri.file(resolved));
       link.tooltip = importEntry.path;
       links.push(link);
+    }
+
+    // Links for mmt-gallery: paths, including comments that point at a sample.
+    const lines = normalizeYamlLines(text);
+    const galleryRef = /mmt-gallery:[A-Za-z0-9._-]+/g;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let hit: RegExpExecArray | null;
+      galleryRef.lastIndex = 0;
+      while ((hit = galleryRef.exec(line)) !== null) {
+        const target = sampleUri(hit[0]);
+        if (!target) {
+          continue;
+        }
+        const range = new vscode.Range(i, hit.index, i, hit.index + hit[0].length);
+        const link = new vscode.DocumentLink(range, target);
+        link.tooltip = hit[0];
+        links.push(link);
+      }
     }
 
     // Links for import: alias: path → resolved file
     for (const [, entry] of imports) {
       const resolved = resolveImportPath(basePath, entry.path);
-      if (!resolved || !fs.existsSync(resolved)) {
+      const sampleTarget = sampleUri(resolved);
+      if (!resolved || (!sampleTarget && !fs.existsSync(resolved))) {
         continue;
       }
       const range = new vscode.Range(entry.line, entry.startCol, entry.line, entry.endCol);
-      const link = new vscode.DocumentLink(range, vscode.Uri.file(resolved));
+      const link = new vscode.DocumentLink(range, sampleTarget ?? vscode.Uri.file(resolved));
       link.tooltip = resolved;
       links.push(link);
     }

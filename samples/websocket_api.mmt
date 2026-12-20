@@ -1,0 +1,11 @@
+type: api
+title: WebSocket echo
+description: Send a message to the test WebSocket echo server
+inputs:
+  greeting: Hello from Multimeter!
+outputs:
+  reply: body
+url: wss://test.mmt.dev/ws
+protocol: ws
+format: text
+body: i:greeting

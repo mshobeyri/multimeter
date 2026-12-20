@@ -16,6 +16,9 @@ Prefer call [`require`](./call.md#require) (or soft [`expect`](./call.md#expect)
 ```yaml
 - assert: ${doLogin.status} == 200
 - assert: ${profile.token} != omit
+- assert: ${doLogin.status} == 200
+  title: Login status
+  report: all
 ```
 
 Object form (same fields as check):

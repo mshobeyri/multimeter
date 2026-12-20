@@ -15,6 +15,7 @@ import {
 } from '../mmtAPI/mockRunner';
 import {onRunFinished, onRunStarted} from '../runStatusBar';
 import {resolveWorkspaceEnvMap} from 'mmt-core/env/workspaceEnvVars';
+import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 
 type ServerType = 'http' | 'https' | 'ws' | 'mmt';
 
@@ -299,7 +300,7 @@ export default class MockServerPanel implements vscode.WebviewViewProvider,
             'MMT Mock Server requires a server file. Use "Choose file…" in the panel.');
         return;
       }
-      if (!fs.existsSync(filePath)) {
+      if (!readBundledSample(filePath) && !fs.existsSync(filePath)) {
         vscode.window.showErrorMessage(
             `MMT mock server file not found: ${filePath}`);
         return;

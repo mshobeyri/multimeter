@@ -1,6 +1,6 @@
 # if
 
-Conditionally run nested steps based on an expression. The true branch is `steps:`; an optional `else:` runs when the condition is false. There is no `elseif` — nest another `if` inside `else` when you need more branches.
+Conditionally run nested steps based on an expression. The true branch is `steps:`; an optional `else:` runs when the condition is false. There is no `elseif` — nest another `if` inside `else` when you need more branches. An `if` step has no `report` field — set `report` on the nested check, assert, call, or http steps.
 
 Combine two (or more) comparisons with `&&` (and) or `||` (or). `&&` binds tighter than `||`. Surround `&&` / `||` with spaces. Conditions use the same [operators](../operators.md) as [check](./check.md).
 

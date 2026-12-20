@@ -1,0 +1,26 @@
+type: api
+title: SOAP country name
+description: Ask the Multimeter test server for a country name
+inputs:
+  iso_code: NL
+outputs:
+  name: "body.soap:Envelope.soap:Body.m:CountryNameResponse.m:CountryNameResult"
+url: https://test.mmt.dev/soap
+method: post
+format: xml
+headers:
+  Content-Type: text/xml; charset=utf-8
+  SOAPAction: '""'
+body:
+  _declaration:
+    _attributes:
+      version: "1.0"
+      encoding: utf-8
+  soap:Envelope:
+    _attributes:
+      xmlns:soap: http://schemas.xmlsoap.org/soap/envelope/
+    soap:Body:
+      CountryName:
+        _attributes:
+          xmlns: https://test.mmt.dev/soap
+        sCountryISOCode: i:iso_code

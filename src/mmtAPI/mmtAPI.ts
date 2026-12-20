@@ -19,6 +19,7 @@ import {
   apiParsePack,
   resolveApiRequest,
 } from 'mmt-core';
+import {isBundledSamplePath} from 'mmt-core/samples/bundledSamples';
 import {
   getCachedSuiteHierarchy,
   getCachedTestHierarchyNode,
@@ -626,7 +627,9 @@ export const messageReceived = async (
       }
       try {
         // Make it absolute for proper relative resolution.
-        const filePath = path.resolve(path.dirname(document.uri.fsPath), filename);
+        const filePath = isBundledSamplePath(filename) ?
+            filename.trim() :
+            path.resolve(path.dirname(document.uri.fsPath), filename);
 
         // Prefer the open suite's FileStore (shared with Start warmup).
         const openSuitePath = document.uri.fsPath;

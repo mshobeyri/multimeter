@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import {suiteHierarchy} from 'mmt-core';
 import {findProjectRootSync} from 'mmt-core/util/fileHelper';
+import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 import type {FileLoader} from 'mmt-core/runner/runConfig';
 import type {SuiteHierarchyTree} from 'mmt-core/data/SuiteData';
 
@@ -37,6 +38,10 @@ function cacheKey(suiteFilePath: string, leafPrefix?: string, maxDepth?: number)
 export async function stampFile(filePath: string): Promise<string> {
   if (!filePath) {
     return '';
+  }
+  const sample = readBundledSample(filePath);
+  if (sample !== undefined) {
+    return `${filePath}:sample:${sample.length}`;
   }
   const open = vscode.workspace.textDocuments.find(
       (doc) => doc.uri.scheme === 'file' && doc.uri.fsPath === filePath);

@@ -24,19 +24,15 @@ Write a single comparison string: `actual operator expected`. Combine clauses wi
 - check: ${a.status} == 200 && ${a.token} != omit
 ```
 
-> **Important:** The inline form is the whole value of `check`. `title`, `details` and `report` are **not** sibling keys of `check:` — to use any of them, switch to the [object form](#object-form):
-> ```yaml
-> # Wrong: title next to an inline check
-> - check: ${doLogin.status} == 200
->   title: Login status
->
-> # Right: object form
-> - check:
->     title: Login status
->     actual: ${doLogin.status}
->     operator: ==
->     expected: 200
-> ```
+`title`, `details`, and `report` can sit beside an inline comparison:
+
+```yaml
+- check: ${doLogin.status} == 200
+  title: Login status
+  report: all
+```
+
+`if`, `for`, `repeat`, `delay`, and `print` have no `report` field. Put `report` on the check, assert, call, or http step that should appear in the Report list.
 
 > **Note:** Values referencing step ids, loop variables, or JS-scoped variables must use `${...}`:
 > ```yaml
@@ -50,7 +46,7 @@ Write a single comparison string: `actual operator expected`. Combine clauses wi
 
 ## Object form
 
-Use an object when you need explicit fields, a custom title, details, per-check report settings, or a structured `expected` value (including a YAML list for deep array equality):
+Use an object when you want explicit `actual` / `operator` / `expected` fields, or a structured `expected` value (including a YAML list for deep array equality). `title`, `details`, and `report` work on this form too:
 
 ```yaml
 - check:

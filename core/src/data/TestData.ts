@@ -150,9 +150,15 @@ export interface TestFlowCallAPI extends TestFlowCall {
 
 export interface TestFlowCheck extends TestFlowBase {
   check: Comparison;
+  title?: string;
+  details?: string;
+  report?: ReportLevel | ReportConfig;
 }
 export interface TestFlowAssert extends TestFlowBase {
   assert: Comparison;
+  title?: string;
+  details?: string;
+  report?: ReportLevel | ReportConfig;
 }
 
 /**

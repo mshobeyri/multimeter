@@ -2,6 +2,10 @@
 
 Multimeter projects are folders of YAML `.mmt` files. The top-level `type` field decides how a file behaves. Most runs share [Environment](./files/env/index.md) variables (`<<e:>>` tokens) and can produce [Report](./files/report/index.md) output after completion.
 
+## Built-in samples
+
+Multimeter ships a small set of sample files. Any `.mmt` file can refer to them with `mmt-gallery:`, for example `mmt-gallery:simple_get_api.mmt`. `testlight run mmt-gallery:simple_get_test.mmt` runs a sample from the command line. The new-file gallery uses these samples so suite, documentation, and load test cards run as soon as they are created.
+
 ## File types
 
 | | Type | Purpose | Guide |

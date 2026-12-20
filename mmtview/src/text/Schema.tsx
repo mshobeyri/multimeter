@@ -846,7 +846,22 @@ export const TestSchema = {
                                         additionalProperties: false
                                     }
                                 ]
-                            }
+                            },
+                            title: { type: 'string' },
+                            details: { type: 'string' },
+                            report: {
+                                oneOf: [
+                                    { type: 'string', enum: ['all', 'fails', 'none'] },
+                                    {
+                                        type: 'object',
+                                        properties: {
+                                            internal: { type: 'string', enum: ['all', 'fails', 'none'] },
+                                            external: { type: 'string', enum: ['all', 'fails', 'none'] }
+                                        },
+                                        additionalProperties: false
+                                    }
+                                ]
+                            },
                         },
                         additionalProperties: false
                     },
@@ -884,7 +899,22 @@ export const TestSchema = {
                                         additionalProperties: false
                                     }
                                 ]
-                            }
+                            },
+                            title: { type: 'string' },
+                            details: { type: 'string' },
+                            report: {
+                                oneOf: [
+                                    { type: 'string', enum: ['all', 'fails', 'none'] },
+                                    {
+                                        type: 'object',
+                                        properties: {
+                                            internal: { type: 'string', enum: ['all', 'fails', 'none'] },
+                                            external: { type: 'string', enum: ['all', 'fails', 'none'] }
+                                        },
+                                        additionalProperties: false
+                                    }
+                                ]
+                            },
                         },
                         additionalProperties: false
                     },

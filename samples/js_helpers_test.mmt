@@ -1,0 +1,19 @@
+type: test
+title: JavaScript helper
+description: Import a sample helper and use it in a check
+import:
+  helpers: mmt-gallery:helpers.js
+steps:
+  - js: |
+      const label = helpers.shout('multimeter');
+      console.log(label);
+  - http: https://test.mmt.dev/echo
+    id: res
+    title: Echo the helper message
+    method: post
+    format: json
+    body:
+      message: MULTIMETER
+    expect:
+      body.body.message: MULTIMETER
+    report: all

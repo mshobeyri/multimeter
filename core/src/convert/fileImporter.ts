@@ -1,4 +1,5 @@
 import type {FileLoader} from '../jser/JSerFileLoader';
+import {isBundledSamplePath} from '../samples/bundledSamples';
 
 export class FileImportError extends Error {
   readonly kind: 'missing-file'|'circular-import'|'invalid-path'|'load-failed';
@@ -164,6 +165,9 @@ export function createFileImporter(options: CreateFileImporterOptions):
           }
           const relativePart = requestedPath.slice(2); // Remove '+/'
           return resolveDotSegments(joinPath(projectRoot, relativePart));
+        }
+        if (isBundledSamplePath(requestedPath)) {
+          return requestedPath;
         }
         if (isAbsPath(requestedPath)) {
           return resolveDotSegments(requestedPath);

@@ -1417,6 +1417,7 @@ describe('empty test items are valid', () => {
     expect(js).toContain('getUser._ ? getUser._["body"] : undefined');
     expect(js).toContain('body.body.xxx == sss');
     expect(js).toContain("getUser._.stepKind = 'http';");
+    expect(js).toContain('getUser[__mmtOutKey] = getUser._[__mmtOutKey];');
     expect(js).toContain('getUser._.body = JSON.parse(getUser._.body);');
     expect(js).toContain('checkExpects_');
   });
@@ -2364,6 +2365,24 @@ describe('expect on call steps', () => {
     };
     const js = await testToJsfunc(ctx, true);
     expect(js).toContain('Login validation');
+  });
+
+  it('applies sibling report and title on an inline check', async () => {
+    const ctx: TestContext = {
+      name: 'inlineCheckReport',
+      test: {
+        steps: [{
+          check: 'status == 200',
+          title: 'Status is 200',
+          report: 'all',
+        } as any],
+      } as any,
+      inputs: {},
+      envVars: {},
+    };
+    const js = await testToJsfunc(ctx, false);
+    expect(js).toContain("'all'");
+    expect(js).toContain('Status is 200');
   });
 
   it('passes report config to generated checks', async () => {

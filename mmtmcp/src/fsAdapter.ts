@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 
 export function resolveWorkspacePath(workspaceRoot: string | undefined, filePath: string): string {
   if (path.isAbsolute(filePath)) {
@@ -24,6 +25,10 @@ export function fileExists(filePath: string): boolean {
 
 export function createNodeFileLoader(baseDir?: string) {
   return async (requestedPath: string): Promise<string> => {
+    const sample = readBundledSample(requestedPath);
+    if (sample !== undefined) {
+      return sample;
+    }
     const resolved = path.isAbsolute(requestedPath) ?
         requestedPath :
         path.resolve(baseDir || process.cwd(), requestedPath);

@@ -144,6 +144,15 @@
           "stripPathStartingSeparator": true,
           "workspaceSuffix": "temp"
         }
+      },
+      {
+        "scheme": "mmt-gallery",
+        "formatting": {
+          "label": "${path}",
+          "separator": "/",
+          "stripPathStartingSeparator": true,
+          "workspaceSuffix": "sample"
+        }
       }
     ],
     "configuration": {
@@ -252,6 +261,12 @@
           },
           {
             "filenamePattern": "mmt-temp://**/*.mmt"
+          },
+          {
+            "filenamePattern": "mmt-gallery:/**/*.mmt"
+          },
+          {
+            "filenamePattern": "mmt-gallery://**/*.mmt"
           },
           {
             "filenamePattern": "vscode-remote:/**/*.mmt"

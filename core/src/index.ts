@@ -74,3 +74,4 @@ export * as mmtFileType from "./parse/mmtFileType";
 export * as agentDocs from "./util/agentDocs";
 export * as validateMmt from "./util/validateMmt";
 export * as testlightHelp from "./util/testlightHelp";
+export * as bundledSamples from "./samples/bundledSamples";

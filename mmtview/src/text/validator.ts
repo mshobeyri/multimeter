@@ -355,8 +355,8 @@ export function detectOrderingIssue(doc: any, content: string, expectedOrder: st
 const STEP_KEY_ORDER: Record<string, string[]> = {
   call:   ['call', 'id', 'title', 'inputs', 'outputs', 'expect', 'require', 'debug', 'report'],
   http:   ['http', 'id', 'title', 'query', 'method', 'timeout', 'format', 'headers', 'body', 'outputs', 'expect', 'require', 'debug', 'report'],
-  check:  ['check'],
-  assert: ['assert'],
+  check:  ['check', 'title', 'details', 'report'],
+  assert: ['assert', 'title', 'details', 'report'],
   judge:  ['judge', 'id', 'title', 'context', 'expect', 'require', 'report'],
   if:     ['if', 'steps', 'else'],
   for:    ['for', 'steps'],

@@ -29,12 +29,16 @@ import TempFilesPanel from './panels/TempFilesPanel';
 import {TempFilesController} from './tempFiles/tempFilesController';
 import {TEMP_MMT_SCHEME} from './tempFiles/tempMmtUri';
 import {openUntitledGalleryMmt} from './untitledGalleryMmt';
+import {SAMPLE_SCHEME, SampleFileSystemProvider} from './samples/sampleDocuments';
 import {loadWorkspaceEnvFile} from './workspaceEnvLoader';
 import {isSpecFamilyPath} from './mmtSourceFormat';
 import {initTelemetry} from './telemetry/telemetry';
 
 export function activate(context: vscode.ExtensionContext) {
   initTelemetry(context);
+  context.subscriptions.push(vscode.workspace.registerFileSystemProvider(
+      SAMPLE_SCHEME, new SampleFileSystemProvider(),
+      {isCaseSensitive: true, isReadonly: true}));
   const onboarding = initOnboarding(context);
   const historyManager = new HistoryManager(context.globalStorageUri);
   const tempFiles = new TempFilesController(context);
@@ -70,7 +74,7 @@ export function activate(context: vscode.ExtensionContext) {
 // ---------------------------------------------------------------------------
 
 function registerDocumentLinks(context: vscode.ExtensionContext): void {
-  const schemes = ['file', 'untitled', TEMP_MMT_SCHEME, 'vscode-remote', 'vscode-vfs'];
+  const schemes = ['file', 'untitled', TEMP_MMT_SCHEME, SAMPLE_SCHEME, 'vscode-remote', 'vscode-vfs'];
   const provider = new MmtDocumentLinkProvider();
   for (const scheme of schemes) {
     context.subscriptions.push(vscode.languages.registerDocumentLinkProvider(

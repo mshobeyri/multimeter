@@ -17,8 +17,8 @@ export const STEP_KEY_ORDER: Record<string, string[]> = {
     'outputs', 'expect', 'require', 'debug', 'report'
   ],
   run:    ['run'],
-  check:  ['check'],
-  assert: ['assert'],
+  check:  ['check', 'title', 'details', 'report'],
+  assert: ['assert', 'title', 'details', 'report'],
   judge:  [
     'judge', 'id', 'title', 'context', 'expect', 'require', 'report'
   ],

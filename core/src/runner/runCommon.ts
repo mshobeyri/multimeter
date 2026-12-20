@@ -2,6 +2,7 @@ import {APIData} from '../data/APIData';
 import {CheckLogMode, LogLevel, Type} from '../data/CommonData';
 import type {BinaryFileLoader, FileLoader} from '../jser/JSerFileLoader';
 import {isProjectRootImport, resolveProjectRootImport} from '../util/fileHelper';
+import {isBundledSamplePath} from '../samples/bundledSamples';
 import * as JSer from '../jser/JSer';
 import {RunJSCodeContext} from './jsRunner';
 import type {RunKind} from './runLog';
@@ -222,6 +223,9 @@ export function resolveRelativeTo(
     targetPath: string, baseFilePath: string, projectRoot?: string): string {
   if (!targetPath) {
     return targetPath;
+  }
+  if (isBundledSamplePath(targetPath)) {
+    return targetPath.trim();
   }
   // +/ is project-root, not a relative segment. Do not join it onto baseFilePath.
   if (isProjectRootImport(targetPath)) {

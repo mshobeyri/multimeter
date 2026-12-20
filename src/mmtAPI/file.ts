@@ -18,6 +18,8 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 
 import {openUntitledMmtWithContent} from '../untitledGalleryMmt';
+import {isBundledSamplePath, readBundledSample} from 'mmt-core/samples/bundledSamples';
+import {sampleUri} from '../samples/sampleDocuments';
 import {resolveWorkspaceEnvFilePath} from './network';
 import {buildThemeTokenMessage} from '../themeTokenColors';
 import {resolveSourceFormat} from '../mmtSourceFormat';
@@ -136,7 +138,10 @@ export async function openProjectRootEnvFile(startPath?: string): Promise<void> 
  */
 function resolveImportPath(basePath: string, importPath: string, projectRoot?: string): string {
   const trimmed = (importPath || '').trim();
-  
+  if (isBundledSamplePath(trimmed)) {
+    return trimmed;
+  }
+
   // Handle +/ project root imports
   if (trimmed.startsWith('+/')) {
     const root = projectRoot ?? findProjectRoot(basePath);
@@ -215,6 +220,10 @@ export async function handleSaveContentAsMmt(
 }
 
 export async function readFileContent(filename: string): Promise<string> {
+  const sample = readBundledSample(filename);
+  if (sample !== undefined) {
+    return sample;
+  }
   try {
     // filename should be a filesystem path here
     const document =
@@ -244,6 +253,10 @@ export async function readRelativeFileBinary(
       typeof relativePath === 'string' ? relativePath : openFilePath;
   const normalized = normalizeWebviewPath(safeRelativePath);
   const absolutePath = resolveImportPath(openFilePath, normalized);
+  const sample = readBundledSample(absolutePath);
+  if (sample !== undefined) {
+    return Buffer.from(sample, 'utf8');
+  }
   return await fs.promises.readFile(absolutePath);
 }
 
@@ -403,16 +416,16 @@ export async function handleValidateImports(
       continue;
     }
     const absolutePath = resolveImportPath(document.uri.fsPath, relativePath, projectRoot);
-    if (!fs.existsSync(absolutePath)) {
+    const sampleText = readBundledSample(absolutePath);
+    if (sampleText === undefined && !fs.existsSync(absolutePath)) {
       missing.push({alias, path: relativePath});
       continue;
     }
 
     if (includeInputs) {
       try {
-        const raw =
-            await vscode.workspace.fs.readFile(vscode.Uri.file(absolutePath));
-        const text = Buffer.from(raw).toString('utf8');
+        const text = sampleText ?? Buffer.from(
+            await vscode.workspace.fs.readFile(vscode.Uri.file(absolutePath))).toString('utf8');
         const js: any = isHttpFilePath(absolutePath) ? httpToTest(text, absolutePath) :
           isBrunoFilePath(absolutePath) ? brunoToTest(text, absolutePath) : parseYaml(text);
         const inputsObj = js && js.inputs;
@@ -574,9 +587,12 @@ export function handleValidateFilesExist(
       continue;
     }
     const absolutePath = resolveImportPath(document.uri.fsPath, relativePath, projectRoot);
-    if (fs.existsSync(absolutePath)) {
+    const sampleText = readBundledSample(absolutePath);
+    if (sampleText !== undefined || fs.existsSync(absolutePath)) {
       existing.push(relativePath);
-      if (isServerDocument(absolutePath)) {
+      if (sampleText !== undefined ?
+          /^\s*type\s*:\s*server\b/m.test(sampleText) :
+          isServerDocument(absolutePath)) {
         servers.push(relativePath);
       }
     } else {
@@ -596,10 +612,12 @@ export async function handleOpenRelativeFile(
     message: any, document: vscode.TextDocument) {
   const projectRoot = findProjectRoot(document.uri.fsPath);
   const filename = normalizeWebviewPath(typeof message.filename === 'string' ? message.filename : '');
-  const absolutePath = path.isAbsolute(filename)
-      ? filename
-      : resolveImportPath(document.uri.fsPath, filename, projectRoot);
-  const uri = vscode.Uri.file(absolutePath);
+  const absolutePath = isBundledSamplePath(filename) ?
+      filename.trim() :
+      path.isAbsolute(filename) ?
+      filename :
+      resolveImportPath(document.uri.fsPath, filename, projectRoot);
+  const uri = sampleUri(absolutePath) ?? vscode.Uri.file(absolutePath);
   const pathLower: string = absolutePath.toLowerCase();
   const fragment: string | undefined = typeof message.fragment === 'string' ? message.fragment : undefined;
   const newTab = !!message.newTab;

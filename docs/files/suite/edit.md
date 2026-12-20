@@ -48,7 +48,7 @@ List mock server files to start at the beginning of this suite, before items. Se
 
 ### Environment
 
-Configure `environment.preset`, `environment.file`, and optional inline `environment.variables` for the suite run.
+Configure `environment.preset`, `environment.file`, and optional inline `environment.variables` for the suite run. `environment.file` loads that file’s variables, and a preset from the same file overrides matching keys.
 
 ### Exports
 

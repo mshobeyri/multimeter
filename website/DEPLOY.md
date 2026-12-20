@@ -144,6 +144,16 @@ curl https://test.mmt.dev/status/201
 # Delay
 curl https://test.mmt.dev/delay/2000
 
+# GraphQL countries
+curl -X POST https://test.mmt.dev/graphql \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"query { countries { code name } }"}'
+
+# SOAP country name
+curl -X POST https://test.mmt.dev/soap \
+  -H 'Content-Type: text/xml; charset=utf-8' \
+  -d '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><CountryName><sCountryISOCode>NL</sCountryISOCode></CountryName></soap:Body></soap:Envelope>'
+
 # JSON sample (pretty-printed)
 curl https://test.mmt.dev/json
 

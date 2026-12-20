@@ -1,0 +1,17 @@
+type: test
+title: CSV data-driven test
+description: Call the sample POST API once for each CSV row
+import:
+  echo: mmt-gallery:post_inputs_outputs_api.mmt
+  messages: mmt-gallery:messages.csv
+steps:
+  - for: row of messages
+    steps:
+      - call: echo
+        id: result
+        title: ${row.message}
+        inputs:
+          message: ${row.message}
+        expect:
+          echoed: ${row.message}
+        report: all

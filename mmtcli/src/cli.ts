@@ -6,6 +6,7 @@ import {Worker, isMainThread, parentPort, workerData} from 'worker_threads';
 // Import from mmt-core root exports to avoid subpath resolution issues under
 // pkg
 import {apiParsePack, docHtml, docParsePack, runner, testlightHelp} from 'mmt-core';
+import {isBundledSamplePath, readBundledSample} from 'mmt-core/samples/bundledSamples';
 import type {LogLevel} from 'mmt-core/data/CommonData';
 import path from 'path';
 import {createRequire} from 'module';
@@ -132,6 +133,10 @@ async function startJsRunnerWorkerThread(): Promise<void> {
     const {id, context} = request;
     const basePath = typeof context.basePath === 'string' ? context.basePath : process.cwd();
     const fileLoader = async (requestedPath: string) => {
+      const sample = readBundledSample(requestedPath);
+      if (sample !== undefined) {
+        return sample;
+      }
       const resolved = path.isAbsolute(requestedPath) ? requestedPath : path.resolve(basePath, requestedPath);
       if (!fs.existsSync(resolved)) {
         return '';
@@ -139,6 +144,10 @@ async function startJsRunnerWorkerThread(): Promise<void> {
       return fs.readFileSync(resolved, 'utf8');
     };
     const binaryFileLoader = async (requestedPath: string) => {
+      const sample = readBundledSample(requestedPath);
+      if (sample !== undefined) {
+        return Buffer.from(sample, 'utf8');
+      }
       const resolved = path.isAbsolute(requestedPath) ? requestedPath : path.resolve(basePath, requestedPath);
       return fs.promises.readFile(resolved);
     };
@@ -337,8 +346,9 @@ program.command('run')
     .action(async (file: string, opts: {quiet?: boolean; out?: string}) => {
       try {
         const {runJSCode, setRunnerNetworkConfig} = await loadJsRunnerModule();
-        const full = resolveUserPath(file, process.cwd(), path);
-        const rawText = fs.readFileSync(full, 'utf8');
+        const sampleText = readBundledSample(file);
+        const full = sampleText !== undefined ? String(file).trim() : resolveUserPath(file, process.cwd(), path);
+        const rawText = sampleText ?? fs.readFileSync(full, 'utf8');
         // Quote unsafe expect/check operators (!=, >60%, …) before js-yaml
         // so summarize does not throw on valid .mmt that the runner accepts.
         const raw =
@@ -931,7 +941,8 @@ program.command('doc')
           }
         };
         for (const s of sources) {
-          const abs = path.isAbsolute(s) ? s : path.join(docDir, s);
+          const abs = isBundledSamplePath(s) ? s.trim() :
+              path.isAbsolute(s) ? s : path.join(docDir, s);
           if (/\.mmt$/i.test(abs)) {
             files.add(abs);
           } else {
@@ -941,7 +952,7 @@ program.command('doc')
         const apis: any[] = [];
         for (const f of Array.from(files)) {
           try {
-            const t = fs.readFileSync(f, 'utf8');
+            const t = readBundledSample(f) ?? fs.readFileSync(f, 'utf8');
             const parsed = yaml.load(t) as any;
             if (parsed && parsed.type === 'api') {
               const api = apiParsePack.yamlToAPI(t) as any;

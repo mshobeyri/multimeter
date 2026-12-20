@@ -1,0 +1,10 @@
+type: api
+title: Simple POST
+description: Send a JSON body and read the echoed response
+outputs:
+  echoed: body.body.message
+url: https://test.mmt.dev/echo
+method: post
+format: json
+body:
+  message: hello
