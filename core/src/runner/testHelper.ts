@@ -3,6 +3,7 @@ import type {FileLoader} from '../jser/JSerFileLoader';
 import {parseCacheExpiryAtMs} from '../jser/JSerHelper';
 import {applyOmitToOutgoingRequest, isOmitSentinel, normalizeOmitToNull, OMIT_SENTINEL, restoreOmitKeyword, restoreOmitKeywordInText} from '../tokens/omitKeyword';
 import {buildMultipartBodyFromParts} from '../network/multipartBody';
+import {applyGraphqlWireRequest} from '../network/graphqlRequest';
 import {comparisonOperatorPattern, DEFAULT_TIME_VELOCITY} from '../data/TestData';
 import {unsignedDurationMs} from '../util/durationParse';
 import {wrapJsHelperModuleSource} from './jsModuleExport';
@@ -166,6 +167,9 @@ export function applyOmitToRequest_(req: any, format?: string): any {
 }
 
 export {resolveRequestFormat as resolveRequestFormat_} from '../tokens/formatResolve';
+
+/** GraphQL Send snapshots carry `graphql`, not a wire `body`. */
+export const applyGraphqlWireRequest_ = applyGraphqlWireRequest;
 
 export async function buildMultipartBodyFromParts_(
     parts: unknown,

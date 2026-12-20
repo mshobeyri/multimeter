@@ -4212,6 +4212,8 @@ describe('apiToJSfunc graphql, grpc, cookies, auth edge cases', () => {
     });
     expect(jsVars).toContain('operationName:');
     expect(jsVars).toContain('"id":');
+    expect(js).toContain('applyGraphqlWireRequest_(req_)');
+    expect(jsVars).toContain('applyGraphqlWireRequest_(req_)');
   });
 
   it('compiles gRPC with message, stream, and reflect proto default', async () => {

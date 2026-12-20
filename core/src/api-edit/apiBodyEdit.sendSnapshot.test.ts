@@ -62,6 +62,29 @@ describe('apiBodyEdit Send snapshot', () => {
     expect(bodyStamp.length).toBeGreaterThan(0);
   });
 
+  it('buildApiTesterSendRequest turns a GraphQL operation into a POST JSON body', () => {
+    const api = {
+      type: 'api',
+      title: 'GraphQL query',
+      url: 'https://example.com/graphql',
+      protocol: 'graphql',
+      graphql: {
+        operation: 'query { countries { name } }',
+        variables: {limit: 2},
+      },
+    } as APIData;
+    const {resolved, sendRequest} = buildApiTesterSendRequest(api);
+
+    expect(resolved.body).toBeUndefined();
+    expect(resolved.graphql?.operation).toBe('query { countries { name } }');
+    expect(sendRequest.method).toBe('post');
+    expect(sendRequest.headers?.['Content-Type']).toBe('application/json');
+    expect(JSON.parse(String(sendRequest.body))).toEqual({
+      query: 'query { countries { name } }',
+      variables: {limit: 2},
+    });
+  });
+
   it('buildApiTesterSendRequest returns wire-shaped body without packing source api', () => {
     const sourceBody = apiWithRuntimeTokens.body;
     const {resolved, sendRequest} = buildApiTesterSendRequest(apiWithRuntimeTokens);

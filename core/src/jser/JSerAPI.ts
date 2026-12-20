@@ -304,7 +304,7 @@ ${binaryLoadLines}${multipartPrepLines}    req_ = ${builtReqLiteral};
     applyOmitToRequest_(req_, __reqFormat_);`
       : `applyOmitToRequest_(req_, '${declaredReqFormat}');`}
 ${multipartBuildLines ? multipartBuildLines.split('\n').map((l) => l ? '  ' + l : l).join('\n') : ''}  }
-${authCode}
+${isGraphQL ? '  req_ = applyGraphqlWireRequest_(req_);\n' : ''}${authCode}
   const res_ = await send_(req_);
 
   const __extractSource_ = {
