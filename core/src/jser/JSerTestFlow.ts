@@ -485,18 +485,28 @@ export const setToJSfunc = (set: Record<string, any>): string => {
 };
 
 
+type CheckStepFields = {
+  title?: string;
+  details?: string;
+  report?: ReportLevel|ReportConfig;
+};
+
 const comparisonToJSfunc = (
     type: 'check'|'assert', comparison: Comparison, useExternalReport: boolean,
-    knownInputNames?: ReadonlySet<string>): string => {
+    knownInputNames?: ReadonlySet<string>,
+    stepFields?: CheckStepFields): string => {
   const normalized = normalizeComparison(comparison, type);
   if (!normalized) {
     return '';
   }
-  const {actual, operator, expected, raw, title, details} = normalized;
+  const {actual, operator, expected, raw} = normalized;
+  const title = normalized.title ?? stepFields?.title;
+  const details = normalized.details ?? stepFields?.details;
   // Determine report level: internal (useExternalReport=false, direct run) vs external (useExternalReport=true, imported or in suite)
-  const reportCfg = normalizeReportConfig(
-    (comparison && typeof comparison === 'object') ? (comparison as any).report : undefined
-  );
+  const objectReport = (comparison && typeof comparison === 'object') ?
+      (comparison as ComparisonObject).report :
+      undefined;
+  const reportCfg = normalizeReportConfig(objectReport ?? stepFields?.report);
   const reportLevel = useExternalReport ? reportCfg.external : reportCfg.internal;
   const actualTrimmed = typeof actual === 'string' ? actual.trim() : '';
   const actualWholeRef = actualTrimmed ? unwrapWholeValueDollarRef(actualTrimmed) : undefined;
@@ -541,13 +551,15 @@ function normalizeRuntimeActualExpression(expression: string): string {
 
 export const checkToJSfunc = (
     check: Comparison, useExternalReport: boolean,
-    knownInputNames?: ReadonlySet<string>): string =>
-  comparisonToJSfunc('check', check, useExternalReport, knownInputNames);
+    knownInputNames?: ReadonlySet<string>,
+    stepFields?: CheckStepFields): string =>
+  comparisonToJSfunc('check', check, useExternalReport, knownInputNames, stepFields);
 
 export const assertToJSfunc = (
     assert: Comparison, useExternalReport: boolean,
-    knownInputNames?: ReadonlySet<string>): string =>
-  comparisonToJSfunc('assert', assert, useExternalReport, knownInputNames);
+    knownInputNames?: ReadonlySet<string>,
+    stepFields?: CheckStepFields): string =>
+  comparisonToJSfunc('assert', assert, useExternalReport, knownInputNames, stepFields);
 
 /** Serialize a YAML value for judge step fields (context / expect / require), preserving ${} refs. */
 const judgeValueToJs = (
@@ -952,6 +964,16 @@ function assignResultVar(resultVar: string, awaitExpr: string, hoisted: boolean)
   return hoisted ? `${resultVar} = ${awaitExpr}` : `const ${resultVar} = ${awaitExpr}`;
 }
 
+/** Copy default response fields onto the step result so `${id.body.name}` works. */
+function exposeDefaultStepOutputs(resultVar: string): string {
+  return `
+for (const __mmtOutKey of ['body', 'headers', 'cookies', 'status', 'duration']) {
+  if (${resultVar}[__mmtOutKey] === undefined && ${resultVar}._ && ${resultVar}._[__mmtOutKey] !== undefined) {
+    ${resultVar}[__mmtOutKey] = ${resultVar}._[__mmtOutKey];
+  }
+}`;
+}
+
 const callToJSfunc = async (
     step: TestFlowCall, useExternalReport: boolean, stepIdx: number,
     importTitleMap?: Record<string, string>,
@@ -974,7 +996,7 @@ const callToJSfunc = async (
   const hoisted = !!(step.id && hoistedIds?.has(step.id));
   const callExpr = assignResultVar(resultVar, `await ${step.call}({${inputParams}});`, hoisted);
 
-  let result = callExpr;
+  let result = callExpr + exposeDefaultStepOutputs(resultVar);
   const title = step.title || importTitleMap?.[step.call] || step.call || step.id || 'call';
   result = appendExpectAndDebugChecks(
       result, step, resultVar, title, useExternalReport, undefined, knownInputNames);
@@ -1006,7 +1028,7 @@ const httpToJSfunc = async (
 if (!${resultVar}._ || typeof ${resultVar}._ !== 'object') {
   ${resultVar}._ = {};
 }
-${resultVar}._.stepKind = 'http';
+${resultVar}._.stepKind = 'http';${exposeDefaultStepOutputs(resultVar)}
 try {
   if (typeof ${resultVar}.body === 'string') {
     ${resultVar}.body = JSON.parse(${resultVar}.body);
@@ -1095,11 +1117,13 @@ export const flowStepsToJsfunc = async (
                 break;
               case 'check':
                 stepJs = checkToJSfunc(
-                    (step as TestFlowCheck).check, useExternalReport, knownInputNames);
+                    (step as TestFlowCheck).check, useExternalReport, knownInputNames,
+                    step as TestFlowCheck);
                 break;
               case 'assert':
                 stepJs = assertToJSfunc(
-                    (step as TestFlowAssert).assert, useExternalReport, knownInputNames);
+                    (step as TestFlowAssert).assert, useExternalReport, knownInputNames,
+                    step as TestFlowAssert);
                 break;
               case 'judge':
                 stepJs = judgeStepToJSfunc(

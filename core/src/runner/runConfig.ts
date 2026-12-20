@@ -326,6 +326,26 @@ export function resolveEnvFromDoc(params: ResolveEnvFromDocParams):
   return mergeEnv({envvar: presetEnv, manualEnvvars});
 }
 
+/** Default value for each env variable: first list item, or first object entry. */
+export function resolveDefaultEnvVariables(
+    variables: Record<string, any> | undefined): Record<string, any> {
+  const env: Record<string, any> = {};
+  if (!variables || typeof variables !== 'object') {
+    return env;
+  }
+  for (const [name, value] of Object.entries(variables)) {
+    if (Array.isArray(value)) {
+      env[name] = value.length > 0 ? value[0] : '';
+    } else if (value && typeof value === 'object') {
+      const entries = Object.entries(value);
+      env[name] = entries.length > 0 ? entries[0][1] : '';
+    } else {
+      env[name] = value;
+    }
+  }
+  return env;
+}
+
 export function selectFromVariables(
     variables: EnvLike|undefined, key: string, choiceOrValue: any): any {
   const def = variables?.[key];
@@ -415,6 +435,8 @@ export interface MergeSuiteEnvParams {
   baseEnv?: Record<string, any>;
   /** Suite environment config from suite file. */
   suiteEnv?: SuiteEnvironment;
+  /** Default variables loaded from suite `environment.file`. */
+  suiteFileEnv?: Record<string, any>;
   /** Resolved preset env from suite's environment.preset (caller resolves from file/multimeter.mmt). */
   suitePresetEnv?: Record<string, any>;
   /** Manual CLI -e overrides (highest priority in CLI). */
@@ -426,13 +448,14 @@ export interface MergeSuiteEnvParams {
 /**
  * Merge environment variables for suite execution.
  * 
- * CLI priority: manualEnvvars > suiteEnv.variables > suitePresetEnv > baseEnv
- * VS Code priority: suiteEnv.variables > suitePresetEnv > baseEnv
+ * CLI priority: manualEnvvars > suiteEnv.variables > suitePresetEnv > suiteFileEnv > baseEnv
+ * VS Code priority: suiteEnv.variables > suitePresetEnv > suiteFileEnv > baseEnv
  */
 export function mergeSuiteEnv(params: MergeSuiteEnvParams): Record<string, any> {
   const {
     baseEnv = {},
     suiteEnv,
+    suiteFileEnv = {},
     suitePresetEnv = {},
     manualEnvvars = {},
     cliOverridesSuiteEnv = false,
@@ -441,11 +464,11 @@ export function mergeSuiteEnv(params: MergeSuiteEnvParams): Record<string, any> 
   const suiteVariables = suiteEnv?.variables ? {...suiteEnv.variables} : {};
 
   if (cliOverridesSuiteEnv) {
-    // CLI: manualEnvvars > suite variables > suite preset > base
-    return {...baseEnv, ...suitePresetEnv, ...suiteVariables, ...manualEnvvars};
+    // CLI: manualEnvvars > suite variables > suite preset > suite file > base
+    return {...baseEnv, ...suiteFileEnv, ...suitePresetEnv, ...suiteVariables, ...manualEnvvars};
   } else {
-    // VS Code: suite variables > suite preset > base (no CLI manual env)
-    return {...baseEnv, ...suitePresetEnv, ...suiteVariables};
+    // VS Code: suite variables > suite preset > suite file > base (no CLI manual env)
+    return {...baseEnv, ...suiteFileEnv, ...suitePresetEnv, ...suiteVariables};
   }
 }
 
@@ -494,8 +517,9 @@ export async function resolveDocumentEnvVars(params: ResolveDocumentEnvParams): 
     envFilePath = joinPath(dirnamePath(filePath), 'multimeter.mmt');
   }
 
+  let suiteFileEnv: Record<string, any> = {};
   let suitePresetEnv: Record<string, any> = {};
-  if (documentEnv.preset && envFilePath) {
+  if (envFilePath && (documentEnv.file || documentEnv.preset)) {
     try {
       const raw = await fileLoader(envFilePath);
       const processed = await processDataImportsInYaml({
@@ -506,19 +530,28 @@ export async function resolveDocumentEnvVars(params: ResolveDocumentEnvParams): 
       });
       const doc = parseYaml(processed);
       if (doc && typeof doc === 'object') {
-        suitePresetEnv = resolvePresetEnv(
-          {variables: (doc as any).variables, presets: (doc as any).presets},
-          documentEnv.preset,
-        );
+        if (documentEnv.file) {
+          suiteFileEnv = resolveDefaultEnvVariables((doc as any).variables);
+        }
+        if (documentEnv.preset) {
+          suitePresetEnv = resolvePresetEnv(
+            {variables: (doc as any).variables, presets: (doc as any).presets},
+            documentEnv.preset,
+          );
+        }
       }
     } catch (e: any) {
-      logger?.('warn', `Failed to resolve preset '${documentEnv.preset}' from '${envFilePath}': ${e?.message || String(e)}`);
+      const what = documentEnv.preset ?
+          `preset '${documentEnv.preset}'` :
+          'environment file';
+      logger?.('warn', `Failed to resolve ${what} from '${envFilePath}': ${e?.message || String(e)}`);
     }
   }
 
   return mergeSuiteEnv({
     baseEnv: baseEnvVars,
     suiteEnv: documentEnv,
+    suiteFileEnv,
     suitePresetEnv,
     manualEnvvars,
     cliOverridesSuiteEnv,

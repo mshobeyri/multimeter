@@ -6,7 +6,7 @@ It enables:
 
 1. **Workspace environment loading**: When configured, VS Code will automatically load variables, presets, settings, and certificates from `multimeter.mmt` into workspace storage on project open. Configure the path using `multimeter.workspaceEnvFile` setting (default: `multimeter.mmt` at project root).
 
-2. **Project root imports**: In test and API files, **prefer the `+/` prefix** to import files relative to the project root (where `multimeter.mmt` exists) instead of long `../../…` paths relative to the current file. Paths stay valid when you move tests between folders.
+2. **Project root imports**: In test and API files, **prefer the `+/` prefix** to import files relative to the project root (where `multimeter.mmt` exists) instead of long `../../…` paths relative to the current file. Paths stay valid when you move tests between folders. In the editor title bar, next to **Show Environment Variables**, click **Open Project Environment File** ({{btn:file-globe:Open Project Environment File}}) to open that same root file for the file you have open.
 
 For local example folders or smaller projects, runners also look for the nearest `env.mmt` when no configured `multimeter.mmt` is found. This is useful for keeping example-specific variables and certificates beside the tests that use them — for standalone `{product}-mmt` repos, ship `multimeter.mmt` at the repo root.
 

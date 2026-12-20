@@ -25,7 +25,7 @@ const SUITE_EDIT_TABS = [
   { id: 'items' as const, label: 'Items', icon: 'beaker' },
   { id: 'filter' as const, label: 'Filter', icon: 'filter' },
   { id: 'servers' as const, label: 'Servers', icon: 'server-environment' },
-  { id: 'environment' as const, label: 'Environment', icon: 'symbol-namespace' },
+  { id: 'environment' as const, label: 'Environment', icon: 'file-globe' },
   { id: 'exports' as const, label: 'Exports', icon: 'export' },
 ];
 
@@ -49,11 +49,17 @@ let suiteEntrySuffix = 0;
 const nextSuiteEntryId = () => `suite-entry-${suiteEntrySuffix++}`;
 const createPlaceholderEntry = (): SuiteEntry => ({ id: nextSuiteEntryId(), path: 'test path' });
 
+const suiteModeFromContent = (content: string): string | undefined => {
+  const parsed = parseYaml(content);
+  return parsed?.mode === 'sequential' || parsed?.mode === 'parallel' ? parsed.mode : undefined;
+};
+
 const buildSuiteGroupsFromContent = (content: string): SuiteGroup[] => {
   const parsed = parseYaml(content);
   const items: any[] = Array.isArray(parsed?.items)
     ? parsed.items
     : (Array.isArray(parsed?.tests) ? parsed.tests : []);
+  const sequential = parsed?.mode === 'sequential';
   const groups: SuiteGroup[] = [];
   let currentEntries: SuiteEntry[] = [];
 
@@ -73,7 +79,13 @@ const buildSuiteGroupsFromContent = (content: string): SuiteGroup[] => {
       continue;
     }
     if (trimmed === 'then') {
-      pushGroup();
+      if (!sequential) {
+        pushGroup();
+      }
+      continue;
+    }
+    if (sequential) {
+      groups.push({ label: `Group ${groups.length + 1}`, entries: [{ id: nextSuiteEntryId(), path: trimmed }] });
       continue;
     }
     currentEntries.push({ id: nextSuiteEntryId(), path: trimmed });
@@ -94,11 +106,11 @@ const buildImportsFromContent = (content: string): Record<string, string> => {
   );
 };
 
-const flattenSuiteGroups = (groups: SuiteGroup[]): string[] => {
+const flattenSuiteGroups = (groups: SuiteGroup[], sequential = false): string[] => {
   const flattened: string[] = [];
   groups.forEach((group, idx) => {
     group.entries.forEach(entry => flattened.push(entry.path));
-    if (idx < groups.length - 1) {
+    if (!sequential && idx < groups.length - 1) {
       flattened.push('then');
     }
   });
@@ -122,7 +134,18 @@ const rewriteSuiteYaml = (content: string, patch: (suite: SuiteData) => void): s
 
 const updateSuiteContentWithGroups = (content: string, groups: SuiteGroup[]): string | null => {
   return rewriteSuiteYaml(content, (suite) => {
-    suite.items = flattenSuiteGroups(groups);
+    suite.items = flattenSuiteGroups(groups, suite.mode === 'sequential');
+  });
+};
+
+const updateSuiteContentWithSequential = (
+  content: string,
+  groups: SuiteGroup[],
+  sequential: boolean,
+): string | null => {
+  return rewriteSuiteYaml(content, (suite) => {
+    suite.mode = sequential ? 'sequential' : undefined;
+    suite.items = flattenSuiteGroups(groups, sequential);
   });
 };
 
@@ -348,25 +371,40 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
     }
   }, [content, setContent]);
 
+  const sequential = suiteModeFromContent(content) === 'sequential';
+
+  const handleSequentialChange = useCallback((nextSequential: boolean) => {
+    const normalized = normalizeSuiteGroups(groups);
+    const updated = updateSuiteContentWithSequential(content, normalized, nextSequential);
+    if (updated) {
+      setContent(updated);
+    }
+  }, [content, groups, setContent]);
+
   const handleAddGroup = useCallback(() => {
+    if (sequential) {
+      return;
+    }
     const placeholder = createPlaceholderEntry();
     const nextGroups = [...groups, { label: `Group ${groups.length + 1}`, entries: [placeholder] }];
     persistGroups(nextGroups);
     closeAddMenu();
-  }, [closeAddMenu, groups, persistGroups]);
+  }, [closeAddMenu, groups, persistGroups, sequential]);
 
   const handleAddTestFile = useCallback(() => {
     const placeholder = createPlaceholderEntry();
     let nextGroups: SuiteGroup[];
     if (!groups.length) {
       nextGroups = [{ label: 'Group 1', entries: [placeholder] }];
+    } else if (sequential) {
+      nextGroups = [...groups, { label: `Group ${groups.length + 1}`, entries: [placeholder] }];
     } else {
       const targetIdx = groups.length - 1;
       nextGroups = groups.map((group, idx) => idx === targetIdx ? { ...group, entries: [...group.entries, placeholder] } : group);
     }
     persistGroups(nextGroups);
     closeAddMenu();
-  }, [closeAddMenu, groups, persistGroups]);
+  }, [closeAddMenu, groups, persistGroups, sequential]);
 
   const persistFilter = useCallback(
     (nextFilter: SuiteFilterConfig) => {
@@ -541,7 +579,18 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
 
   const testsTabContent = (
     <div className="pt-8">
-      <div className="actions-end">
+      <div className="suite-edit-items-bar">
+        <label
+          className="suite-edit-mode-check"
+          title="Run each item one after another. Removes then separators."
+        >
+          <input
+            type="checkbox"
+            checked={sequential}
+            onChange={(event) => handleSequentialChange(event.target.checked)}
+          />
+          <span>Sequential</span>
+        </label>
         <PrimaryButton
           ref={addButtonRef}
           icon="add"
@@ -560,13 +609,17 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
             menuRef={addMenuRef}
             className="popup-menu is-wide"
             itemClassName="menu-item"
+            portal
             onClose={closeAddMenu}
             items={[
               {
                 label: "Add group (then)",
                 icon: "codicon-list-tree",
                 iconClass: "icon-sm",
-                title: "Insert a group separator (then)",
+                disabled: sequential,
+                title: sequential
+                  ? "Sequential mode runs each item as its own stage"
+                  : "Insert a group separator (then)",
                 onClick: handleAddGroup,
               },
               {

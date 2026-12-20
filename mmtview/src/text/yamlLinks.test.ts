@@ -94,6 +94,22 @@ describe('getFileLinkTargetAtPosition', () => {
     expect(target).toBeNull();
   });
 
+  it('resolves an mmt-gallery path written in a comment', () => {
+    const content = [
+      'type: env',
+      '# Click Apply, then open mmt-gallery:env_get_test.mmt',
+      'variables:',
+      '  base_url: https://test.mmt.dev',
+    ].join('\n');
+    const model = createMockModel(content.split('\n'));
+    const target = getFileLinkTargetAtPosition(
+        monaco, model, content, {lineNumber: 2, column: 40});
+    expect(target).toEqual({
+      path: 'mmt-gallery:env_get_test.mmt',
+      range: expect.any(monaco.Range),
+    });
+  });
+
   it('resolves report file: +/ project-root paths for opening', () => {
     const content = [
       'type: report',

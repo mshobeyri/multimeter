@@ -1,4 +1,5 @@
 import type { MmtFileType } from "mmt-core/parse/mmtFileType";
+import { readBundledSample } from "mmt-core/samples/bundledSamples";
 
 export type NotypeSampleType = MmtFileType;
 export type NotypeStarterType = Exclude<NotypeSampleType, "report">;
@@ -112,173 +113,187 @@ export function notypeStarterContent(type: NotypeSampleType): string {
   return `type: ${type}\n`;
 }
 
-/** Gallery cards — one step beyond the icon starters. */
+function sampleContent(name: string): string {
+  const text = readBundledSample(`mmt-gallery:${name}`);
+  if (!text) {
+    throw new Error(`Missing bundled sample ${name}`);
+  }
+  return text;
+}
+
+/** Gallery cards, ordered so each one adds the next testing idea. */
 export const notypeSamples: NotypeSample[] = [
   {
     type: "api",
+    title: "Simple GET",
+    description: "Send a GET request and read the JSON response.",
+    content: sampleContent("simple_get_api.mmt"),
+  },
+  {
+    type: "api",
+    title: "Simple POST",
+    description: "Send a JSON body and read the echoed response.",
+    content: sampleContent("simple_post_api.mmt"),
+  },
+  {
+    type: "api",
     title: "GET with inputs",
-    description: "Pass inputs into the request URL.",
-    content: `type: api
-inputs:
-  status: 200
-url: https://test.mmt.dev/status/<<i:status>>
-method: get
-`,
+    description: "Pass a status code into the request URL.",
+    content: sampleContent("get_with_inputs_api.mmt"),
   },
   {
     type: "api",
     title: "POST with inputs and outputs",
-    description: "Send dynamic body fields and extract response values.",
-    content: `type: api
-inputs:
-  message: hello
-outputs:
-  echoed: body[body][message]
-url: https://test.mmt.dev/echo
-method: post
-format: json
-body:
-  message: i:message
-`,
+    description: "Send a dynamic body field and extract the echoed value.",
+    content: sampleContent("post_inputs_outputs_api.mmt"),
+  },
+  {
+    type: "test",
+    title: "Simple test",
+    description: "Send an HTTP request from the test and check the response.",
+    content: sampleContent("simple_test.mmt"),
+  },
+  {
+    type: "test",
+    title: "Simple GET test",
+    description: "Call the sample GET API and check the JSON body.",
+    content: sampleContent("simple_get_test.mmt"),
+  },
+  {
+    type: "test",
+    title: "Simple POST test",
+    description: "Call the sample POST API and check the echoed message.",
+    content: sampleContent("simple_post_test.mmt"),
+  },
+  {
+    type: "test",
+    title: "Control flow",
+    description: "Pass a value from the first call, then branch, pause, and loop.",
+    content: sampleContent("control_flow_test.mmt"),
+  },
+  {
+    type: "test",
+    title: "Check operators",
+    description: "Compare status, text, and a number from one response.",
+    content: sampleContent("operators_test.mmt"),
+  },
+  {
+    type: "test",
+    title: "Dynamic values and operations",
+    description: "Send random and current values and check them with operators.",
+    content: sampleContent("dynamic_values_test.mmt"),
+  },
+  {
+    type: "test",
+    title: "CSV data-driven test",
+    description: "Call the sample POST API once for each CSV row.",
+    content: sampleContent("csv_echo_test.mmt"),
+  },
+  {
+    type: "test",
+    title: "JavaScript helper",
+    description: "Import a sample helper and use the echoed response.",
+    content: sampleContent("js_helpers_test.mmt"),
+  },
+  {
+    type: "api",
+    title: "GraphQL query",
+    description: "Fetch countries from the Multimeter test GraphQL server.",
+    content: sampleContent("graphql_api.mmt"),
+  },
+  {
+    type: "api",
+    title: "SOAP request",
+    description: "Ask the Multimeter test SOAP server for a country name.",
+    content: sampleContent("soap_api.mmt"),
+  },
+  {
+    type: "api",
+    title: "WebSocket echo",
+    description: "Send a message to the test WebSocket echo server.",
+    content: sampleContent("websocket_api.mmt"),
+  },
+  {
+    type: "env",
+    title: "Environment file",
+    description: "Define base_url for requests that use e: tokens.",
+    content: sampleContent("simple_env.mmt"),
   },
   {
     type: "env",
     title: "Environment with presets",
-    description: "Switch variable sets with named presets.",
-    content: `type: env
-variables:
-  base_url:
-    local: http://localhost:8080
-    remote: https://test.mmt.dev
-  api_key: your-api-key-here
-presets:
-  runner:
-    dev:
-      base_url: local
-    prod:
-      base_url: remote
-`,
+    description: "Switch base_url and mode together with a preset.",
+    content: sampleContent("env_presets.mmt"),
   },
   {
-    type: "test",
-    title: "Status and body check",
-    description: "Assert status code and a field in the JSON body.",
-    content: `type: test
-steps:
-  - http: https://test.mmt.dev/status/200
-    expect:
-      status: 200
-      body.status: 200
-`,
-  },
-  {
-    type: "test",
-    title: "POST echo with tags",
-    description: "Verify echoed JSON and tag the test for suite filters.",
-    content: `type: test
-tags:
-  - smoke
-steps:
-  - http: https://test.mmt.dev/echo
-    method: post
-    format: json
-    body:
-      message: hello
-    expect:
-      status: 200
-      body.body.message: hello
+    type: "suite",
+    title: "Simple suite",
+    description: "Run the sample GET and POST tests together.",
+    content: `type: suite
+title: Simple suite
+items:
+  - mmt-gallery:simple_get_test.mmt
+  - mmt-gallery:simple_post_test.mmt
 `,
   },
   {
     type: "suite",
-    title: "Suite with tag filter",
-    description: "Run only tests tagged smoke.",
+    title: "Suite with environment",
+    description: "Run the sample environment API with the sample env file.",
     content: `type: suite
-filter:
-  only:
-    - smoke
+title: Environment suite
+environment:
+  file: mmt-gallery:simple_env.mmt
 items:
-  - path/to/smoke_test.mmt
-  - path/to/api_test.mmt
-`,
-  },
-  {
-    type: "loadtest",
-    title: "Load test with ramp-up",
-    description: "Gradually increase workers before the run.",
-    content: `type: loadtest
-threads: 5
-repeat: 30s
-rampup: 2s
-test: ./my_test.mmt
-`,
-  },
-  {
-    type: "doc",
-    title: "Multi-source documentation",
-    description: "Generate docs from API and test folders.",
-    content: `type: doc
-sources:
-  - api
-  - tests
+  - mmt-gallery:env_get_api.mmt
 `,
   },
   {
     type: "server",
-    title: "Mock server with GET and POST",
-    description: "Serve static and echo responses on one port.",
-    content: `type: server
-port: 9099
-cors: true
-endpoints:
-  - method: get
-    path: /hello
-    status: 200
-    format: json
-    body:
-      message: hello
-  - method: post
-    path: /echo
-    status: 200
-    format: json
-    body:
-      message: hello
+    title: "Mock server",
+    description: "Start a local health check and echo endpoint.",
+    content: sampleContent("mock_server.mmt"),
+  },
+  {
+    type: "test",
+    title: "Test the mock server",
+    description: "Start the sample mock and check its health endpoint.",
+    content: sampleContent("mock_health_test.mmt"),
+  },
+  {
+    type: "suite",
+    title: "Suite tag filter",
+    description: "Run only the sample tests tagged smoke.",
+    content: `type: suite
+title: Smoke suite
+filter:
+  only:
+    - smoke
+items:
+  - mmt-gallery:simple_get_test.mmt
+  - mmt-gallery:simple_post_test.mmt
 `,
   },
   {
-    type: "judge",
-    title: "AI Judge with options",
-    description: "Local Ollama judge with temperature and timeout.",
-    content: `type: judge
-engine: ollama
-model: qwen2.5-coder:7b
-url: http://127.0.0.1:11434
-options:
-  temperature: 0
-  timeout: 120s
-  max_tokens: 512
+    type: "doc",
+    title: "API documentation",
+    description: "Render docs from the sample GET and POST APIs.",
+    content: `type: doc
+title: Sample APIs
+sources:
+  - mmt-gallery:simple_get_api.mmt
+  - mmt-gallery:simple_post_api.mmt
 `,
   },
   {
-    type: "report",
-    title: "Test report",
-    description: "Structured results view (usually generated by a run).",
-    content: `type: report
-kind: functional
-name: example.mmt
-overview:
-  timestamp: "2026-01-01T00:00:00.000Z"
-  duration: 1.2s
-  checks: 2
-  passed: 2
-  failed: 0
-checks:
-  - name: status == 200
-    type: check
-    result: passed
-  - name: body.message == hello
-    type: check
-    result: passed
+    type: "loadtest",
+    title: "Load test",
+    description: "Run the sample POST test with a few workers.",
+    content: `type: loadtest
+title: Sample load test
+threads: 2
+repeat: 3
+test: mmt-gallery:simple_post_test.mmt
 `,
   },
 ];

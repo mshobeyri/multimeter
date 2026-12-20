@@ -1,0 +1,11 @@
+type: test
+title: GET with environment URL
+description: Call the test server using base_url from the applied environment
+steps:
+  - http: <<e:base_url>>/json
+    title: Fetch sample JSON
+    method: get
+    expect:
+      status: 200
+      body.name: Multimeter
+    report: all

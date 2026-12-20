@@ -13,6 +13,7 @@ import YAML from 'yaml';
 import {logToOutput} from '../mmtAPI/run';
 import {stampFile} from '../mmtAPI/suiteHierarchyCache';
 import {resolveWorkspaceEnvMap} from 'mmt-core/env/workspaceEnvVars';
+import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 
 type AnyOpts = Record<string, any>;
 
@@ -230,11 +231,19 @@ export async function parseAssistantRunArgs(
     processEnv: process.env,
     manualEnvvars,
     fileLoader: async (p: string) => {
+      const sample = readBundledSample(p);
+      if (sample !== undefined) {
+        return sample;
+      }
       let abs: string;
       if (isProjectRootImport(p) && detectedProjectRoot) {
         abs = resolveProjectRootImport(p, detectedProjectRoot);
       } else {
         abs = path.isAbsolute(p) ? p : path.join(dir, p);
+      }
+      const resolvedSample = readBundledSample(abs);
+      if (resolvedSample !== undefined) {
+        return resolvedSample;
       }
       try {
         const buf = await vscode.workspace.fs.readFile(vscode.Uri.file(abs));
@@ -244,6 +253,10 @@ export async function parseAssistantRunArgs(
       }
     },
     fileStamp: async (p: string) => {
+      const sample = readBundledSample(p);
+      if (sample !== undefined) {
+        return `${p}:sample:${sample.length}`;
+      }
       let abs: string;
       if (isProjectRootImport(p) && detectedProjectRoot) {
         abs = resolveProjectRootImport(p, detectedProjectRoot);
@@ -253,11 +266,19 @@ export async function parseAssistantRunArgs(
       return stampFile(abs);
     },
     binaryFileLoader: async (p: string) => {
+      const sample = readBundledSample(p);
+      if (sample !== undefined) {
+        return Buffer.from(sample, 'utf8');
+      }
       let abs: string;
       if (isProjectRootImport(p) && detectedProjectRoot) {
         abs = resolveProjectRootImport(p, detectedProjectRoot);
       } else {
         abs = path.isAbsolute(p) ? p : path.join(dir, p);
+      }
+      const resolvedSample = readBundledSample(abs);
+      if (resolvedSample !== undefined) {
+        return Buffer.from(resolvedSample, 'utf8');
       }
       const buf = await vscode.workspace.fs.readFile(vscode.Uri.file(abs));
       return Buffer.from(buf);

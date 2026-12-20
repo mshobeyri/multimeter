@@ -4,6 +4,7 @@ import type {SuiteEnvironment} from 'mmt-core/data/SuiteData';
 import {buildApiTesterResponse} from 'mmt-core/runner/apiRunResult';
 import {LogLevel} from 'mmt-core/data/CommonData';
 import {findProjectRootSync} from 'mmt-core/util/fileHelper';
+import {isBundledSamplePath} from 'mmt-core/samples/bundledSamples';
 import {generateJunitXml} from 'mmt-core/report/junitXml';
 import {generateMmtReport} from 'mmt-core/report/mmtReport';
 import {generateReportHtml} from 'mmt-core/report/reportHtml';
@@ -781,7 +782,9 @@ export async function handleRunSuite(
         bundle.environment.file.trim() :
         '';
     const suiteEnvvarFilePath = suiteEnvFile ?
-        (path.isAbsolute(suiteEnvFile) ?
+        (isBundledSamplePath(suiteEnvFile) ?
+             suiteEnvFile :
+             path.isAbsolute(suiteEnvFile) ?
              suiteEnvFile :
              path.resolve(path.dirname(runFilePath), suiteEnvFile)) :
         workspaceEnvFilePath(projectRootSuite);

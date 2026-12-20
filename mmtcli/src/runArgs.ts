@@ -11,6 +11,7 @@ import {resolveHostSuiteParallel} from 'mmt-core/suite/suiteParallel';
 import path from 'path';
 
 import {resolveUserPath, resolveUserPathPreferExisting} from './pathNormalize.cjs';
+import {isBundledSamplePath, readBundledSample} from 'mmt-core/samples/bundledSamples';
 
 export type {ReportFormat};
 
@@ -134,14 +135,14 @@ function parseEnvSetting(raw: any): EnvSetting|undefined {
 
 async function loadEnvDoc(envPath: string, projectRoot?: string): Promise<EnvDocResult> {
   try {
-    const txt = fs.readFileSync(envPath, 'utf8');
+    const txt = readBundledSample(envPath) ?? fs.readFileSync(envPath, 'utf8');
     const processor = (mmtcore as any).dataImportProcessor;
     const processed = processor?.processDataImportsInYaml ?
       await processor.processDataImportsInYaml({
         rawText: txt,
         filePath: envPath,
         projectRoot,
-        fileLoader: async (p: string) => fs.readFileSync(p, 'utf8'),
+        fileLoader: async (p: string) => readBundledSample(p) ?? fs.readFileSync(p, 'utf8'),
       }) :
       txt;
     const data = yaml.load(processed) as any;
@@ -317,9 +318,10 @@ export interface ParsedCliRunArgs {
 }
 
 export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<ParsedCliRunArgs> {
-  const full = resolveUserPath(file, process.cwd(), path);
-  const dir = path.dirname(full);
-  const rawText = fs.readFileSync(full, 'utf8');
+  const sampleText = readBundledSample(file);
+  const full = sampleText !== undefined ? String(file).trim() : resolveUserPath(file, process.cwd(), path);
+  const dir = sampleText !== undefined ? process.cwd() : path.dirname(full);
+  const rawText = sampleText ?? fs.readFileSync(full, 'utf8');
 
   const manualInputs = parsePairs(opts.input);
   const manualEnvvars = parsePairs(opts.env);
@@ -358,7 +360,7 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
     // Not valid YAML or not a suite, continue normally
   }
 
-  const autoEnvFile = envFileOpt ? undefined : findNearestEnvFileForCli(full);
+  const autoEnvFile = envFileOpt ? undefined : findNearestEnvFileForCli(dir);
   if (envFileOpt || autoEnvFile) {
     let p = envFileOpt ? String(envFileOpt) : String(autoEnvFile);
     p = resolveUserPathPreferExisting(p, [process.cwd(), dir], path);
@@ -382,41 +384,50 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
   if (suiteEnvConfig) {
     const projectRoot = findProjectRootForCli(full);
 
-    // Resolve suite preset if specified
+    // Load suite environment.file defaults, then preset when specified.
+    let suiteFileEnv: Record<string, any> = {};
     let suitePresetEnv: Record<string, any> = {};
-    if (suiteEnvConfig.preset) {
-      let suiteEnvFilePath: string | undefined;
-      if (suiteEnvConfig.file) {
-        // Resolve relative to suite file or project root for +/ paths
-        if (suiteEnvConfig.file.startsWith('+/')) {
-          suiteEnvFilePath = projectRoot ? path.join(projectRoot, suiteEnvConfig.file.slice(2)) : undefined;
-        } else {
-          suiteEnvFilePath = path.resolve(dir, suiteEnvConfig.file);
-        }
-      } else if (projectRoot) {
-        // Use multimeter.mmt in project root
-        suiteEnvFilePath = path.join(projectRoot, 'multimeter.mmt');
+    let suiteEnvFilePath: string | undefined;
+    if (suiteEnvConfig.file) {
+      // Resolve relative to suite file or project root for +/ paths
+      if (isBundledSamplePath(suiteEnvConfig.file)) {
+        suiteEnvFilePath = suiteEnvConfig.file.trim();
+      } else if (suiteEnvConfig.file.startsWith('+/')) {
+        suiteEnvFilePath = projectRoot ? path.join(projectRoot, suiteEnvConfig.file.slice(2)) : undefined;
+      } else {
+        suiteEnvFilePath = path.resolve(dir, suiteEnvConfig.file);
       }
+    } else if (suiteEnvConfig.preset && projectRoot) {
+      // Use multimeter.mmt in project root
+      suiteEnvFilePath = path.join(projectRoot, 'multimeter.mmt');
+    }
 
-      if (suiteEnvFilePath && fs.existsSync(suiteEnvFilePath)) {
-        const suiteEnvDoc =
-            await loadEnvDoc(suiteEnvFilePath, projectRoot || undefined);
+    if (suiteEnvFilePath && (readBundledSample(suiteEnvFilePath) !== undefined || fs.existsSync(suiteEnvFilePath))) {
+      const suiteEnvDoc =
+          await loadEnvDoc(suiteEnvFilePath, projectRoot || undefined);
+      if (suiteEnvConfig.file) {
+        suiteFileEnv = resolveDefaultEnvVariables(suiteEnvDoc.variables);
+      }
+      if (suiteEnvConfig.preset) {
         suitePresetEnv = resolvePresetsEnv(suiteEnvDoc, suiteEnvConfig.preset);
       }
     }
 
-    // Merge: base (--env-file/--preset) < suite preset < suite variables < CLI -e
+    // Merge: base (--env-file/--preset) < suite file < suite preset < suite variables < CLI -e
     const baseEnv = {...(envvar || {})};
     // Remove CLI -e from base (it will be applied at highest priority)
     for (const key of Object.keys(manualEnvvars)) {
       delete baseEnv[key];
     }
     const suiteVariables = suiteEnvConfig.variables ? {...suiteEnvConfig.variables} : {};
-    envvar = {...baseEnv, ...suitePresetEnv, ...suiteVariables, ...manualEnvvars};
+    envvar = {...baseEnv, ...suiteFileEnv, ...suitePresetEnv, ...suiteVariables, ...manualEnvvars};
   }
 
   const projectRoot = findProjectRootForCli(full);
   const resolveCliFilePath = (requested: string): string => {
+    if (isBundledSamplePath(requested)) {
+      return requested.trim();
+    }
     if (isProjectRootImport(requested) && projectRoot) {
       return resolveProjectRootImport(requested, projectRoot);
     }
@@ -443,13 +454,25 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
     processEnv: process.env,
     manualEnvvars,
     fileLoader: async (p: string) => {
+      const sample = readBundledSample(p);
+      if (sample !== undefined) {
+        return sample;
+      }
       const rel = resolveCliFilePath(p);
+      const resolvedSample = readBundledSample(rel);
+      if (resolvedSample !== undefined) {
+        return resolvedSample;
+      }
       if (!fs.existsSync(rel)) {
         return '';
       }
       return fs.readFileSync(rel, 'utf8');
     },
     fileStamp: async (p: string) => {
+      const sample = readBundledSample(p) ?? readBundledSample(resolveCliFilePath(p));
+      if (sample !== undefined) {
+        return `sample:${sample.length}`;
+      }
       const rel = resolveCliFilePath(p);
       try {
         const st = fs.statSync(rel);
@@ -459,6 +482,10 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
       }
     },
     binaryFileLoader: async (p: string) => {
+      const sample = readBundledSample(p) ?? readBundledSample(resolveCliFilePath(p));
+      if (sample !== undefined) {
+        return Buffer.from(sample, 'utf8');
+      }
       const rel = resolveCliFilePath(p);
       return fs.promises.readFile(rel);
     },

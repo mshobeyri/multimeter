@@ -3,7 +3,7 @@ import { TreeItem } from 'react-complex-tree';
 import { StepStatus } from '../../shared/types';
 import TestStepReportPanel, { StepReportItem } from '../../shared/TestStepReportPanel';
 import { openRelativeFile } from '../../vsAPI';
-import TreeRunButton from '../../components/TreeRunButton';
+import TreeRowActions from '../../components/TreeRowActions';
 import {
     handleSuiteFileLabelActivate,
     isOpenFileModifier,
@@ -37,7 +37,7 @@ interface SuiteTestFileItemProps {
     displayPath?: string;
     duplicateServer?: boolean;
     paused?: boolean;
-    /** Click the failed icon to open down to the first failed case. */
+    /** Open down to the first failed case (hover action). */
     onRevealFailure?: () => void;
     /** Non-zero when this row is the revealed case. Scrolls it into view and opens the failed step. */
     revealToken?: number;
@@ -142,8 +142,7 @@ const SuiteTestFileItem: React.FC<SuiteTestFileItemProps> = ({
                           <StatusGlyph
                             icon={statusIcon.icon}
                             color={statusIcon.color}
-                            title={status === 'failed' && onRevealFailure ? 'Failed - click to open the first failed case' : statusIcon.title}
-                            onActivate={status === 'failed' && !isMissing ? onRevealFailure : undefined}
+                            title={statusIcon.title}
                           />
                         )}
                         <SuiteKindIcon kind={isServer ? 'server' : 'test'} />
@@ -154,12 +153,15 @@ const SuiteTestFileItem: React.FC<SuiteTestFileItemProps> = ({
                             {labelPath}
                         </span>
                     </div>
-                    {onRun && !isMissing && (
-                        <TreeRunButton
+                    {!isMissing && !isServer && (
+                        <TreeRowActions
+                            onRevealFailure={status === 'failed' ? onRevealFailure : undefined}
+                            onOpenFile={() => openRelativeFile(data.path)}
+                            openFileTitle="Go to test case"
                             onRun={onRun}
                             onRunInCore={onRunInCore}
-                            title={runButtonTitle}
-                            disabled={runDisabled}
+                            runTitle={runButtonTitle}
+                            runDisabled={runDisabled}
                         />
                     )}
                 </div>

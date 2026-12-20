@@ -1,5 +1,6 @@
 import * as mmtcore from 'mmt-core';
 import {apiParsePack, docHtml, docParsePack, runner} from 'mmt-core';
+import {isBundledSamplePath, readBundledSample} from 'mmt-core/samples/bundledSamples';
 import {runJSCode, setRunnerNetworkConfig} from 'mmt-core/runner/jsRunner';
 import * as path from 'path';
 import * as vscode from 'vscode';
@@ -257,7 +258,8 @@ async function handleChatRequest(
           }
         };
         for (const s of sources) {
-          const abs = path.isAbsolute(s) ? s : path.join(docDir, s);
+          const abs = isBundledSamplePath(s) ? s.trim() :
+              path.isAbsolute(s) ? s : path.join(docDir, s);
           if (/\.mmt$/i.test(abs)) {
             files.add(abs);
           } else {
@@ -267,8 +269,9 @@ async function handleChatRequest(
         const apis: any[] = [];
         for (const f of Array.from(files)) {
           try {
-            const t = await vscode.workspace.fs.readFile(vscode.Uri.file(f));
-            const txt = Buffer.from(t).toString('utf8');
+            const sample = readBundledSample(f);
+            const txt = sample ?? Buffer.from(
+                await vscode.workspace.fs.readFile(vscode.Uri.file(f))).toString('utf8');
             const parsed = YAML.parse(txt) as any;
             if (parsed && parsed.type === 'api') {
               const api = apiParsePack.yamlToAPI(txt) as any;

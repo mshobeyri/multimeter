@@ -1,0 +1,12 @@
+type: test
+title: Simple POST test
+description: Call the sample POST API and check the echoed message
+tags:
+  - smoke
+import:
+  post: mmt-gallery:simple_post_api.mmt
+steps:
+  - call: post
+    expect:
+      echoed: hello
+    report: all

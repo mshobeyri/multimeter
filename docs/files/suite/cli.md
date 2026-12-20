@@ -14,7 +14,7 @@ testlight run path/to/suite.mmt --tag smoke --skip-tag flaky
 
 `--tag` / `--skip-tag` are repeatable and accept comma-separated lists. See [Tag filter](./execution.md#tag-filter) and the [suite tag filter example](../../../examples/intermediate/29_suite_tag_filter/README.md).
 
-Stages run sequentially; items within each stage run in parallel.
+Stages run sequentially; items within each stage run in parallel. `mode: sequential` makes each item its own stage.
 
 Configure env for suite runs with the root-only `environment:` field or CLI flags. See [Environment CLI](../env/cli.md) · [Suite exports](./exports.md).
 

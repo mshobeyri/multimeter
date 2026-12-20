@@ -18,6 +18,8 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 
 import {openUntitledMmtWithContent} from '../untitledGalleryMmt';
+import {isBundledSamplePath, readBundledSample} from 'mmt-core/samples/bundledSamples';
+import {sampleUri} from '../samples/sampleDocuments';
 import {resolveWorkspaceEnvFilePath} from './network';
 import {buildThemeTokenMessage} from '../themeTokenColors';
 import {resolveSourceFormat} from '../mmtSourceFormat';
@@ -76,6 +78,58 @@ function findProjectRoot(startPath: string): string | undefined {
 }
 
 /**
+ * Env file that anchors +/ imports for startPath.
+ * Walks up for multimeter.mmt, then uses the same configured / workspace
+ * fallback that +/ import resolution uses.
+ */
+export function resolveProjectRootEnvFilePath(startPath: string): string | undefined {
+  if (!startPath) {
+    return undefined;
+  }
+  const walkedRoot =
+      findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join);
+  if (walkedRoot) {
+    return path.join(walkedRoot, 'multimeter.mmt');
+  }
+  const configuredFile = resolveWorkspaceEnvFilePath(startPath);
+  if (configuredFile && fs.existsSync(configuredFile)) {
+    return configuredFile;
+  }
+  const workspaceRoot = findWorkspaceProjectRoot();
+  if (workspaceRoot) {
+    return path.join(workspaceRoot, 'multimeter.mmt');
+  }
+  return undefined;
+}
+
+export async function openProjectRootEnvFile(startPath?: string): Promise<void> {
+  if (!startPath) {
+    vscode.window.showWarningMessage(
+        'Open a Multimeter file to locate its project environment file.');
+    return;
+  }
+  const envFile = resolveProjectRootEnvFilePath(startPath);
+  if (!envFile || !fs.existsSync(envFile)) {
+    vscode.window.showWarningMessage(
+        'No project environment file found. Add multimeter.mmt at the project root so +/ imports can resolve.');
+    return;
+  }
+  const uri = vscode.Uri.file(envFile);
+  try {
+    await vscode.commands.executeCommand(
+        'vscode.openWith', uri, 'mmt.editor', {preview: false});
+  } catch (err) {
+    try {
+      const doc = await vscode.workspace.openTextDocument(uri);
+      await vscode.window.showTextDocument(doc, {preview: false});
+    } catch {
+      vscode.window.showErrorMessage(
+          `Failed to open project environment file ${envFile}: ${err}`);
+    }
+  }
+}
+
+/**
  * Resolve an import path that may be relative or use +/ project root prefix.
  * @param basePath The path of the file containing the import
  * @param importPath The import path (e.g., "./foo.mmt" or "+/apis/bar.mmt")
@@ -84,7 +138,10 @@ function findProjectRoot(startPath: string): string | undefined {
  */
 function resolveImportPath(basePath: string, importPath: string, projectRoot?: string): string {
   const trimmed = (importPath || '').trim();
-  
+  if (isBundledSamplePath(trimmed)) {
+    return trimmed;
+  }
+
   // Handle +/ project root imports
   if (trimmed.startsWith('+/')) {
     const root = projectRoot ?? findProjectRoot(basePath);
@@ -163,6 +220,10 @@ export async function handleSaveContentAsMmt(
 }
 
 export async function readFileContent(filename: string): Promise<string> {
+  const sample = readBundledSample(filename);
+  if (sample !== undefined) {
+    return sample;
+  }
   try {
     // filename should be a filesystem path here
     const document =
@@ -192,6 +253,10 @@ export async function readRelativeFileBinary(
       typeof relativePath === 'string' ? relativePath : openFilePath;
   const normalized = normalizeWebviewPath(safeRelativePath);
   const absolutePath = resolveImportPath(openFilePath, normalized);
+  const sample = readBundledSample(absolutePath);
+  if (sample !== undefined) {
+    return Buffer.from(sample, 'utf8');
+  }
   return await fs.promises.readFile(absolutePath);
 }
 
@@ -351,16 +416,16 @@ export async function handleValidateImports(
       continue;
     }
     const absolutePath = resolveImportPath(document.uri.fsPath, relativePath, projectRoot);
-    if (!fs.existsSync(absolutePath)) {
+    const sampleText = readBundledSample(absolutePath);
+    if (sampleText === undefined && !fs.existsSync(absolutePath)) {
       missing.push({alias, path: relativePath});
       continue;
     }
 
     if (includeInputs) {
       try {
-        const raw =
-            await vscode.workspace.fs.readFile(vscode.Uri.file(absolutePath));
-        const text = Buffer.from(raw).toString('utf8');
+        const text = sampleText ?? Buffer.from(
+            await vscode.workspace.fs.readFile(vscode.Uri.file(absolutePath))).toString('utf8');
         const js: any = isHttpFilePath(absolutePath) ? httpToTest(text, absolutePath) :
           isBrunoFilePath(absolutePath) ? brunoToTest(text, absolutePath) : parseYaml(text);
         const inputsObj = js && js.inputs;
@@ -399,6 +464,7 @@ type SuiteTreeNodeInfo = {
   absPath?: string;
   docType: 'suite' | 'test' | 'api' | 'env' | 'doc' | 'unknown' | 'missing';
   items?: string[];
+  mode?: string;
   cycle?: boolean;
   error?: string;
 };
@@ -455,7 +521,8 @@ export async function handleGetSuiteImportTree(
           ? js.items
           : (Array.isArray(js?.tests) ? js.tests : []);
         const strings = items.filter(t => typeof t === 'string').map(t => String(t));
-        return { path: relPath, absPath: abs, docType, items: strings };
+        const mode = js?.mode === 'sequential' || js?.mode === 'parallel' ? js.mode : undefined;
+        return { path: relPath, absPath: abs, docType, items: strings, mode };
       }
       return { path: relPath, absPath: abs, docType };
     } catch (err: any) {
@@ -520,9 +587,12 @@ export function handleValidateFilesExist(
       continue;
     }
     const absolutePath = resolveImportPath(document.uri.fsPath, relativePath, projectRoot);
-    if (fs.existsSync(absolutePath)) {
+    const sampleText = readBundledSample(absolutePath);
+    if (sampleText !== undefined || fs.existsSync(absolutePath)) {
       existing.push(relativePath);
-      if (isServerDocument(absolutePath)) {
+      if (sampleText !== undefined ?
+          /^\s*type\s*:\s*server\b/m.test(sampleText) :
+          isServerDocument(absolutePath)) {
         servers.push(relativePath);
       }
     } else {
@@ -542,10 +612,12 @@ export async function handleOpenRelativeFile(
     message: any, document: vscode.TextDocument) {
   const projectRoot = findProjectRoot(document.uri.fsPath);
   const filename = normalizeWebviewPath(typeof message.filename === 'string' ? message.filename : '');
-  const absolutePath = path.isAbsolute(filename)
-      ? filename
-      : resolveImportPath(document.uri.fsPath, filename, projectRoot);
-  const uri = vscode.Uri.file(absolutePath);
+  const absolutePath = isBundledSamplePath(filename) ?
+      filename.trim() :
+      path.isAbsolute(filename) ?
+      filename :
+      resolveImportPath(document.uri.fsPath, filename, projectRoot);
+  const uri = sampleUri(absolutePath) ?? vscode.Uri.file(absolutePath);
   const pathLower: string = absolutePath.toLowerCase();
   const fragment: string | undefined = typeof message.fragment === 'string' ? message.fragment : undefined;
   const newTab = !!message.newTab;

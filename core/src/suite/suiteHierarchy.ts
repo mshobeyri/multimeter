@@ -3,6 +3,7 @@ import {detectDocType, resolveRelativeTo} from '../runner/runCommon';
 import {
   SuiteHierarchyNode,
   SuiteHierarchyRootNode,
+  SuiteMode,
   SuiteServerItemNode,
 } from '../data/SuiteData';
 import {splitSuiteGroups, yamlToSuite} from '../parse/suiteParsePack';
@@ -94,7 +95,7 @@ export async function buildSuiteHierarchyFromSuiteFile(params: {
     const nextAncestors = new Set(ancestors);
     nextAncestors.add(targetFilePath);
     const children = await buildNodesFromEntries(
-        suiteDoc.items ?? [], targetFilePath, indexPath, nextAncestors, depth);
+        suiteDoc.items ?? [], targetFilePath, indexPath, nextAncestors, depth, suiteDoc.mode);
     const node: SuiteHierarchyRootNode = {
       kind: 'suite',
       id: createSuiteNodeId(indexPath, {prefix: leafPrefix}),
@@ -138,8 +139,9 @@ export async function buildSuiteHierarchyFromSuiteFile(params: {
     parentIndexPath: number[],
     ancestors: ReadonlySet<string>,
     parentDepth: number,
+    mode?: SuiteMode,
   ): Promise<SuiteHierarchyNode[]> => {
-    const groups = splitSuiteGroups([...entries]);
+    const groups = splitSuiteGroups([...entries], mode);
     const groupNodes: Array<SuiteHierarchyNode | null> = await Promise.all(
       groups.map(async (g, gi) => {
         const groupIndexPath = [...parentIndexPath, gi];

@@ -57,6 +57,8 @@ repeat: ${perf.repeat}
 test: ./tests/login.mmt
 ```
 
+`test:` can also name a built-in sample, such as `mmt-gallery:simple_post_test.mmt`.
+
 See [Data imports](../../features/data-imports.md).
 
 ---

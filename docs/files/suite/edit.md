@@ -11,10 +11,10 @@ Edit mode shows a tab bar with six tabs:
 | Tab | What you edit |
 |---|---|
 | {{btn:note:Overview}} | `title`, `description`, `tags`, and data `import` map |
-| {{btn:beaker:Items}} | Suite item tree — add, reorder, and group entries; `then` separators create parallel stages |
+| {{btn:beaker:Items}} | Suite item tree — add, reorder, and group entries; **Sequential** writes `mode: sequential` and removes `then`; `then` separators create parallel stages when `mode` is `parallel` |
 | {{btn:filter:Filter}} | `filter.only` / `filter.skip` tags that decide which items run |
 | {{btn:server-environment:Servers}} | Mock server files (`type: server`) started at the beginning of this suite |
-| {{btn:symbol-namespace:Environment}} | Preset, env file, and inline variable overrides for the suite run |
+| {{btn:file-globe:Environment}} | Preset, env file, and inline variable overrides for the suite run |
 | {{btn:export:Exports}} | Report export paths (HTML, Markdown, MMT, JUnit) and `params` |
 
 ### Overview
@@ -27,6 +27,7 @@ The Items tab shows the suite as an editable tree:
 
 - Add `.mmt`, `.http`, `.https`, or `.bru` file paths
 - Drag to reorder within a group
+- Turn on **Sequential** to write `mode: sequential`, run each item one after another, and remove `then` separators. **Add group (then)** is disabled while Sequential is on. Turning Sequential off restores `then` between the one-item stages so run order stays the same
 - Insert **then** to start a new parallel stage (items before and after `then` run sequentially; items within a stage run in parallel)
 - Missing files and circular references are flagged in the runner view
 
@@ -47,7 +48,7 @@ List mock server files to start at the beginning of this suite, before items. Se
 
 ### Environment
 
-Configure `environment.preset`, `environment.file`, and optional inline `environment.variables` for the suite run.
+Configure `environment.preset`, `environment.file`, and optional inline `environment.variables` for the suite run. `environment.file` loads that file’s variables, and a preset from the same file overrides matching keys.
 
 ### Exports
 

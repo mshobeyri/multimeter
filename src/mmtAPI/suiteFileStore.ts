@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import {findProjectRootSync} from 'mmt-core/util/fileHelper';
+import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 import type {FileLoader} from 'mmt-core/runner/runConfig';
 
 import {
@@ -25,6 +26,10 @@ function normalizePath(p: string): string {
 export async function readSuiteFileText(absPath: string): Promise<string> {
   if (!absPath) {
     return '';
+  }
+  const sample = readBundledSample(absPath);
+  if (sample !== undefined) {
+    return sample;
   }
   const open = vscode.workspace.textDocuments.find(
       (doc) => doc.uri.scheme === 'file' && doc.uri.fsPath === absPath);

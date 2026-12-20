@@ -1,3 +1,5 @@
+import {isBundledSamplePath} from '../samples/bundledSamples';
+
 const ensureTrailingSep = (p?: string) => {
   if (!p) {
     return '';
@@ -100,6 +102,9 @@ export const resolveRequestedAgainst = (
   const reqRaw = String(requested ?? '').trim();
   if (!reqRaw) {
     return '';
+  }
+  if (isBundledSamplePath(reqRaw)) {
+    return reqRaw;
   }
 
   // Handle +/ project root imports

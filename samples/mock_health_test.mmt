@@ -1,0 +1,12 @@
+type: test
+title: Test the sample mock
+description: Start the sample mock server and check its health endpoint
+import:
+  mock: mmt-gallery:mock_server.mmt
+  health: mmt-gallery:mock_health_api.mmt
+steps:
+  - run: mock
+  - call: health
+    expect:
+      status_field: ok
+    report: all

@@ -28,6 +28,7 @@ import:
   requests: requests.http           # HTTP Client file, converted to a test flow
   profile: profile.bru              # Bruno request file, converted to a test flow
   users: ../data/users.csv          # relative — prefer +/data/users.csv when possible
+  sample: mmt-gallery:simple_post_api.mmt  # built-in sample, available from any folder
 ```
 
 HTTP and Bruno files imported this way are converted internally to test flows and can be called like normal test imports:

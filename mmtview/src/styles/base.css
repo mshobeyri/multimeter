@@ -71,6 +71,17 @@ button,
   font-family: var(--vscode-font-family, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif);
 }
 
+/* Env file / env variable icon: document outline with a globe. */
+.codicon.codicon-file-globe::before {
+  content: "" !important;
+  display: block;
+  width: 1em;
+  height: 1em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3.5 1.5h5.3L12.5 5.2V14.5H3.5z'/%3E%3Cpath d='M8.8 1.5v3.7H12.5'/%3E%3Ccircle cx='8' cy='9.3' r='2.55'/%3E%3Cellipse cx='8' cy='9.3' rx='1.1' ry='2.55'/%3E%3Cpath d='M5.55 9.3h4.9'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3.5 1.5h5.3L12.5 5.2V14.5H3.5z'/%3E%3Cpath d='M8.8 1.5v3.7H12.5'/%3E%3Ccircle cx='8' cy='9.3' r='2.55'/%3E%3Cellipse cx='8' cy='9.3' rx='1.1' ry='2.55'/%3E%3Cpath d='M5.55 9.3h4.9'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* VS Code settings-style checkboxes (not OS native / accent-color). */
 input[type="checkbox"] {
   appearance: none;
@@ -627,6 +638,37 @@ span.vertical.disabled:active {
   flex-shrink: 0;
 }
 
+.report-step .report-step-copy {
+  padding: 2px 4px;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.report-step .report-step-copy .codicon {
+  font-size: 14px;
+}
+
+.report-step:hover .report-step-copy,
+.report-step:focus-within .report-step-copy {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .report-step .report-step-copy {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-step .report-step-copy {
+    transition: none;
+  }
+}
+
 .report-step-body {
   margin: 0 12px 8px;
   padding-left: 32px;
@@ -976,6 +1018,86 @@ button:focus {
 
 .tree-run-button .codicon {
   font-size: 16px;
+}
+
+.tree-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.tree-row-action {
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.tree-row-action .codicon {
+  font-size: 16px;
+}
+
+.tree-row-action-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Codicons sit inside 16px with inner padding; match that optical size. */
+.tree-first-fail-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  color: inherit;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.tree-row-action:has(.tree-first-fail-icon) {
+  padding-right: 4px;
+}
+
+.tree-row-action-tip {
+  position: fixed;
+  z-index: 10000;
+  transform: translateX(-50%);
+  max-width: min(280px, 70vw);
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--vscode-editorHoverWidget-background, #252526);
+  color: var(--vscode-editorHoverWidget-foreground, #cccccc);
+  border: 1px solid var(--vscode-editorHoverWidget-border, #454545);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Actions stay in layout so hover does not shift the row; they appear on hover/focus. */
+.tree-view-box-row .tree-row-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.tree-view-box-row:hover .tree-row-actions,
+.tree-view-box-row:focus-within .tree-row-actions,
+.tree-row-actions:hover,
+.tree-row-actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .tree-view-box-row .tree-row-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-view-box-row .tree-row-actions {
+    transition: none;
+  }
 }
 
 /* Field/inline small icon button used next to inputs.
@@ -1453,6 +1575,23 @@ button.field-button:focus-visible,
   margin-bottom: 8px;
 }
 
+.suite-edit-items-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.suite-edit-mode-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vscode-foreground);
+  font-size: var(--vscode-font-size, 13px);
+  cursor: pointer;
+}
+
 .unit-suffix {
   font-size: 11px;
   color: var(--vscode-descriptionForeground);
@@ -1539,6 +1678,7 @@ button.field-button:focus-visible,
 
 .tree-view-box.is-row {
   display: flex;
+  align-items: center;
 }
 
 .tree-arrow-slot {

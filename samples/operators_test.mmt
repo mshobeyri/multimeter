@@ -1,0 +1,30 @@
+type: test
+title: Check operators
+description: Compare status, text, and a number from one echo response
+steps:
+  - http: https://test.mmt.dev/echo
+    id: res
+    title: Echo score and message
+    method: post
+    format: json
+    body:
+      message: hello
+      score: 85
+    expect:
+      status: == 200
+      body.body.message: =^ hel
+      body.body.score: ">= 80"
+    report: all
+  - check: ${res.body.body.message} =$ lo
+  - check:
+      title: Score stays under 90
+      actual: ${res.body.body.score}
+      operator: "<"
+      expected: 90
+      report: all
+  - assert:
+      title: Echo status is 200
+      actual: ${res.status}
+      operator: "=="
+      expected: 200
+      report: all

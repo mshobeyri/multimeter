@@ -18,6 +18,12 @@ import {getOnboarding, coachTargetForTask, OnboardingTaskId} from './onboarding'
 import {resolveSourceFormat} from './mmtSourceFormat';
 import {brunoWebviewExtras} from './brunoCollection';
 import {trackEditorOpen} from './telemetry/telemetry';
+import {
+  EDITOR_LAYOUT_CONTEXT,
+  editorLayoutFromYamlPaneSize,
+  isEditorLayoutMode,
+  type EditorLayoutMode,
+} from './editorLayout';
 import {JSer} from 'mmt-core';
 import {
   onSuiteRootContentChanged,
@@ -27,6 +33,7 @@ import {
 export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
   private static instance: MmtEditorProvider|null = null;
   private activeWebviewPanels: Set<vscode.WebviewPanel> = new Set();
+  private panelLayouts: Map<vscode.WebviewPanel, EditorLayoutMode> = new Map();
   private fileReadTimeouts: Map<vscode.WebviewPanel, NodeJS.Timeout> =
       new Map();
   private lastOpened?:
@@ -130,16 +137,70 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
     this.postMessageToPanel(activePanel, message);
   }
 
-  public showPanel(panelId: 'full'|'ui'|'yaml') {
-    const message = {command: 'multimeter.mmt.show.panel', panelId};
+  public showPanel(
+      panelId: EditorLayoutMode, scope: 'active'|'all' = 'active',
+      yamlPaneSize?: string) {
+    const message = yamlPaneSize ?
+        {command: 'multimeter.mmt.show.panel', panelId, yamlPaneSize} :
+        {command: 'multimeter.mmt.show.panel', panelId};
+
+    if (scope === 'all') {
+      this.activeWebviewPanels.forEach(panel => {
+        this.setPanelLayout(panel, panelId);
+        this.postMessageToPanel(panel, message);
+      });
+      this.syncActiveLayoutContext();
+      return;
+    }
 
     const activePanel =
         Array.from(this.activeWebviewPanels).find(panel => panel.active);
     if (activePanel) {
+      this.setPanelLayout(activePanel, panelId);
       this.postMessageToPanel(activePanel, message);
     } else {
+      this.activeWebviewPanels.forEach(panel => {
+        this.panelLayouts.set(panel, panelId);
+      });
+      this.syncActiveLayoutContext();
       this.sendMessageToAllPanels(message);
     }
+  }
+
+  public syncDefaultLayoutContext(): void {
+    this.syncLayoutContext(this.defaultLayoutFromConfig());
+  }
+
+  private defaultLayoutFromConfig(): EditorLayoutMode {
+    try {
+      const raw =
+          vscode.workspace.getConfiguration('multimeter').get('editor.yamlPaneSize');
+      return editorLayoutFromYamlPaneSize(raw);
+    } catch {
+      return 'full';
+    }
+  }
+
+  private setPanelLayout(
+      panel: vscode.WebviewPanel, layout: EditorLayoutMode): void {
+    this.panelLayouts.set(panel, layout);
+    if (panel.active) {
+      this.syncLayoutContext(layout);
+    }
+  }
+
+  private syncActiveLayoutContext(): void {
+    const activePanel =
+        Array.from(this.activeWebviewPanels).find(panel => panel.active);
+    const layout = activePanel ?
+        (this.panelLayouts.get(activePanel) ?? this.defaultLayoutFromConfig()) :
+        this.defaultLayoutFromConfig();
+    this.syncLayoutContext(layout);
+  }
+
+  private syncLayoutContext(layout: EditorLayoutMode): void {
+    void vscode.commands.executeCommand(
+        'setContext', EDITOR_LAYOUT_CONTEXT, layout);
   }
 
   private syncCoachArrow(taskId: OnboardingTaskId|null): void {
@@ -182,6 +243,7 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
       _token: vscode.CancellationToken): Promise<void> {
     // Add this panel to the active panels set
     this.activeWebviewPanels.add(webviewPanel);
+    this.setPanelLayout(webviewPanel, this.defaultLayoutFromConfig());
     this.lastOpened = {document, panel: webviewPanel};
     try {
       trackEditorOpen(document.getText());
@@ -205,9 +267,11 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
       // UI-started mocks are bound to this editor; panel-started ones are not.
       stopMocksBoundToEditor(document.uri);
       this.activeWebviewPanels.delete(webviewPanel);
+      this.panelLayouts.delete(webviewPanel);
       if (this.lastOpened?.panel === webviewPanel) {
         this.lastOpened = undefined;
       }
+      this.syncActiveLayoutContext();
       const timeout = this.fileReadTimeouts.get(webviewPanel);
       if (timeout) {
         clearTimeout(timeout);
@@ -241,7 +305,18 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
 
     webviewPanel.webview.html = html;
     webviewPanel.webview.onDidReceiveMessage(async (message) => {
+      if (message?.command === 'editorLayoutChanged' &&
+          isEditorLayoutMode(message.layout)) {
+        this.setPanelLayout(webviewPanel, message.layout);
+        return;
+      }
       messageReceived(message, webviewPanel, document, this);
+    });
+
+    const viewStateListener = webviewPanel.onDidChangeViewState(event => {
+      if (event.webviewPanel.active) {
+        this.syncActiveLayoutContext();
+      }
     });
 
     const pushCoach = () => {
@@ -298,6 +373,7 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
     webviewPanel.onDidDispose(() => {
       changeDocumentSubscription.dispose();
       themeListener.dispose();
+      viewStateListener.dispose();
     });
   }
 

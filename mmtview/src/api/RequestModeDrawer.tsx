@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import SandboxIcon from "../icons/SandboxIcon";
 import { shouldUseCompactRequestModes } from "./requestModeLayout";
 
@@ -8,6 +9,9 @@ const MODE_OPTIONS: Array<{
   mode: RequestViewMode;
   icon?: string;
   label: string;
+  /** Short line for the group hover tip. */
+  blurb: string;
+  /** Native title for compact trigger / menu options. */
   title: string;
   customIcon?: "sandbox";
 }> = [
@@ -15,29 +19,38 @@ const MODE_OPTIONS: Array<{
     mode: "sandbox",
     customIcon: "sandbox",
     label: "Sandbox",
-    title: "Sandbox — edit resolved values for Send; YAML is not changed",
+    blurb: "Edit resolved values; YAML is not changed",
+    title: "Sandbox — edit resolved values; YAML is not changed",
   },
   {
     mode: "telescope",
     icon: "codicon-telescope",
     label: "Telescope",
-    title: "Telescope — show resolved values; edits write tokens to YAML",
+    blurb: "Show resolved values; editing switches to Edit",
+    title: "Telescope — show resolved values; editing switches to Edit",
   },
   {
     mode: "edit",
     icon: "codicon-edit-code",
     label: "Edit",
-    title: "Edit mode — edit tokens; changes write to YAML",
+    blurb: "Edit tokens; changes write to YAML",
+    title: "Edit — edit tokens; changes write to YAML",
   },
 ];
 
 function ModeGlyph({
   option,
+  iconClassName,
 }: {
   option: (typeof MODE_OPTIONS)[number];
+  iconClassName?: string;
 }) {
   if (option.customIcon === "sandbox") {
-    return <SandboxIcon className="apitest-mode-custom-icon" />;
+    return (
+      <SandboxIcon
+        className={iconClassName ?? "apitest-mode-custom-icon"}
+      />
+    );
   }
   return <span className={`codicon ${option.icon}`} aria-hidden />;
 }
@@ -62,7 +75,12 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
   const [open, setOpen] = useState(false);
   // Prefer expanded; only compact after measure says the row is tight.
   const [compact, setCompact] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
+  const [tipPos, setTipPos] = useState({ top: 0, right: 0 });
+  /** Which tip row to accent — follows the hovered button, else the active mode. */
+  const [tipHighlight, setTipHighlight] = useState<RequestViewMode | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const groupRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -140,7 +158,26 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
     };
   }, [open]);
 
+  const showGroupTip = () => {
+    const el = groupRef.current;
+    if (!el) {
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    setTipPos({
+      top: rect.bottom + 6,
+      right: Math.max(8, window.innerWidth - rect.right),
+    });
+    setTipOpen(true);
+  };
+
+  const hideGroupTip = () => {
+    setTipOpen(false);
+    setTipHighlight(null);
+  };
+
   const current = MODE_OPTIONS.find((item) => item.mode === mode) ?? MODE_OPTIONS[0];
+  const tipSelectedMode = tipHighlight ?? mode;
 
   return (
     <div
@@ -198,7 +235,20 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
           ) : null}
         </>
       ) : (
-        <div role="radiogroup" aria-label="Request mode" className="apitest-mode-inline-group">
+        <div
+          ref={groupRef}
+          role="radiogroup"
+          aria-label="Request mode"
+          className="apitest-mode-inline-group"
+          onMouseEnter={showGroupTip}
+          onMouseLeave={hideGroupTip}
+          onFocus={showGroupTip}
+          onBlur={(event) => {
+            if (!groupRef.current?.contains(event.relatedTarget as Node)) {
+              hideGroupTip();
+            }
+          }}
+        >
           {MODE_OPTIONS.map((item) => {
             const selected = item.mode === mode;
             return (
@@ -211,8 +261,10 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
                   selected ? " is-active" : ""
                 }`}
                 aria-label={item.label}
-                title={item.title}
                 onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setTipHighlight(item.mode)}
+                onMouseLeave={() => setTipHighlight(null)}
+                onFocus={() => setTipHighlight(item.mode)}
                 onClick={() => {
                   if (item.mode !== mode) {
                     onChange(item.mode);
@@ -223,6 +275,39 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
               </button>
             );
           })}
+          {tipOpen
+            ? createPortal(
+                <div
+                  className="apitest-mode-group-tip"
+                  role="tooltip"
+                  style={{ top: tipPos.top, right: tipPos.right }}
+                >
+                  {MODE_OPTIONS.map((item) => {
+                    const selected = item.mode === tipSelectedMode;
+                    return (
+                      <div
+                        key={item.mode}
+                        className={`apitest-mode-group-tip-row${
+                          selected ? " is-selected" : ""
+                        }`}
+                      >
+                        <span className="apitest-mode-group-tip-icon" aria-hidden>
+                          <ModeGlyph
+                            option={item}
+                            iconClassName="apitest-mode-group-tip-custom-icon"
+                          />
+                        </span>
+                        <span className="apitest-mode-group-tip-text">
+                          <span className="apitest-mode-group-tip-label">{item.label}</span>
+                          <span className="apitest-mode-group-tip-blurb">{item.blurb}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>,
+                document.body,
+              )
+            : null}
         </div>
       )}
     </div>

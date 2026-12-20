@@ -1,0 +1,19 @@
+type: server
+# Run tests against this mock: mmt-gallery:mock_health_test.mmt
+title: Sample mock server
+description: Serve a health check and an echo endpoint
+port: 9099
+cors: true
+endpoints:
+  - method: get
+    path: /health
+    status: 200
+    format: json
+    body:
+      status: ok
+  - method: post
+    path: /echo
+    status: 200
+    format: json
+    body:
+      message: "${body.message}"

@@ -1,0 +1,12 @@
+type: test
+title: Simple GET test
+description: Call the sample GET API and check the JSON body
+tags:
+  - smoke
+import:
+  get: mmt-gallery:simple_get_api.mmt
+steps:
+  - call: get
+    expect:
+      body.name: Multimeter
+    report: all

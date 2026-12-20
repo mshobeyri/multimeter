@@ -181,6 +181,7 @@ const App: React.FC = () => {
   const yamlPaneSizeRef = useRef<YamlPaneSizeSpec>(defaultYamlPaneSizeSpec);
   const configReadyRef = useRef(false);
   const pendingOpenLayoutRef = useRef(true);
+  const [layoutReady, setLayoutReady] = useState(false);
 
   const isInitLoad = useRef(true);
   const [yamlEditorFocused, setYamlEditorFocused] = useState(false);
@@ -214,7 +215,15 @@ const App: React.FC = () => {
     }
     applyOpenLayout();
     pendingOpenLayoutRef.current = false;
+    setLayoutReady(true);
   }
+
+  useEffect(() => {
+    if (!layoutReady) {
+      return;
+    }
+    window.vscode?.postMessage({ command: "editorLayoutChanged", layout: panelMode });
+  }, [layoutReady, panelMode]);
 
   useEffect(() => {
     ensureThemeSync();
@@ -409,6 +418,9 @@ const App: React.FC = () => {
       }
 
       if (message.command === "multimeter.mmt.show.panel") {
+        if (typeof message.yamlPaneSize === "string" && message.yamlPaneSize.trim()) {
+          yamlPaneSizeRef.current = parseYamlPaneSize(message.yamlPaneSize);
+        }
         const width = getLayoutWidth();
         if (message.panelId === "full") {
           applyConfiguredSplit(width);

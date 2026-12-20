@@ -1,7 +1,7 @@
 import React from 'react';
 import { TreeItem } from 'react-complex-tree';
 import { StepStatus } from '../../shared/types';
-import TreeRunButton from '../../components/TreeRunButton';
+import TreeRowActions from '../../components/TreeRowActions';
 import { areSuiteTreeRowPropsEqual } from './suiteTreeRowMemo';
 import { StatusGlyph, SuiteKindIcon } from '../../components/StatusGlyph';
 import { TreeDepthContainer } from '../../components/TreeChevron';
@@ -29,7 +29,7 @@ interface SuiteTestGroupItemProps {
   runDisabled?: boolean;
   /** Included for tree-row memo when pause toggles running → pause icons. */
   paused?: boolean;
-  /** Click the failed icon to open down to the first failed case. */
+  /** Open down to the first failed case (hover action). */
   onRevealFailure?: () => void;
 }
 
@@ -92,8 +92,7 @@ const SuiteTestGroupItem: React.FC<SuiteTestGroupItemProps> = ({
               <StatusGlyph
                 icon={statusIcon.icon}
                 color={statusIcon.color}
-                title={status === 'failed' && !isRoot && onRevealFailure ? 'Failed - click to open the first failed case' : statusIcon.title}
-                onActivate={status === 'failed' && !isRoot ? onRevealFailure : undefined}
+                title={statusIcon.title}
               />
             )}
             <SuiteKindIcon kind={data.type === 'group' || data.type === 'import-group' ? 'group' : 'root'} />
@@ -105,11 +104,12 @@ const SuiteTestGroupItem: React.FC<SuiteTestGroupItemProps> = ({
             ) : null}
           </div>
           {showRunButton && (
-            <TreeRunButton
+            <TreeRowActions
+              onRevealFailure={status === 'failed' && !isRoot ? onRevealFailure : undefined}
               onRun={onRun}
               onRunInCore={onRunInCore}
-              title={runButtonTitle}
-              disabled={runDisabled}
+              runTitle={runButtonTitle}
+              runDisabled={runDisabled}
             />
           )}
         </div>

@@ -11,6 +11,11 @@ export type TokenModeState = {
    * (open, telescope on, or Send — including when telescope is off).
    */
   previewEpoch: number;
+  /**
+   * Leave telescope for edit when the user starts editing a request field.
+   * No-op outside telescope / when unset.
+   */
+  onEditFromTelescope?: () => void;
 };
 
 const DEFAULT_TOKEN_MODE: TokenModeState = {
@@ -26,3 +31,6 @@ export const useTokenMode = (): TokenDisplayMode =>
 
 export const useTokenPreviewEpoch = (): number =>
   useContext(TokenModeContext).previewEpoch;
+
+export const useEditFromTelescope = (): (() => void) | undefined =>
+  useContext(TokenModeContext).onEditFromTelescope;

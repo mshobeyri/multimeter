@@ -7,7 +7,13 @@ import {registerMcpProvider} from './mcpProvider';
 import {HistoryManager} from './historyManager';
 import {convertUriToMmt} from './mmtAPI/convertToMmt';
 import {convertUriToPostman} from './mmtAPI/convertToPostman';
+import {openProjectRootEnvFile} from './mmtAPI/file';
 import {MmtDocumentLinkProvider} from './mmtDocumentLinkProvider';
+import {
+  editorLayoutFromYamlPaneSize,
+  yamlPaneSplitSetting,
+  yamlSplitForGlobalBoth,
+} from './editorLayout';
 import {MmtEditorProvider} from './mmtEditorProvider';
 import CachePanel from './panels/CachePanel';
 import ConnectionsPanel from './panels/ConnectionsPanel';
@@ -23,12 +29,16 @@ import TempFilesPanel from './panels/TempFilesPanel';
 import {TempFilesController} from './tempFiles/tempFilesController';
 import {TEMP_MMT_SCHEME} from './tempFiles/tempMmtUri';
 import {openUntitledGalleryMmt} from './untitledGalleryMmt';
+import {SAMPLE_SCHEME, SampleFileSystemProvider} from './samples/sampleDocuments';
 import {loadWorkspaceEnvFile} from './workspaceEnvLoader';
 import {isSpecFamilyPath} from './mmtSourceFormat';
 import {initTelemetry} from './telemetry/telemetry';
 
 export function activate(context: vscode.ExtensionContext) {
   initTelemetry(context);
+  context.subscriptions.push(vscode.workspace.registerFileSystemProvider(
+      SAMPLE_SCHEME, new SampleFileSystemProvider(),
+      {isCaseSensitive: true, isReadonly: true}));
   const onboarding = initOnboarding(context);
   const historyManager = new HistoryManager(context.globalStorageUri);
   const tempFiles = new TempFilesController(context);
@@ -64,7 +74,7 @@ export function activate(context: vscode.ExtensionContext) {
 // ---------------------------------------------------------------------------
 
 function registerDocumentLinks(context: vscode.ExtensionContext): void {
-  const schemes = ['file', 'untitled', TEMP_MMT_SCHEME, 'vscode-remote', 'vscode-vfs'];
+  const schemes = ['file', 'untitled', TEMP_MMT_SCHEME, SAMPLE_SCHEME, 'vscode-remote', 'vscode-vfs'];
   const provider = new MmtDocumentLinkProvider();
   for (const scheme of schemes) {
     context.subscriptions.push(vscode.languages.registerDocumentLinkProvider(
@@ -91,8 +101,14 @@ function registerEditorProvider(
         webviewOptions: {retainContextWhenHidden: true, enableFindWidget: true}
       }));
 
+  mmtviewPanel.syncDefaultLayoutContext();
+
+  rememberYamlSplit(context);
   context.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration(event => {
+        if (event.affectsConfiguration('multimeter.editor.yamlPaneSize')) {
+          rememberYamlSplit(context);
+        }
         if (event.affectsConfiguration('multimeter.body.auto.format') ||
             event.affectsConfiguration('multimeter.body.lineNumbers') ||
             event.affectsConfiguration('multimeter.editor.fontSize') ||
@@ -114,6 +130,27 @@ function registerEditorProvider(
   context.subscriptions.push(
       vscode.commands.registerCommand('multimeter.mmt.show.ui', () => {
         mmtviewPanel.showPanel('ui');
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.mmt.layout.global.full', () => {
+        const value = yamlSplitForGlobalBoth(
+            currentYamlPaneSize(),
+            context.globalState.get(LAST_YAML_SPLIT_KEY));
+        return applyYamlPaneSizeToAllFiles(mmtviewPanel, value);
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.mmt.layout.global.yaml', () => {
+        return applyYamlPaneSizeToAllFiles(mmtviewPanel, 'Only YAML');
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.mmt.layout.global.ui', () => {
+        return applyYamlPaneSizeToAllFiles(mmtviewPanel, 'Only UI');
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.mmt.layout.settings', () => {
+        return vscode.commands.executeCommand(
+            'workbench.action.openSettings',
+            'multimeter.editor.yamlPaneSize');
       }));
   context.subscriptions.push(
       vscode.commands.registerCommand('multimeter.sendRequest', () => {
@@ -271,6 +308,12 @@ function registerEnvironmentCommands(
         environmentPanel.refreshEnvironmentVars();
         mmtviewPanel.refreshEnvironmentVars();
       }));
+
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.environment.openProjectFile', async (uri?: vscode.Uri) => {
+        const targetUri = resolveMmtTargetUri(uri);
+        await openProjectRootEnvFile(targetUri?.fsPath);
+      }));
 }
 
 function registerMiscCommands(context: vscode.ExtensionContext): void {
@@ -382,6 +425,27 @@ function isMmtFamilyUri(uri: vscode.Uri): boolean {
       lowerPath.endsWith('.https') || lowerPath.endsWith('.bru') ||
       lowerPath.endsWith('.bruno') || isBrunoJsonPath(lowerPath) ||
       isSpecFamilyPath(lowerPath);
+}
+
+const LAST_YAML_SPLIT_KEY = 'multimeter.editor.lastYamlSplit';
+
+function currentYamlPaneSize(): unknown {
+  return vscode.workspace.getConfiguration('multimeter').get('editor.yamlPaneSize');
+}
+
+function rememberYamlSplit(context: vscode.ExtensionContext): void {
+  const split = yamlPaneSplitSetting(currentYamlPaneSize());
+  if (split) {
+    void context.globalState.update(LAST_YAML_SPLIT_KEY, split);
+  }
+}
+
+async function applyYamlPaneSizeToAllFiles(
+    panel: MmtEditorProvider, value: string): Promise<void> {
+  await vscode.workspace.getConfiguration('multimeter')
+      .update(
+          'editor.yamlPaneSize', value, vscode.ConfigurationTarget.Global);
+  panel.showPanel(editorLayoutFromYamlPaneSize(value), 'all', value);
 }
 
 function mmtViewTypeForUri(uri: vscode.Uri): string {

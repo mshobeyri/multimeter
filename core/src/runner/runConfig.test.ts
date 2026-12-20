@@ -70,5 +70,36 @@ describe('runConfig helpers', () => {
     });
   });
 
+  it('loads default variables from environment.file without a preset', async () => {
+    const env = await runConfig.resolveDocumentEnvVars({
+      documentEnv: {file: 'mmt-gallery:simple_env.mmt'},
+      filePath: '/tmp/gallery-suite.mmt',
+      fileLoader: async (requested) => {
+        if (requested === 'mmt-gallery:simple_env.mmt') {
+          return 'type: env\nvariables:\n  base_url: https://test.mmt.dev\n';
+        }
+        return '';
+      },
+      cliOverridesSuiteEnv: false,
+    });
+    expect(env.base_url).toBe('https://test.mmt.dev');
+  });
+
+  it('lets suite variables override environment.file defaults', async () => {
+    const env = await runConfig.resolveDocumentEnvVars({
+      documentEnv: {
+        file: './env.mmt',
+        variables: {base_url: 'https://override.example'},
+      },
+      filePath: '/tmp/suite.mmt',
+      fileLoader: async () => 'type: env\nvariables:\n  base_url: https://test.mmt.dev\n  token: abc\n',
+      cliOverridesSuiteEnv: true,
+    });
+    expect(env).toEqual({
+      base_url: 'https://override.example',
+      token: 'abc',
+    });
+  });
+
   // Note: resolveEnvFromDoc is covered by CLI/assistant integration tests.
 });

@@ -754,10 +754,15 @@
       "types": "./dist/parse/yamlIncompleteScalar.d.ts",
       "require": "./dist/parse/yamlIncompleteScalar.js",
       "default": "./dist/parse/yamlIncompleteScalar.js"
+    },
+    "./samples/bundledSamples": {
+      "types": "./dist/samples/bundledSamples.d.ts",
+      "require": "./dist/samples/bundledSamples.js",
+      "default": "./dist/samples/bundledSamples.js"
     }
   },
   "scripts": {
-    "prebuild": "node scripts/gen-doc-template.cjs",
+    "prebuild": "node scripts/gen-doc-template.cjs && node ../scripts/gen-sample-catalog.cjs",
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {

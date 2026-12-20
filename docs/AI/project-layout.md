@@ -58,4 +58,4 @@ Decide once per value — full rules in the mother doc:
 
 ## Suites
 
-- Parallel by default; use `then` only when sequencing is required.
+- Parallel by default. Use `mode: sequential` when every item must wait for the previous one, or `then` when only some stages must wait. Sequential suites cannot use `then`. Nested suites keep their own `mode`.

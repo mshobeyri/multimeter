@@ -31,7 +31,7 @@ export function codiconForStepType(type?: string): string {
     case 'repeat':
       return 'debug-restart';
     case 'setenv':
-      return 'server-environment';
+      return 'file-globe';
     case 'stage':
       return 'layers';
     case 'run':

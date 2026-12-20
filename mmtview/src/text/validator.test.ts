@@ -635,6 +635,21 @@ describe('suite then separator validation', () => {
 
     expect(markersFor(content).problems).toEqual([]);
   });
+
+  it('flags then when suite mode is sequential', () => {
+    const content = [
+      'type: suite',
+      'mode: sequential',
+      'items:',
+      '  - tests/login.mmt',
+      '  - then',
+      '  - tests/profile.mmt',
+    ].join('\n');
+
+    const problems = findSuiteThenSeparatorProblems(parseDocument(content), content, 'suite');
+    expect(problems).toHaveLength(1);
+    expect(problems[0].message).toContain('sequential');
+  });
 });
 
 describe('findMultilineDescriptionProblems', () => {

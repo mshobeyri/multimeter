@@ -3,6 +3,7 @@ import * as http from 'http';
 import * as https from 'https';
 import * as path from 'path';
 import {findProjectRootSync, resolveCertFilePath} from 'mmt-core/util/fileHelper';
+import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 import * as vscode from 'vscode';
 import * as mmtcore from 'mmt-core';
 import { mockParsePack, mockServer, variableReplacer, MockData as MockDataNS } from 'mmt-core';
@@ -394,7 +395,7 @@ export async function startMockServerFromPath(
     return () => {};
   }
 
-  const rawContent = fs.readFileSync(filePath, 'utf-8');
+  const rawContent = readBundledSample(filePath) ?? fs.readFileSync(filePath, 'utf-8');
   installGitCurrentSnapshotProvider(
       findProjectRootSync(filePath, fs.existsSync, path.dirname, path.join)
       || path.dirname(filePath));
@@ -404,7 +405,7 @@ export async function startMockServerFromPath(
       rawText: rawContent,
       filePath,
       projectRoot: findProjectRootSync(filePath, fs.existsSync, path.dirname, path.join) ?? undefined,
-      fileLoader: async (p: string) => fs.readFileSync(p, 'utf-8'),
+      fileLoader: async (p: string) => readBundledSample(p) ?? fs.readFileSync(p, 'utf-8'),
     });
   } catch (err: any) {
     throw new Error(`Mock server: YAML parse error in ${path.basename(filePath)}: ${err.message}`);

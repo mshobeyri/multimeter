@@ -57,7 +57,7 @@ Each item and stage group has a **Run** button for partial runs (subtree executi
 
 - [items](./items.md) — tests, APIs, HTTP/Bruno files, nested suites
 - [import](./import.md) — data file imports
-- [Execution](./execution.md) — parallel stages with `then`, mock servers
+- [Execution](./execution.md) — `mode`, parallel stages with `then`, mock servers
 - [Exports](./exports.md) · [CLI](./cli.md)
 
 Sample:

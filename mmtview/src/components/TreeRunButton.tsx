@@ -37,6 +37,7 @@ export default function TreeRunButton({
           void onRun();
         }}
         title={title}
+        aria-label={title}
         disabled={disabled}
         type="button"
       >

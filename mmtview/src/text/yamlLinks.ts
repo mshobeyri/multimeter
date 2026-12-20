@@ -122,6 +122,20 @@ export function getFileLinkTargetAtPosition(
     }
   }
 
+  // mmt-gallery: paths stay clickable inside comments and YAML values.
+  const galleryMatch = /mmt-gallery:[A-Za-z0-9._-]+/g;
+  let galleryHit: RegExpExecArray | null;
+  while ((galleryHit = galleryMatch.exec(lineContent)) !== null) {
+    const startColumn = galleryHit.index + 1;
+    const endColumn = startColumn + galleryHit[0].length;
+    if (pos.column >= startColumn && pos.column <= endColumn) {
+      return {
+        path: galleryHit[0],
+        range: new monaco.Range(lineNumber, startColumn, lineNumber, endColumn),
+      };
+    }
+  }
+
   // First try to use Monaco's word detection
   const word = model.getWordAtPosition(pos);
   if (word && FILE_EXT_REGEX.test(word.word)) {

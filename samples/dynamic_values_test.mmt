@@ -1,0 +1,21 @@
+type: test
+title: Dynamic values and operations
+description: Send random and current values and check them with operators
+steps:
+  - http: https://test.mmt.dev/echo
+    id: res
+    title: Echo dynamic values and operations
+    method: post
+    format: json
+    body:
+      id: r:uuid
+      email: r:email
+      date: c:date
+      sent_at: c:datetime
+    expect:
+      status: 200
+      body.body.id: =* ^[0-9a-fA-F-]{36}$
+      body.body.email: =* @
+      body.body.date: =1d~ <<c:date>>
+      body.body.sent_at: =5s~ <<c:datetime>>
+    report: all

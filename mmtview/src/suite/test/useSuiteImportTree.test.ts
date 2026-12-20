@@ -37,6 +37,7 @@ describe('useSuiteImportTree suite children behavior', () => {
     // If tests don't contain `then`, they are a single group and should be visible.
     // The webview hook fetches them; here we validate the grouping rule.
     expect(splitSuiteGroups(['t1.mmt', 't2.mmt'])).toEqual([['t1.mmt', 't2.mmt']]);
+    expect(splitSuiteGroups(['t1.mmt', 't2.mmt'], 'sequential')).toEqual([['t1.mmt'], ['t2.mmt']]);
   });
   
   it('disambiguates duplicate imported paths by unique ids', async () => {

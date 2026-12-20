@@ -405,13 +405,6 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   );
   const [requestBodyToolbar, setRequestBodyToolbar] = useState<BodyViewToolbarState | null>(null);
   const [responseBodyToolbar, setResponseBodyToolbar] = useState<BodyViewToolbarState | null>(null);
-  const tokenModeState = useMemo(
-    () => ({
-      mode: tokenDisplayModeFor(requestViewMode),
-      previewEpoch: tokenPreviewEpoch,
-    }),
-    [requestViewMode, tokenPreviewEpoch],
-  );
   const bodyTokenMode = requestViewMode === "edit" ? "tokens" : "resolved";
   /** Snapshot of Inputs as loaded from YAML / selected example (before manual edits). */
   const inputsBaselineRef = useRef<JSONRecord>({});
@@ -1047,6 +1040,23 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     setBodyYamlEncodeError(false);
     setRequestViewMode("edit");
   }, [tokensTextFromYaml]);
+
+  /** Field edit while telescope is on → same as choosing Edit. */
+  const exitTelescopeToEdit = useCallback(() => {
+    if (requestViewMode !== "telescope") {
+      return;
+    }
+    openBodyTokens();
+  }, [requestViewMode, openBodyTokens]);
+
+  const tokenModeState = useMemo(
+    () => ({
+      mode: tokenDisplayModeFor(requestViewMode),
+      previewEpoch: tokenPreviewEpoch,
+      onEditFromTelescope: exitTelescopeToEdit,
+    }),
+    [requestViewMode, tokenPreviewEpoch, exitTelescopeToEdit],
+  );
 
   /**
    * Peer write: tokens/display text → YAML body (immediate).
@@ -1698,21 +1708,23 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           className={`apitest-tabs-tools-divider${shouldShowBody() ? "" : " is-hidden"}`}
           aria-hidden
         />
-        {isSandbox ? (
-          <button
-            type="button"
-            className="button-icon no-shrink section-edit-toggle apitest-header-tool-btn"
-            onClick={resetSandbox}
-            title="Reset sandbox from YAML"
-            aria-label="Reset sandbox from YAML"
-          >
-            <span className="codicon codicon-discard" aria-hidden />
-          </button>
-        ) : null}
-        <RequestModeDrawer
-          mode={requestViewMode}
-          onChange={(mode) => { void handleRequestViewModeChange(mode); }}
-        />
+        <div className="apitest-mode-cluster">
+          {isSandbox ? (
+            <button
+              type="button"
+              className="button-icon no-shrink section-edit-toggle apitest-header-tool-btn apitest-mode-reset-btn"
+              onClick={resetSandbox}
+              title="Reset sandbox from YAML"
+              aria-label="Reset sandbox from YAML"
+            >
+              <span className="codicon codicon-discard" aria-hidden />
+            </button>
+          ) : null}
+          <RequestModeDrawer
+            mode={requestViewMode}
+            onChange={(mode) => { void handleRequestViewModeChange(mode); }}
+          />
+        </div>
       </div>
       <FadePane paneKey={editorTab} className="apitest-pane-fill" durationMs={100}>
 

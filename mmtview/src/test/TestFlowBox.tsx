@@ -187,6 +187,9 @@ const TestFlowBox: React.FC<TestFlowBoxProps> = ({
           actual = match[0] ?? '';
           op = (match[1] as CheckOps) ?? '==';
           expected = match[2] ?? '';
+          title = typeof stepData.title === 'string' ? stepData.title : '';
+          details = typeof stepData.details === 'string' ? stepData.details : '';
+          report = stepData.report;
         } else if (rawVal && typeof rawVal === 'object') {
           actual = (rawVal as any).actual ?? '';
           expected = (rawVal as any).expected ?? '';

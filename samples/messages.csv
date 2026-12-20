@@ -1,0 +1,3 @@
+message,expected_method
+hello,POST
+goodbye,POST

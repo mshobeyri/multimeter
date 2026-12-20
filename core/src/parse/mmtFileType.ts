@@ -19,7 +19,7 @@ export type MmtFileType = (typeof MMT_FILE_TYPE_IDS)[number];
 
 export interface MmtFileTypeMeta {
   label: string;
-  /** Codicon name without the `codicon-` prefix */
+  /** Codicon name without the `codicon-` prefix, or a custom mmt icon such as `file-globe` */
   icon: string;
   /** Accent color for type icons / list rows */
   color: string;
@@ -29,7 +29,7 @@ export const MMT_FILE_TYPES: Record<MmtFileType, MmtFileTypeMeta> = {
   api: {label: 'API', icon: 'symbol-method', color: '#1f6feb'},
   test: {label: 'Test', icon: 'beaker', color: '#3fb950'},
   suite: {label: 'Suite', icon: 'layers', color: '#58a6ff'},
-  env: {label: 'Environment', icon: 'server-environment', color: '#8957e5'},
+  env: {label: 'Environment', icon: 'file-globe', color: '#8957e5'},
   loadtest: {label: 'Load Test', icon: 'dashboard', color: '#db6d28'},
   doc: {label: 'Document', icon: 'book', color: '#d4a72c'},
   server: {label: 'Server', icon: 'server', color: '#39c5cf'},

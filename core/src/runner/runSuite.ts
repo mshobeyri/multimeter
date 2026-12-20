@@ -52,7 +52,7 @@ export async function executeSuite(
     ? {...(options.envvar || {}), ...suiteEnvVars, ...(options.manualEnvvars || {})}
     : options.envvar;
 
-  const groups = splitSuiteGroups(suite.items);
+  const groups = splitSuiteGroups(suite.items, suite.mode);
   const suiteDisplayName = title || baseName;
   const identifier = sanitizeIdentifier(suiteDisplayName);
 

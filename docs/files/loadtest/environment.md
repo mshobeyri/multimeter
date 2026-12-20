@@ -29,14 +29,16 @@ Environment variables are resolved with different priority depending on the entr
 1. CLI `-e` flags (highest)
 2. Load test `environment.variables`
 3. Load test `environment.preset`
-4. CLI `--env-file` + `--preset`
-5. Project defaults (lowest)
+4. Variables from load test `environment.file`
+5. CLI `--env-file` + `--preset`
+6. Project defaults (lowest)
 
 **VS Code UI:**
 1. Load test `environment.variables` (highest)
 2. Load test `environment.preset`
-3. VS Code local storage variables
-4. Environment panel settings
-5. Project defaults (lowest)
+3. Variables from load test `environment.file`
+4. VS Code local storage variables
+5. Environment panel settings
+6. Project defaults (lowest)
 
 See also: [Environment CLI](../env/cli.md) · [CLI](./cli.md) · [Reference](./reference.md)

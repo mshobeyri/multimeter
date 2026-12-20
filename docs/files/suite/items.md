@@ -18,6 +18,7 @@ Paths can be:
 
 - **Project root** paths using `+/` prefix (e.g., `+/test/login.mmt`) — resolves relative to the directory containing `multimeter.mmt`. **Prefer this** when the suite is part of a project with a root marker.
 - **Relative** to the suite file's location (e.g., `test_login.mmt` beside the suite, or `../test/login.mmt`) — fine for same-folder items
+- **Built-in samples** using the `mmt-gallery:` prefix (e.g., `mmt-gallery:simple_get_test.mmt`) — these files ship with Multimeter and resolve from any folder
 
 ```yaml
 items:
@@ -31,7 +32,7 @@ See [Project Root Marker](../env/project-root.md) for details on setting up `mul
 
 When converting larger Postman collections, Multimeter generates `multimeter.mmt` and uses `+/` paths in generated tests and suites so files can move within the generated project without breaking imports.
 
-Use `then` in the `items` array to separate sequential execution stages. See [Execution](./execution.md).
+Use `mode: sequential` to run every item one after another. When `mode` is `parallel` (the default), use `then` in the `items` array to separate sequential execution stages. See [Execution](./execution.md).
 
 ---
 

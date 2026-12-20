@@ -8,6 +8,7 @@ import https from 'https';
 import path from 'path';
 import * as mmtcore from 'mmt-core';
 import {findProjectRootSync, resolveCertFilePath} from 'mmt-core/util/fileHelper';
+import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 import {dispatchMockHttpRequest} from 'mmt-core/mock/mockDispatch';
 import {buildMockHttpsOptions} from 'mmt-core/mock/mockTlsMaterial';
 import {installGitCurrentSnapshotProvider} from './gitCommitShort.js';
@@ -51,7 +52,7 @@ export async function startMockServerFromPath(
     return () => {};
   }
 
-  const rawContent = fs.readFileSync(filePath, 'utf-8');
+  const rawContent = readBundledSample(filePath) ?? fs.readFileSync(filePath, 'utf-8');
   installGitCurrentSnapshotProvider(
       findProjectRootSync(filePath, fs.existsSync, path.dirname, path.join)
       || path.dirname(filePath));
@@ -63,7 +64,7 @@ export async function startMockServerFromPath(
         rawText: rawContent,
         filePath,
         projectRoot: findProjectRootSync(filePath, fs.existsSync, path.dirname, path.join) ?? undefined,
-        fileLoader: async (p: string) => fs.readFileSync(p, 'utf-8'),
+        fileLoader: async (p: string) => readBundledSample(p) ?? fs.readFileSync(p, 'utf-8'),
       }) :
       rawContent;
   } catch (err: any) {

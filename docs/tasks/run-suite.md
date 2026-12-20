@@ -21,7 +21,7 @@ npx mmt-testlight run suite.mmt
 ## Tips
 
 - Nest suites for smoke vs regression.
-- Use groups when children should run in parallel (same idea as `then` stages in tests).
+- Suites run items in parallel by default. Use `mode: sequential` to run every item one after another, or `then` to sequence parallel groups. Nested suites keep their own `mode`.
 - Target a subtree from the Suite UI when debugging one area.
 - Restrict a run with `filter.only` / `filter.skip` (or CLI `--tag` / `--skip-tag`).
 

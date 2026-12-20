@@ -9,6 +9,8 @@ sources:
   - api
 ```
 
+A source can also be a built-in sample file, such as `mmt-gallery:simple_get_api.mmt`.
+
 Open the file in VS Code. The Doc view renders a searchable HTML page of APIs found in the sources.
 
 More: [Edit Doc](./edit.md) · [Environment](./environment.md) · [Annotations](./annotations.md)

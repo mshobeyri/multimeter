@@ -1,0 +1,49 @@
+type: test
+title: Control flow
+description: Pass a value from the first call, then branch, pause, and loop
+import:
+  get: mmt-gallery:simple_get_api.mmt
+  post: mmt-gallery:post_inputs_outputs_api.mmt
+steps:
+  - call: get
+    id: sample
+    expect:
+      body.name: Multimeter
+    report: all
+
+  # Send a value from the first call into the next call
+  - call: post
+    inputs:
+      message: ${sample.body.name}
+    expect:
+      echoed: Multimeter
+    report: all
+
+  # Branch on the first response
+  - if: ${sample.body.name} == Multimeter
+    steps:
+      - print: Sample API is healthy
+    else:
+      - print: Sample API returned an unexpected name
+      - assert: ${sample.body.name} == Multimeter
+        report: all
+
+  # Pause briefly, then call the same request twice
+  - delay: 200ms
+  - repeat: 2
+    steps:
+      - call: get
+        expect:
+          body.name: Multimeter
+        report: all
+
+  # Loop with a counter and send each value
+  - for: let i = 1; i <= 2; i++
+    steps:
+      - call: post
+        title: POST ${i}
+        inputs:
+          message: loop-${i}
+        expect:
+          echoed: loop-${i}
+        report: all

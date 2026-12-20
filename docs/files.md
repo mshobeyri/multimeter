@@ -2,13 +2,17 @@
 
 Multimeter projects are folders of YAML `.mmt` files. The top-level `type` field decides how a file behaves. Most runs share [Environment](./files/env/index.md) variables (`<<e:>>` tokens) and can produce [Report](./files/report/index.md) output after completion.
 
+## Built-in samples
+
+Multimeter ships a small set of sample files. Any `.mmt` file can refer to them with `mmt-gallery:`, for example `mmt-gallery:simple_get_api.mmt`. `testlight run mmt-gallery:simple_get_test.mmt` runs a sample from the command line. The new-file gallery uses these samples so suite, documentation, and load test cards run as soon as they are created.
+
 ## File types
 
 | | Type | Purpose | Guide |
 |---|---|---|---|
 | $(symbol-method) | `api` | Single HTTP / WebSocket / GraphQL / gRPC request | [API](./files/api/index.md) |
 | $(beaker) | `test` | Executable flow with steps and assertions | [Test](./files/test/index.md) |
-| $(server-environment) | `env` | Variables, presets, certificates | [Environment](./files/env/index.md) |
+| $(file-globe) | `env` | Variables, presets, certificates | [Environment](./files/env/index.md) |
 | $(layers) | `suite` | Group and run tests or other suites | [Suite](./files/suite/index.md) |
 | $(book) | `doc` | Generate API documentation | [Doc](./files/doc/index.md) |
 | $(server) | `server` | Mock server endpoints | [Mock Server](./files/server/index.md) |
@@ -60,15 +64,19 @@ If the YAML has errors, the right pane keeps the last valid UI and shows a red {
 
 ### Show YAML, UI, or both
 
-The editor title bar (top right of the `.mmt` tab) has three layout buttons:
+The editor title bar (top right of the `.mmt` tab) shows the current layout. Click that icon to open the layout menu:
 
 | Control | What it does |
 |---|---|
-| {{btn:layout-sidebar-left:Hide YAML}} | Show only the UI pane |
-| {{btn:layout-centered:Show both}} | Show YAML and UI side by side |
-| {{btn:layout-sidebar-right:Hide UI}} | Show only the YAML pane |
+| {{btn:layout-split:YAML and UI}} | Current layout is YAML and UI side by side. The menu can switch to YAML only or UI only |
+| {{btn:layout-yaml:YAML only}} | Current layout is the YAML pane only |
+| {{btn:layout-ui:UI only}} | Current layout is the UI pane only |
+| {{btn:globe:Show Environment Variables}} | Open the Environment Variables panel |
+| {{btn:file-globe:Open Project Environment File}} | Open the project env file that `+/` imports resolve from for the current file |
 
-The default is both at 50%/50%. Change that with `multimeter.editor.yamlPaneSize` (percentage splits, `Only YAML`, `Only UI`, or fixed YAML widths).
+The layout menu lists each mode with its icon and label. The first three items change the current file. Below the separator, **Global YAML and UI**, **Global YAML only**, and **Global UI only** update the global `multimeter.editor.yamlPaneSize` setting and apply it to every open editor. **Global YAML and UI** restores the last split from that setting, or `50%-50%` when the last setting was YAML only or UI only. **Settings** at the end of the menu opens that setting. The default is both at 50%/50%.
+
+**Open Project Environment File** walks up from the current file the same way `+/` imports do, then opens that `multimeter.mmt` (or the configured workspace env file when that is the fallback root). See [Project root](./files/env/project-root.md).
 
 To open the file in the default text editor, use the **MMT Editor** dropdown on the tab, **Open With...**, or **MMT: Open as Text** from the Command Palette.
 

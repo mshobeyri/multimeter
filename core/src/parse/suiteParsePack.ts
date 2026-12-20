@@ -1,6 +1,6 @@
 import parseYaml, {packYaml} from './markupConvertor';
 import {ValidationError} from './validationError';
-import {SuiteData, SuiteEnvironment} from '../data/SuiteData';
+import {SuiteData, SuiteEnvironment, SuiteMode} from '../data/SuiteData';
 import {parseExportParams} from '../report/reportExportParams';
 import {parseSuiteYamlFilter} from '../suite/suiteTagFilter';
 
@@ -19,6 +19,16 @@ function intoStringArray(value: unknown): string[] {
   return value
       .map(v => (typeof v === 'string' ? v.trim() : String(v)))
       .filter(v => v.length > 0);
+}
+
+export function parseSuiteMode(value: unknown): SuiteMode | undefined {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  if (value === 'parallel' || value === 'sequential') {
+    return value;
+  }
+  throw new ValidationError('Suite.mode must be parallel or sequential');
 }
 
 function parseEnvironment(doc: any): SuiteEnvironment | undefined {
@@ -56,7 +66,11 @@ export function yamlToSuite(rawYaml: string): SuiteData {
   }
 
   const tags = Array.isArray(doc.tags) ? doc.tags.filter((t: any) => typeof t === 'string').map((t: string) => t.trim()).filter(Boolean) : undefined;
+  const mode = parseSuiteMode(doc.mode);
   const filter = parseSuiteYamlFilter(doc.filter);
+  if (mode === 'sequential' && items.some((item) => item === 'then')) {
+    throw new ValidationError('Suite.items cannot contain "then" when mode is sequential');
+  }
 
   const environment = parseEnvironment(doc);
   const exportPaths = intoStringArray(doc.export);
@@ -67,6 +81,7 @@ export function yamlToSuite(rawYaml: string): SuiteData {
     title: typeof doc.title === 'string' ? doc.title : undefined,
     description: typeof doc.description === 'string' ? doc.description : undefined,
     tags,
+    mode,
     filter,
     import: doc.import && typeof doc.import === 'object' && !Array.isArray(doc.import) ? {...doc.import} : undefined,
     servers: intoStringArray(doc.servers).length > 0 ? intoStringArray(doc.servers) : undefined,
@@ -91,6 +106,9 @@ export function suiteToYaml(suite: SuiteData, originalYaml?: string): string {
   }
   if (suite.tags && suite.tags.length > 0) {
     yamlObj.tags = suite.tags;
+  }
+  if (suite.mode) {
+    yamlObj.mode = suite.mode;
   }
   if (suite.filter && ((suite.filter.only && suite.filter.only.length) || (suite.filter.skip && suite.filter.skip.length))) {
     const filter: Record<string, string[]> = {};
@@ -134,7 +152,22 @@ export function suiteToYaml(suite: SuiteData, originalYaml?: string): string {
   return packYaml(yamlObj, originalYaml);
 }
 
-export function splitSuiteGroups(items: string[]): string[][] {
+export function splitSuiteGroups(items: string[], mode?: SuiteMode): string[][] {
+  if (mode === 'sequential') {
+    const groups: string[][] = [];
+    for (const raw of items || []) {
+      const item = (raw || '').trim();
+      if (!item) {
+        continue;
+      }
+      if (item === 'then') {
+        throw new ValidationError('Suite.items cannot contain "then" when mode is sequential');
+      }
+      groups.push([item]);
+    }
+    return groups;
+  }
+
   const groups: string[][] = [];
   let current: string[] = [];
 

@@ -18,14 +18,14 @@ type SuiteImportTreeRequest = {
 type SuiteImportTreeResponse = {
   command: 'suiteImportTreeResult';
   requestId?: string;
-  results?: Record<string, { path: string; docType: SuiteImportDocType; items?: string[]; cycle?: boolean; error?: string }>;
+  results?: Record<string, { path: string; docType: SuiteImportDocType; items?: string[]; mode?: string; cycle?: boolean; error?: string }>;
 };
 
 
 export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
   const [rootNodes, setRootNodes] = useState<SuiteImportTreeNode[]>([]);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-  const cacheRef = useRef(new Map<string, { docType: SuiteImportDocType; items?: string[]; cycle?: boolean; error?: string }>());
+  const cacheRef = useRef(new Map<string, { docType: SuiteImportDocType; items?: string[]; mode?: string; cycle?: boolean; error?: string }>());
 
   const request = useCallback(async (entries: string[]) => {
     if (!window?.vscode) {
@@ -51,7 +51,7 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
   const getCachedInfo = useCallback((path: string) => cacheRef.current.get(path), []);
 
   const cacheEntry = useCallback(
-    (path: string, info: { docType: SuiteImportDocType; items?: string[]; cycle?: boolean; error?: string }) => {
+    (path: string, info: { docType: SuiteImportDocType; items?: string[]; mode?: string; cycle?: boolean; error?: string }) => {
       cacheRef.current.set(path, info);
     },
     []
@@ -68,7 +68,7 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
       }
 
       const suiteItems = cached?.items ?? suiteNode.items ?? [];
-      const groups = splitSuiteGroups(suiteItems);
+      const groups = splitSuiteGroups(suiteItems, cached?.mode ?? suiteNode.mode);
       suiteNode.groups = groups;
 
       // If the suite has immediate items (no `then` splits), show them directly
@@ -82,11 +82,14 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
         return entries.map((entryPath) => {
           const info = res.results[entryPath];
           const docType = info?.docType ?? 'unknown';
-          cacheEntry(entryPath, { docType, items: info?.items, cycle: info?.cycle, error: info?.error });
+          cacheEntry(entryPath, { docType, items: info?.items, mode: info?.mode, cycle: info?.cycle, error: info?.error });
 
           const child = createNode(entryPath, docType);
           if (info?.items) {
             child.items = info.items;
+          }
+          if (info?.mode) {
+            child.mode = info.mode;
           }
           if (info?.cycle) {
             child.cycle = true;
@@ -120,7 +123,7 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
         return [];
       }
 
-      const groups = splitSuiteGroups(cached.items ?? []);
+      const groups = splitSuiteGroups(cached.items ?? [], cached.mode);
       const entries = groups[groupIndex] ?? [];
       if (!entries.length) {
         return [];
@@ -130,11 +133,14 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
       return entries.map((entryPath) => {
         const info = res.results[entryPath];
         const docType = info?.docType ?? 'unknown';
-        cacheEntry(entryPath, { docType, items: info?.items, cycle: info?.cycle, error: info?.error });
+        cacheEntry(entryPath, { docType, items: info?.items, mode: info?.mode, cycle: info?.cycle, error: info?.error });
 
         const child = createNode(entryPath, docType);
         if (info?.items) {
           child.items = info.items;
+        }
+        if (info?.mode) {
+          child.mode = info.mode;
         }
         if (info?.cycle) {
           child.cycle = true;
@@ -210,10 +216,13 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
         .map((p) => {
           const info = res.results[p];
           const docType = info?.docType ?? 'unknown';
-          cacheEntry(p, { docType, items: info?.items, cycle: info?.cycle, error: info?.error });
+          cacheEntry(p, { docType, items: info?.items, mode: info?.mode, cycle: info?.cycle, error: info?.error });
           const n = createNode(p, docType);
           if (info?.items) {
             n.items = info.items;
+          }
+          if (info?.mode) {
+            n.mode = info.mode;
           }
           if (info?.cycle) {
             n.cycle = true;

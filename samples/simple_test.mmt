@@ -1,0 +1,11 @@
+type: test
+title: Simple test
+description: Send an HTTP request from the test and check the response
+steps:
+  - http: https://test.mmt.dev/json
+    title: Fetch sample JSON
+    method: get
+    expect:
+      status: 200
+      body.name: Multimeter
+    report: all

@@ -383,8 +383,9 @@ const buildSuiteGroupsFromDoc = (parsed: SuiteYamlDoc, mode: 'suite' | 'loadtest
 
     let grouped: string[][] = [];
     try {
-        grouped = splitSuiteGroups([...items]);
+        grouped = splitSuiteGroups([...items], parsed.mode === 'sequential' ? 'sequential' : undefined);
     } catch {
+        const sequential = parsed.mode === 'sequential';
         const fallbackGroups: string[][] = [];
         let current: string[] = [];
         const flush = () => {
@@ -395,7 +396,13 @@ const buildSuiteGroupsFromDoc = (parsed: SuiteYamlDoc, mode: 'suite' | 'loadtest
         };
         items.forEach((entry) => {
             if (entry === 'then') {
-                flush();
+                if (!sequential) {
+                    flush();
+                }
+                return;
+            }
+            if (sequential) {
+                fallbackGroups.push([entry]);
                 return;
             }
             current.push(entry);
@@ -1785,7 +1792,7 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                     <div className="meta-block">
                         {environment.preset && (
                             <div className="meta-row">
-                                <span className="codicon codicon-symbol-namespace meta-icon" aria-hidden />
+                                <span className="codicon codicon-file-globe meta-icon" aria-hidden />
                                 <span>Preset: <code>{environment.preset}</code></span>
                             </div>
                         )}

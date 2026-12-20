@@ -6,6 +6,9 @@
  * worker that powers the public test.mmt.dev host.
  */
 
+import {executeTestServerGraphql} from './localTestServerGraphql';
+import {executeTestServerSoap} from './localTestServerSoap';
+
 export const LOCAL_MMT_DEV_HOST = 'local.mmt.dev';
 export const PUBLIC_TEST_SERVER_HOST = 'test.mmt.dev';
 
@@ -149,6 +152,8 @@ export function endpointList(): string[] {
     'GET  /cookies              → return cookies sent',
     'GET  /cookies/set?k=v      → set cookies via query params',
     'GET  /cache/:seconds       → Cache-Control max-age (max 86400)',
+    'POST /graphql              → GraphQL countries query',
+    'POST /soap                 → SOAP CountryName lookup',
     'WS   /ws                   → WebSocket echo (reflects every message back)',
   ];
 }
@@ -480,6 +485,40 @@ export async function handleLocalTestServerHttp(
     }
     if (path === '/json-compact') {
       return jsonResponse(SAMPLE_JSON, 200, {}, {compact: true});
+    }
+    if (path === '/graphql') {
+      if (method === 'GET' || method === 'HEAD') {
+        return jsonResponse({
+          endpoint: '/graphql',
+          query: 'query { countries { code name capital } }',
+          fields: ['countries { code name capital }', 'country(code: "NL") { name }'],
+        });
+      }
+      if (method !== 'POST') {
+        return jsonResponse({error: 'GraphQL endpoint accepts POST'}, 405);
+      }
+      let payload: {query?: unknown; variables?: unknown; operationName?: unknown} = {};
+      if (body.trim()) {
+        try {
+          payload = JSON.parse(body);
+        } catch {
+          return jsonResponse({errors: [{message: 'GraphQL body must be JSON'}]}, 400);
+        }
+      }
+      const result = executeTestServerGraphql(payload);
+      return jsonResponse(result, 200, {}, {compact: true});
+    }
+    if (path === '/soap') {
+      if (method === 'GET' || method === 'HEAD') {
+        return textResponse(
+            'POST a SOAP CountryName envelope with sCountryISOCode, for example NL.',
+            200, 'text/plain; charset=utf-8');
+      }
+      if (method !== 'POST') {
+        return textResponse('SOAP endpoint accepts POST', 405, 'text/plain; charset=utf-8');
+      }
+      const soap = executeTestServerSoap(body);
+      return textResponse(soap.body, soap.status, 'text/xml; charset=utf-8');
     }
     if (path === '/xml') {
       const xml = `<?xml version="1.0" encoding="UTF-8"?>

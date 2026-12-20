@@ -66,6 +66,9 @@ Every `call` / `http` step can appear as its **own report row**, whether or not 
 | `none` | Nothing — silent even when the comparison fails |
 
 ```yaml
+- check: ${doLogin.status} == 200
+  report: all
+
 - check:
     actual: ${doLogin.status}
     expected: 200

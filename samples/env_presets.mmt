@@ -1,0 +1,17 @@
+type: env
+# Click Apply, then open mmt-gallery:env_get_test.mmt
+variables:
+  base_url:
+    public: https://test.mmt.dev
+    local: https://local.mmt.dev
+  mode:
+    public: release
+    local: debug
+presets:
+  runner:
+    public:
+      base_url: public
+      mode: public
+    local:
+      base_url: local
+      mode: local

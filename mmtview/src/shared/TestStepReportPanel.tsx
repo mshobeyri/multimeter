@@ -260,6 +260,132 @@ function unescapeCommonText(s: string): string {
   return s.replace(/\\r\\n/g, '\r\n').replace(/\\n/g, '\n').replace(/\\t/g, '\t');
 }
 
+function formatHeadersForCopy(headers?: Record<string, any>): string {
+  if (!headers || Object.keys(headers).length === 0) {
+    return '';
+  }
+  return Object.entries(headers)
+    .map(([k, v]) => `${k}: ${formatStructuredValue(v)}`)
+    .join('\n');
+}
+
+/** Plain-text dump of one report step, for pasting into an AI chat. */
+export function formatReportStepForAi(report: StepReportItem): string {
+  const lines: string[] = [];
+  lines.push(reportStepTitle(report));
+  lines.push(`Status: ${report.status}`);
+  lines.push(`Type: ${report.stepType}`);
+  if (report.timestamp) {
+    lines.push(`Time: ${new Date(report.timestamp).toISOString()}`);
+  }
+  if (typeof report.durationMs === 'number') {
+    lines.push(`Duration: ${report.durationMs}ms`);
+  }
+  if (report.cached) {
+    lines.push('Cached: yes');
+  }
+
+  if (report.expects.length > 0) {
+    const isDebug = report.stepType === 'debug';
+    const appendExpects = (items: ExpectReportItem[], label: string) => {
+      if (items.length === 0) {
+        return;
+      }
+      lines.push('');
+      lines.push(`${label}:`);
+      for (const item of items) {
+        lines.push(`- [${item.status}] ${item.comparison}`);
+        if (item.actual !== undefined) {
+          lines.push(`  got: ${formatExpectMetaValue(item.actual)}`);
+        }
+        if (item.expected !== undefined && shouldShowResolvedExpected(item.comparison)) {
+          lines.push(`  expected: ${formatExpectMetaValue(item.expected)}`);
+        }
+        if (typeof item.similarity === 'number') {
+          lines.push(`  similarity: ${item.similarity}%`);
+        }
+        if (typeof item.count === 'number') {
+          lines.push(`  count: ${item.count}`);
+        }
+      }
+    };
+    const softItems = report.expects.filter((item) => item.level !== 'require');
+    const hardItems = report.expects.filter((item) => item.level === 'require');
+    const softLabel = isDebug
+      ? 'Debug'
+      : (softItems.length === 1 ? 'Expect' : 'Expects');
+    const hardLabel = hardItems.length === 1 ? 'Require' : 'Requires';
+    appendExpects(softItems, softLabel);
+    appendExpects(hardItems, hardLabel);
+  }
+
+  const callDetails = parseCallDetails(report.details);
+  if (callDetails) {
+    if (callDetails.statusCode !== undefined) {
+      lines.push('');
+      const statusText = callDetails.response?.statusText
+        ? ` ${callDetails.response.statusText}`
+        : '';
+      const duration = callDetails.response?.duration !== undefined
+        ? ` (${callDetails.response.duration}ms)`
+        : '';
+      lines.push(`Status code: ${callDetails.statusCode}${statusText}${duration}`);
+    }
+    const showStepIo = callDetails.stepKind !== 'http';
+    if (showStepIo && callDetails.request?.query && Object.keys(callDetails.request.query).length > 0) {
+      lines.push('');
+      lines.push('Inputs:');
+      for (const [k, v] of Object.entries(callDetails.request.query)) {
+        lines.push(`${k}: ${formatStructuredValue(v)}`);
+      }
+    }
+    if (showStepIo && callDetails.outputs && Object.keys(callDetails.outputs).length > 0) {
+      lines.push('');
+      lines.push('Outputs:');
+      for (const [k, v] of Object.entries(callDetails.outputs)) {
+        lines.push(`${k}: ${formatStructuredValue(v, true)}`);
+      }
+    }
+    if (callDetails.request) {
+      lines.push('');
+      lines.push('Request:');
+      if (callDetails.request.method || callDetails.request.url) {
+        lines.push(
+          `${(callDetails.request.method || '').toUpperCase()} ${callDetails.request.url || ''}`.trim(),
+        );
+      }
+      const reqHeaders = formatHeadersForCopy(callDetails.request.headers);
+      if (reqHeaders) {
+        lines.push('Headers:');
+        lines.push(reqHeaders);
+      }
+      if (callDetails.request.body !== undefined && callDetails.request.body !== null && callDetails.request.body !== '') {
+        lines.push('Body:');
+        lines.push(formatStructuredValue(callDetails.request.body, true));
+      }
+    }
+    if (callDetails.response) {
+      lines.push('');
+      lines.push('Response:');
+      const resHeaders = formatHeadersForCopy(callDetails.response.headers);
+      if (resHeaders) {
+        lines.push('Headers:');
+        lines.push(resHeaders);
+      }
+      if (callDetails.response.body !== undefined && callDetails.response.body !== null && callDetails.response.body !== '') {
+        lines.push('Body:');
+        lines.push(formatStructuredValue(callDetails.response.body, true));
+      }
+    }
+  } else if (report.details && report.details.trim()) {
+    lines.push('');
+    lines.push('Details:');
+    lines.push(unescapeCommonText(String(report.details)));
+  }
+
+  return lines.join('\n');
+}
+
 const ReportStepDetailsBody: React.FC<{
   report: StepReportItem;
   isDebug: boolean;
@@ -366,6 +492,15 @@ const ReportStepRow: React.FC<ReportStepRowProps> = ({
 }) => {
   const isDebug = report.stepType === 'debug';
   const hasDetails = reportStepHasDetails(report);
+  const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current != null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
   const onHeaderActivate = (event: React.MouseEvent | React.KeyboardEvent) => {
     if (!hasDetails) {
       return;
@@ -407,6 +542,31 @@ const ReportStepRow: React.FC<ReportStepRowProps> = ({
         <span className="field-grow ellipsis">
           {reportStepTitle(report)}
         </span>
+        <button
+          type="button"
+          className="action-button report-step-copy"
+          title={copied ? 'Copied' : 'Copy report for AI'}
+          aria-label={copied ? 'Copied' : 'Copy report for AI'}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            void navigator.clipboard.writeText(formatReportStepForAi(report)).then(() => {
+              setCopied(true);
+              if (copiedTimerRef.current != null) {
+                window.clearTimeout(copiedTimerRef.current);
+              }
+              copiedTimerRef.current = window.setTimeout(() => {
+                setCopied(false);
+                copiedTimerRef.current = null;
+              }, 1200);
+            }).catch(() => {
+            });
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <span className={`codicon ${copied ? 'codicon-check' : 'codicon-copy'}`} aria-hidden />
+        </button>
         {showTimestamps && (
           <span className="report-step-time">
             {new Date(report.timestamp).toLocaleTimeString()}
