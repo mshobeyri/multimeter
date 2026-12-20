@@ -97,6 +97,15 @@ describe('handleLocalTestServerHttp', () => {
       headers: {},
     });
     expect(JSON.parse(String(json.body)).name).toBe('Multimeter');
+
+    const bytes = await handleLocalTestServerHttp({
+      method: 'GET',
+      url: `https://${LOCAL_MMT_DEV_HOST}/bytes/16`,
+      headers: {},
+    });
+    expect(bytes.status).toBe(200);
+    expect(bytes.body).toBeInstanceOf(Uint8Array);
+    expect((bytes.body as Uint8Array).byteLength).toBe(16);
   });
 
   it('checks basic and bearer auth', async () => {

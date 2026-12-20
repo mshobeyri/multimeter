@@ -266,14 +266,9 @@ function decodeBase64(value: string): string {
 }
 
 function fillRandomBytes(target: Uint8Array): void {
-  const webCrypto = (globalThis as any).crypto;
-  if (webCrypto && typeof webCrypto.getRandomValues === 'function') {
-    webCrypto.getRandomValues(target);
-    return;
-  }
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const nodeCrypto = require('crypto') as typeof import('crypto');
-  nodeCrypto.randomFillSync(target);
+  // Web Crypto is available in Workers, Node, and the extension host.
+  // A Node `require('crypto')` fallback cannot be bundled by Wrangler.
+  globalThis.crypto.getRandomValues(target);
 }
 
 function parseBodyValue(
