@@ -1,3 +1,5 @@
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 import {formatMmtYaml} from 'mmt-core/parse/mmtFormat';
@@ -156,6 +158,33 @@ describe('MCP handlers', () => {
     expect(payload.file).toBe('mmt-gallery:simple_get_test.mmt');
     expect(payload.success).toBe(true);
     expect(payload.errors).toEqual([]);
+  });
+
+  it('writes suite export files after an MCP run', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmt-mcp-export-'));
+    try {
+      fs.cpSync(
+          path.join(workspaceRoot, 'examples/professional/01_report_generation'),
+          root,
+          {recursive: true});
+      fs.rmSync(path.join(root, 'reports'), {recursive: true, force: true});
+      const result = await handleRun({
+        file: 'suite.mmt',
+        workspaceRoot: root,
+        quiet: true,
+      });
+      const payload = JSON.parse(result.content[0].text);
+      expect(payload.exports).toEqual(expect.arrayContaining([
+        'reports/results.xml',
+        'reports/results.html',
+        'reports/results.mmt',
+      ]));
+      expect(fs.existsSync(path.join(root, 'reports', 'results.xml'))).toBe(true);
+      expect(fs.existsSync(path.join(root, 'reports', 'results.html'))).toBe(true);
+      expect(fs.existsSync(path.join(root, 'reports', 'results.mmt'))).toBe(true);
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true});
+    }
   });
 
   it('runs a local .mmt test via MCP handler', async () => {

@@ -29,7 +29,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 2. Write suite and load-test exports from MCP
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** Core returns `suiteExports`. The CLI and the editor write those files. MCP `run` drops them, so a suite with `export:` succeeds and writes nothing.  
 **Fix:** After an MCP suite or load-test run, write the same export files the CLI writes, resolved from the suite file.  
 **Done when:** MCP `run` of the report-generation suite writes `reports/results.xml`, `reports/results.html`, and `reports/results.mmt`.

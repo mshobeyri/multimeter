@@ -22,6 +22,7 @@ import {
 import {installGitCurrentSnapshotProvider} from '../gitCommitShort';
 import {startMockServerFromPath, stopAllServers} from '../mockRunner';
 import {buildMcpRunSetup} from '../runSetup';
+import {writeSuiteExports} from '../suiteExports';
 import {
   DocumentationPack,
   DocumentationTopic,
@@ -429,6 +430,14 @@ export async function handleRun(args: {
     const allErrors: string[] = result.result.errors || [];
     const failures = allErrors.filter(entry => /[\u00D7].*failed/.test(entry));
     const errors = allErrors.filter(entry => !/[\u00D7].*failed/.test(entry));
+    const exportsWritten = writeSuiteExports({
+      suiteExports: result.suiteExports,
+      filePath: fullPath,
+      workspaceRoot: args.workspaceRoot,
+      projectRoot: setup.projectRoot,
+      envVars: result.envVarsUsed,
+      logger,
+    });
     return toolJson({
       file: toWorkspaceRelative(args.workspaceRoot, fullPath),
       success: result.result.success,
@@ -436,6 +445,7 @@ export async function handleRun(args: {
       logs,
       failures,
       errors,
+      exports: exportsWritten.map(exportPath => toWorkspaceRelative(args.workspaceRoot, exportPath)),
     });
   } catch (error: any) {
     return toolJson({
