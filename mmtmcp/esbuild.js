@@ -29,7 +29,11 @@ const mmtCorePlugin = {
 
 function shouldCopyExampleFile(name) {
   const lower = name.toLowerCase();
-  return lower.endsWith('.mmt') || lower.endsWith('.md');
+  return lower.endsWith('.mmt') || lower.endsWith('.md') ||
+      lower.endsWith('.csv') || lower.endsWith('.js') ||
+      lower.endsWith('.json') || lower.endsWith('.yaml') ||
+      lower.endsWith('.yml') || lower.endsWith('.proto') ||
+      lower.endsWith('.wsdl') || lower.endsWith('.txt');
 }
 
 function copyRecursive(from, to) {

@@ -169,7 +169,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 22. Package files that bundled examples import
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** The MCP example copy keeps `.mmt` and `.md` only. `echo_csv_test.mmt` is bundled, and `messages.csv` is left out.  
 **Fix:** Copy the companion files those examples import, including CSV and JS, and keep certificate directories out as they are today.  
 **Done when:** The packaged CSV example can be read together with `messages.csv`.
