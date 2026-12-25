@@ -328,6 +328,44 @@ export const findProjectRootSync = (
   return null;
 };
 
+/** Nearest `multimeter.mmt`, else `env.mmt`, walking up from a file or directory. */
+export const findNearestEnvFileSync = (
+  startPath: string,
+  fileExistsSync: (filePath: string) => boolean,
+  dirnameFunc: (p: string) => string,
+  joinFunc: (...parts: string[]) => string,
+  isDirectorySync?: (filePath: string) => boolean,
+): string | undefined => {
+  let currentDir = startPath;
+  try {
+    if (!isDirectorySync || !isDirectorySync(startPath)) {
+      currentDir = dirnameFunc(startPath);
+    }
+  } catch {
+    currentDir = dirnameFunc(startPath);
+  }
+  const visited = new Set<string>();
+  while (currentDir && !visited.has(currentDir)) {
+    visited.add(currentDir);
+    for (const fileName of ['multimeter.mmt', 'env.mmt']) {
+      const candidate = joinFunc(currentDir, fileName);
+      try {
+        if (fileExistsSync(candidate)) {
+          return candidate;
+        }
+      } catch {
+        // Keep walking when the candidate cannot be checked.
+      }
+    }
+    const parentDir = dirnameFunc(currentDir);
+    if (parentDir === currentDir || !parentDir || parentDir === '.') {
+      break;
+    }
+    currentDir = parentDir;
+  }
+  return undefined;
+};
+
 export default {
   computeRelative,
   resolveRequestedAgainst,
@@ -336,4 +374,5 @@ export default {
   resolveProjectRootImport,
   findProjectRoot,
   findProjectRootSync,
+  findNearestEnvFileSync,
 };

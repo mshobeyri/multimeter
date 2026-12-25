@@ -1,5 +1,6 @@
-import {runner, suiteBundle, runConfig, runFileCache} from 'mmt-core';
+import {runner, suiteBundle, runFileCache} from 'mmt-core';
 import {createRunPauseGate, type FileLoader, type RunPauseGate} from 'mmt-core/runner/runConfig';
+import {resolveHostRunEnv} from 'mmt-core/runner/hostRunSetup';
 import type {SuiteEnvironment} from 'mmt-core/data/SuiteData';
 import {buildApiTesterResponse} from 'mmt-core/runner/apiRunResult';
 import {LogLevel} from 'mmt-core/data/CommonData';
@@ -245,16 +246,18 @@ async function resolveSuiteEnvVars(params: {
   if (!suiteEnv) {
     return baseEnvVars;
   }
-  return await runConfig.resolveDocumentEnvVars({
-    documentEnv: suiteEnv,
+  const resolved = await resolveHostRunEnv({
+    rawText: '',
     filePath: suiteFilePath,
     projectRoot,
     baseEnvVars,
     manualEnvvars: {},
     fileLoader: params.fileLoader,
-    logger: logToOutput,
+    logger: (level, message) => logToOutput(level as LogLevel, message),
     cliOverridesSuiteEnv: false,
+    documentEnv: suiteEnv,
   });
+  return resolved.envvar;
 }
 
 /** Extract envVars dict from workspace state storage (runtime overlays win). */

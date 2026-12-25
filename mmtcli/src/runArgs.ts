@@ -1,12 +1,11 @@
-import {findProjectRootSync, isProjectRootImport, resolveCertFilePath, resolveProjectRootImport} from 'mmt-core/util/fileHelper';
+import {findNearestEnvFileSync, findProjectRootSync, isProjectRootImport, resolveProjectRootImport} from 'mmt-core/util/fileHelper';
 import type {ReportFormat} from 'mmt-core/data/CommonData';
 import fs from 'fs';
 import os from 'os';
-import yaml from 'js-yaml';
 import * as mmtcore from 'mmt-core';
 import type {BinaryFileLoader, FileLoader, RunFileOptions, RunReporterMessage} from 'mmt-core/runner/runConfig';
-import type {NetworkConfig, EnvCertificateSettings, EnvSetting} from 'mmt-core/data/NetworkData';
-import {DEFAULT_NETWORK_CONFIG, resolvePassphrase} from 'mmt-core/data/NetworkData';
+import type {NetworkConfig} from 'mmt-core/data/NetworkData';
+import {resolveHostRunEnv} from 'mmt-core/runner/hostRunSetup';
 import {resolveHostSuiteParallel} from 'mmt-core/suite/suiteParallel';
 import path from 'path';
 
@@ -14,9 +13,6 @@ import {resolveUserPath, resolveUserPathPreferExisting} from './pathNormalize.cj
 import {isBundledSamplePath, readBundledSample} from 'mmt-core/samples/bundledSamples';
 
 export type {ReportFormat};
-
-const {mergeEnv, resolvePresetsEnv, normalizePresetNames} =
-    ((mmtcore as any).runConfig || {}) as any;
 const OMIT_SENTINEL =
     ((mmtcore as any).omitKeyword || {}).OMIT_SENTINEL || '__MMT_OMIT__';
 
@@ -105,218 +101,22 @@ function parsePairs(list: string[]|undefined): Record<string, any> {
   return out;
 }
 
-interface EnvDocResult {
-  variables?: Record<string, any>;
-  presets?: Record<string, any>;
-  certificates?: EnvCertificateSettings;
-  setting?: EnvSetting;
-}
-
-const VALID_HTTP_VERSIONS = new Set(['auto', '1', '1.1', '2']);
-
-function parseEnvSetting(raw: any): EnvSetting|undefined {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return undefined;
-  }
-  const http: NonNullable<EnvSetting['http']> = {};
-  const httpRaw = raw.http;
-  if (httpRaw && typeof httpRaw === 'object' && !Array.isArray(httpRaw)) {
-    if (typeof httpRaw.version === 'string' && VALID_HTTP_VERSIONS.has(httpRaw.version.trim())) {
-      http.version = httpRaw.version.trim();
-    }
-    if (typeof httpRaw.timeout === 'number' &&
-        Number.isFinite(httpRaw.timeout) &&
-        httpRaw.timeout >= 0) {
-      http.timeout = httpRaw.timeout;
-    }
-  }
-  return Object.keys(http).length > 0 ? {http} : undefined;
-}
-
-async function loadEnvDoc(
-    envPath: string, projectRoot?: string, required = false): Promise<EnvDocResult> {
-  try {
-    const txt = readBundledSample(envPath) ?? fs.readFileSync(envPath, 'utf8');
-    const processor = (mmtcore as any).dataImportProcessor;
-    const processed = processor?.processDataImportsInYaml ?
-      await processor.processDataImportsInYaml({
-        rawText: txt,
-        filePath: envPath,
-        projectRoot,
-        fileLoader: async (p: string) => readBundledSample(p) ?? fs.readFileSync(p, 'utf8'),
-      }) :
-      txt;
-    const data = yaml.load(processed) as any;
-    if (!data || typeof data !== 'object') {
-      if (required) {
-        throw new Error(`Env file is not a valid env document: ${envPath}`);
-      }
-      return {};
-    }
-    if (data.type && String(data.type) !== 'env') {
-      if (required) {
-        throw new Error(`Env file is not type env: ${envPath}`);
-      }
-      return {};
-    }
-    return {
-      variables: data.variables || {},
-      presets: data.presets || {},
-      certificates: data.certificates || undefined,
-      setting: parseEnvSetting(data.setting),
-    };
-  } catch (error) {
-    if (required) {
-      if (error instanceof Error && /Env file/.test(error.message)) {
-        throw error;
-      }
-      throw new Error(`Env file not found: ${envPath}`);
-    }
-    return {};
-  }
-}
-
-function resolveDefaultEnvVariables(variables: Record<string, any> | undefined): Record<string, any> {
-  const env: Record<string, any> = {};
-  if (!variables || typeof variables !== 'object') {
-    return env;
-  }
-  for (const [name, value] of Object.entries(variables)) {
-    if (Array.isArray(value)) {
-      env[name] = value.length > 0 ? value[0] : '';
-    } else if (value && typeof value === 'object') {
-      const entries = Object.entries(value);
-      env[name] = entries.length > 0 ? entries[0][1] : '';
-    } else {
-      env[name] = value;
-    }
-  }
-  return env;
-}
-
-// Resolve certificate path relative to env file directory (or absolute)
-function resolveCertPath(certPath: string, envFileDir: string): string {
-  return resolveCertFilePath(certPath, {baseDir: envFileDir});
-}
-
-function getCaPath(certSettings: EnvCertificateSettings | undefined): string {
-  const serverCa = certSettings?.server_ca;
-  if (typeof serverCa === 'string') {
-    return serverCa;
-  }
-  if (serverCa?.path) {
-    return serverCa.path;
-  }
-  return serverCa?.paths?.find(pathValue => !!pathValue) || '';
-}
-
-// Build NetworkConfig from certificate settings in env file.
-// Note: Boolean enabled flags default to sensible values since they are not stored in YAML.
-export function buildNetworkConfigFromEnv(
-    certSettings: EnvCertificateSettings | undefined,
-    envFileDir: string,
-    envVars?: Record<string, any>,
-    setting?: EnvSetting): NetworkConfig {
-  const timeout = typeof setting?.http?.timeout === 'number' &&
-      Number.isFinite(setting.http.timeout) &&
-      setting.http.timeout >= 0 ?
-    setting.http.timeout :
-    DEFAULT_NETWORK_CONFIG.timeout;
-  const httpVersion = typeof setting?.http?.version === 'string' &&
-      VALID_HTTP_VERSIONS.has(setting.http.version.trim()) ?
-    setting.http.version.trim() :
-    DEFAULT_NETWORK_CONFIG.httpVersion;
-  if (!certSettings) {
-    return {...DEFAULT_NETWORK_CONFIG, httpVersion, timeout};
-  }
-
-  // Load CA cert
-  let caCertData: Buffer | undefined = undefined;
-  const caPath = getCaPath(certSettings);
-  const caEnabled = !!caPath;
-  if (caPath) {
-    try {
-      const resolvedPath = resolveCertPath(caPath, envFileDir);
-      caCertData = fs.readFileSync(resolvedPath);
-    } catch (e) {
-      console.warn(`Failed to load CA certificate from ${caPath}: ${e}`);
-    }
-  }
-
-  const clients = (certSettings.clients || []).map((client, idx) => {
-    let certData: Buffer | undefined = undefined;
-    let keyData: Buffer | undefined = undefined;
-    let pfxData: Buffer | undefined = undefined;
-    // Client is enabled by default (boolean not in YAML)
-    const clientEnabled = true;
-    const crtSrc = client.cert || '';
-    const keySrc = client.key || '';
-    const pfxSrc = client.pfx || '';
-    if (pfxSrc) {
-      try {
-        pfxData = fs.readFileSync(resolveCertPath(pfxSrc, envFileDir));
-      } catch (e) {
-        console.warn(`Failed to load PFX for ${client.host || 'unknown'}: ${e}`);
-      }
-    } else if (crtSrc && keySrc) {
-      try {
-        certData = fs.readFileSync(resolveCertPath(crtSrc, envFileDir));
-        keyData = fs.readFileSync(resolveCertPath(keySrc, envFileDir));
-      } catch (e) {
-        console.warn(`Failed to load client certificate for ${client.host || 'unknown'}: ${e}`);
-      }
-    }
-    const passphrase = resolvePassphrase(
-        client.passphrase_plain, client.passphrase_env, envVars, process.env);
-    return {
-      id: `client-${idx}`,
-      name: client.name || '',
-      host: client.host || '*',
-      passphrase_plain: passphrase,
-      certData,
-      keyData,
-      pfxData,
-      enabled: clientEnabled,
-    };
-  });
-
-  return {
-    ca: {enabled: caEnabled, certPath: caPath, certPaths: caPath ? [caPath] : undefined, certData: caCertData},
-    clients,
-    sslValidation: true,  // Default true (not stored in YAML)
-    allowSelfSigned: false,
-    httpVersion,
-    timeout,
-    autoFormat: false,
-  };
-}
-
-/**
- * Find the project root by walking up from startPath looking for multimeter.mmt.
- * Returns the directory containing multimeter.mmt, or undefined if not found.
- */
 function findProjectRootForCli(startPath: string): string | undefined {
   return findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join) ?? undefined;
 }
 
 function findNearestEnvFileForCli(startPath: string): string | undefined {
-  let currentDir = fs.statSync(startPath).isDirectory() ? startPath : path.dirname(startPath);
-  const visited = new Set<string>();
-  while (currentDir && !visited.has(currentDir)) {
-    visited.add(currentDir);
-    for (const fileName of ['multimeter.mmt', 'env.mmt']) {
-      const candidate = path.join(currentDir, fileName);
-      if (fs.existsSync(candidate)) {
-        return candidate;
-      }
-    }
-    const parentDir = path.dirname(currentDir);
-    if (parentDir === currentDir) {
-      break;
-    }
-    currentDir = parentDir;
+  return findNearestEnvFileSync(
+      startPath, fs.existsSync, path.dirname, path.join,
+      (candidate) => fs.statSync(candidate).isDirectory());
+}
+
+async function readCliText(filePath: string): Promise<string> {
+  const sample = readBundledSample(filePath);
+  if (sample !== undefined) {
+    return sample;
   }
-  return undefined;
+  return fs.readFileSync(filePath, 'utf8');
 }
 
 export interface ParsedCliRunArgs {
@@ -355,88 +155,35 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
     }
   }
 
-  let envvar: Record<string, any>|undefined = undefined;
-  let envvarFilePath: string|undefined = undefined;
-  let networkConfig: NetworkConfig|undefined = undefined;
   const envFileOpt = (opts.environmentFile || opts.envFile) as string | undefined;
-  const presetNames = normalizePresetNames(opts.preset as string | string[] | undefined);
-  let envFileDir = dir;
-
-  // Detect if this is a suite file and check for suite environment config
-  let suiteEnvConfig: {preset?: string; file?: string; variables?: Record<string, unknown>} | undefined;
-  try {
-    const parsed = yaml.load(rawText) as any;
-    if (parsed && parsed.type === 'suite' && parsed.environment) {
-      suiteEnvConfig = parsed.environment;
-    }
-  } catch {
-    // Not valid YAML or not a suite, continue normally
-  }
-
   const autoEnvFile = envFileOpt ? undefined : findNearestEnvFileForCli(dir);
+  let resolvedEnvFile: string | undefined;
   if (envFileOpt || autoEnvFile) {
-    let p = envFileOpt ? String(envFileOpt) : String(autoEnvFile);
-    p = resolveUserPathPreferExisting(p, [process.cwd(), dir], path);
-    envFileDir = path.dirname(p);
-    envvarFilePath = p;
-    const doc = await loadEnvDoc(p, findProjectRootForCli(p) || undefined, Boolean(envFileOpt));
-    const defaultEnv = resolveDefaultEnvVariables(doc.variables);
-    const presetEnv = resolvePresetsEnv(doc, presetNames);
-    envvar = mergeEnv({baseEnv: defaultEnv, envvar: presetEnv, manualEnvvars});
-    // Build network config from file-driven HTTP settings and certificates.
-    if (doc.certificates || doc.setting) {
-      networkConfig = buildNetworkConfigFromEnv(
-          doc.certificates, envFileDir, envvar, doc.setting);
-    }
-  } else {
-    envvar = mergeEnv({envvar: undefined, manualEnvvars});
+    const requested = envFileOpt ? String(envFileOpt) : String(autoEnvFile);
+    resolvedEnvFile = resolveUserPathPreferExisting(requested, [process.cwd(), dir], path);
   }
-
-  // Merge suite environment for CLI
-  // Priority: CLI -e > suite environment.variables > suite preset > --environment-file/--preset > defaults
-  if (suiteEnvConfig) {
-    const projectRoot = findProjectRootForCli(full);
-
-    // Load suite environment.file defaults, then preset when specified.
-    let suiteFileEnv: Record<string, any> = {};
-    let suitePresetEnv: Record<string, any> = {};
-    let suiteEnvFilePath: string | undefined;
-    if (suiteEnvConfig.file) {
-      // Resolve relative to suite file or project root for +/ paths
-      if (isBundledSamplePath(suiteEnvConfig.file)) {
-        suiteEnvFilePath = suiteEnvConfig.file.trim();
-      } else if (suiteEnvConfig.file.startsWith('+/')) {
-        suiteEnvFilePath = projectRoot ? path.join(projectRoot, suiteEnvConfig.file.slice(2)) : undefined;
-      } else {
-        suiteEnvFilePath = path.resolve(dir, suiteEnvConfig.file);
-      }
-    } else if (suiteEnvConfig.preset && projectRoot) {
-      // Use multimeter.mmt in project root
-      suiteEnvFilePath = path.join(projectRoot, 'multimeter.mmt');
-    }
-
-    if (suiteEnvFilePath && (readBundledSample(suiteEnvFilePath) !== undefined || fs.existsSync(suiteEnvFilePath))) {
-      const suiteEnvDoc =
-          await loadEnvDoc(suiteEnvFilePath, projectRoot || undefined);
-      if (suiteEnvConfig.file) {
-        suiteFileEnv = resolveDefaultEnvVariables(suiteEnvDoc.variables);
-      }
-      if (suiteEnvConfig.preset) {
-        suitePresetEnv = resolvePresetsEnv(suiteEnvDoc, suiteEnvConfig.preset);
-      }
-    }
-
-    // Merge: base (--environment-file/--preset) < suite file < suite preset < suite variables < CLI -e
-    const baseEnv = {...(envvar || {})};
-    // Remove CLI -e from base (it will be applied at highest priority)
-    for (const key of Object.keys(manualEnvvars)) {
-      delete baseEnv[key];
-    }
-    const suiteVariables = suiteEnvConfig.variables ? {...suiteEnvConfig.variables} : {};
-    envvar = {...baseEnv, ...suiteFileEnv, ...suitePresetEnv, ...suiteVariables, ...manualEnvvars};
-  }
-
   const projectRoot = findProjectRootForCli(full);
+  const hostEnv = await resolveHostRunEnv({
+    rawText,
+    filePath: full,
+    projectRoot,
+    envFilePath: resolvedEnvFile,
+    envFileRequired: Boolean(envFileOpt),
+    preset: opts.preset as string | string[] | undefined,
+    manualEnvvars,
+    fileLoader: readCliText,
+    readBinary: async (resolvedPath: string) => fs.promises.readFile(resolvedPath),
+    processEnv: process.env,
+    logger: (level, message) => {
+      if (level === 'warn' || level === 'error') {
+        console.warn(message);
+      }
+    },
+    cliOverridesSuiteEnv: true,
+  });
+  const envvar = hostEnv.envvar;
+  const envvarFilePath = hostEnv.envvarFilePath;
+  const networkConfig = hostEnv.networkConfig;
   const resolveCliFilePath = (requested: string): string => {
     if (isBundledSamplePath(requested)) {
       return requested.trim();

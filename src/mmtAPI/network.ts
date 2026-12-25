@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import {findProjectRootSync, resolveCertFilePath} from 'mmt-core/util/fileHelper';
+import {findNearestEnvFileSync, findProjectRootSync, resolveCertFilePath} from 'mmt-core/util/fileHelper';
 import {handleNetworkMessage as coreHandleNetworkMessage, NetworkMessage, PostMessage} from 'mmt-core/network/network';
 import {CertificateSettings, DEFAULT_CERT_SETTINGS, DEFAULT_NETWORK_CONFIG, EnvSetting, NetworkConfig, resolvePassphrase} from 'mmt-core/data/NetworkData';
 import type {EnvCaCertificate, EnvCertificates, EnvClientCertificate} from 'mmt-core/data/EnvData';
@@ -263,6 +263,14 @@ export function resolveWorkspaceEnvFilePath(baseFilePath?: string): string|undef
   // Prefer the environment file nearest to the file being run. This lets
   // examples and nested projects carry their own multimeter.mmt/env.mmt instead
   // of accidentally inheriting the workspace root environment.
+  if (baseFilePath && (!envRelPath || envRelPath === 'multimeter.mmt')) {
+    const nearest = findNearestEnvFileSync(
+        baseFilePath, fs.existsSync, path.dirname, path.join);
+    if (nearest) {
+      return nearest;
+    }
+  }
+
   if (baseFilePath) {
     const searchNames = envRelPath ?
       [envRelPath, ...defaultEnvFiles.filter(fileName => fileName !== envRelPath)] :

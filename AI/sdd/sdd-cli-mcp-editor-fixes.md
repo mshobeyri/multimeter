@@ -155,7 +155,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 20. Share one run setup
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** CLI `runArgs.ts` hand-merges suite env, nearest files, and certificates. MCP and the editor already call core `resolveDocumentEnvVars`. The CLI preset path requires `projectRoot`, while core falls back to `multimeter.mmt` beside the suite.  
 **Fix:** Move the shared env, preset, certificate, and file-loader setup into one module used by the CLI, MCP, and the editor. Keep host-specific path and UI code outside it.  
 **Done when:** The three hosts resolve the same env file, preset, and suite environment for the same project.
