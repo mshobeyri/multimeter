@@ -58,6 +58,18 @@ export function buildValidationSuggestions(errors: string[]): string[] {
   return Array.from(suggestions);
 }
 
+/** Check, assert, and test-failure lines belong in `failures`. Setup and runtime errors stay in `errors`. */
+export function isRunFailure(entry: string): boolean {
+  const text = String(entry || '').trim();
+  if (!text) {
+    return false;
+  }
+  if (text.includes('\u00D7')) {
+    return true;
+  }
+  return / failed$/i.test(text) || /^(check|assert|assertion) failed$/i.test(text);
+}
+
 function validateContent(content: string, filePath?: string, expectedType?: string) {
   const result = validateMmt.validateMmtContent(content, filePath, expectedType);
   return {
@@ -428,8 +440,8 @@ export async function handleRun(args: {
       suiteParallel: resolveHostSuiteParallel(() => os.cpus().length),
     });
     const allErrors: string[] = result.result.errors || [];
-    const failures = allErrors.filter(entry => /[\u00D7].*failed/.test(entry));
-    const errors = allErrors.filter(entry => !/[\u00D7].*failed/.test(entry));
+    const failures = allErrors.filter(isRunFailure);
+    const errors = allErrors.filter(entry => !isRunFailure(entry));
     const exportsWritten = writeSuiteExports({
       suiteExports: result.suiteExports,
       filePath: fullPath,

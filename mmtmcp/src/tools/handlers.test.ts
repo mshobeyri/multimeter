@@ -13,6 +13,7 @@ import {
   handleSuggestAssertions,
   handleValidate,
   handleRun,
+  isRunFailure,
 } from './handlers';
 
 describe('MCP handlers', () => {
@@ -182,6 +183,31 @@ describe('MCP handlers', () => {
       expect(fs.existsSync(path.join(root, 'reports', 'results.xml'))).toBe(true);
       expect(fs.existsSync(path.join(root, 'reports', 'results.html'))).toBe(true);
       expect(fs.existsSync(path.join(root, 'reports', 'results.mmt'))).toBe(true);
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true});
+    }
+  });
+
+  it('puts a failed check in failures', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmt-mcp-fail-'));
+    try {
+      fs.writeFileSync(path.join(root, 'fail.mmt'), [
+        'type: test',
+        'steps:',
+        '  - check: 1 == 2',
+        '    report: all',
+        '',
+      ].join('\n'));
+      const result = await handleRun({
+        file: 'fail.mmt',
+        workspaceRoot: root,
+        quiet: true,
+      });
+      const payload = JSON.parse(result.content[0].text);
+      expect(payload.success).toBe(false);
+      expect(payload.failures.some((entry: string) => entry.includes('\u00D7'))).toBe(true);
+      expect(payload.errors.some((entry: string) => entry.includes('\u00D7'))).toBe(false);
+      expect(isRunFailure('Error running test: pm is not defined')).toBe(false);
     } finally {
       fs.rmSync(root, {recursive: true, force: true});
     }

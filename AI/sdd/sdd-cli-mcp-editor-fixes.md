@@ -36,7 +36,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 3. Put MCP check failures in `failures`
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** MCP splits run errors with a pattern that requires both `×` and the word `failed` on the same line. Check lines such as `× Check "result.status_code == 999"` land in `errors`, and `failures` stays empty.  
 **Fix:** Classify check, assert, and test-failure lines as `failures`. Keep setup and runtime errors in `errors`.  
 **Done when:** A failing check appears in `failures`, and a missing-file or setup error stays in `errors`.
