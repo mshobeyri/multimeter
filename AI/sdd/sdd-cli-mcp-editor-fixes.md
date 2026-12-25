@@ -85,7 +85,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 10. Report a missing file as missing
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** `prepareRunFromOptions` turns a file-loader error into empty text. The coverage test requires that empty string. A missing suite entry is labeled missing, and a direct run ends with a generic unsupported-document error.  
 **Fix:** Let a missing path fail with the path in the error. Keep empty-file handling separate from a read failure. Update the coverage test.  
 **Done when:** Running a missing path says the file was not found.

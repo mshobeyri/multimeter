@@ -28,11 +28,25 @@ describe('runner extra paths', () => {
     expect(md).toContain('Echo');
   });
 
-  it('loads a path file and treats missing files as empty', async () => {
+  it('reports a missing path file', async () => {
+    await expect(prepareRunFromOptions({
+      file: '/missing.mmt',
+      fileType: 'path',
+      filePath: '/missing.mmt',
+      fileLoader: async () => {
+        throw new Error('ENOENT');
+      },
+      jsRunner: async () => ({}),
+      logger: () => {},
+    } as any)).rejects.toThrow(/File not found: \/missing\.mmt/);
+  });
+
+  it('keeps a missing env-value target empty', async () => {
     const prepared = await prepareRunFromOptions({
       file: '/missing.mmt',
       fileType: 'path',
       filePath: '/missing.mmt',
+      __mmtEnvValueRun: true,
       fileLoader: async () => {
         throw new Error('ENOENT');
       },

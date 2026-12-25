@@ -60,10 +60,17 @@ export async function prepareRunFromOptions(
       (fileType === 'path' ? file : '');
   let rawText = file;
   if (fileType === 'path') {
+    const requestedPath = filePath || file;
     try {
-      rawText = await options.fileLoader(filePath || file);
-    } catch {
-      rawText = '';
+      rawText = await options.fileLoader(requestedPath);
+    } catch (error) {
+      // File-backed env values soft-fail when the target cannot be read.
+      if (options.__mmtEnvValueRun) {
+        rawText = '';
+      } else {
+        const detail = error instanceof Error && error.message ? `: ${error.message}` : '';
+        throw new Error(`File not found: ${requestedPath}${detail}`);
+      }
     }
   }
   const docType = detectDocType(filePath, rawText);
