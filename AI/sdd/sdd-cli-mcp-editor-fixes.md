@@ -162,7 +162,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 21. Remove the unused suite runner
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** Production suite runs use `executeSuiteBundle`. `executeSuite` in `runSuite.ts` remains, and cancel tests still call it.  
 **Fix:** Point cancel coverage at `executeSuiteBundle`, then remove `executeSuite` if nothing else imports it.  
 **Done when:** Suite cancel tests exercise the runner that ships, and the old entry point is gone.
