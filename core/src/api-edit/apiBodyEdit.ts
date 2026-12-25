@@ -4,6 +4,7 @@ import {Request} from '../data/NetworkData';
 import {applyAuthToRequest} from '../parse/apiParsePack';
 import {resolveRequestFormat} from '../tokens/formatResolve';
 import {resolveApiRequest} from '../runner/resolveApiRequest';
+import {applyGraphqlWireRequest} from '../network/graphqlRequest';
 import {dropOmitForDisplay, stripOmitFromRequest} from '../tokens/omitKeyword';
 import {
   projectBodyKeepingRuntimeTokens,
@@ -417,11 +418,11 @@ export function requestForSend(request: Request, format: Format): Request {
   // UI snapshot may keep omit sentinels (telescope drops them on display);
   // strip here for the wire (array slots → null).
   const stripped = stripOmitFromRequest(converted) as Request;
-  return {
+  return applyGraphqlWireRequest({
     ...stripped,
     headers: withFormatContentType(stripped.headers, format).headers,
     body: bodyForSend(stripped.body, format),
-  };
+  });
 }
 
 /** Project a resolved KSV map using YAML token source (untouched fields). */

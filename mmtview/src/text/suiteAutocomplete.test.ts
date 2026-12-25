@@ -124,8 +124,12 @@ describe('suite autocomplete context', () => {
       },
     };
     const {KeySuggestionsByParent} = require('./AutoComplete');
-    const values = (KeySuggestionsByParent(monaco)['suite-mode'] || [])
+    const byParent = KeySuggestionsByParent(monaco);
+    const values = [...(byParent['suite-mode'] || [])]
+      .sort((a: {sortText: string}, b: {sortText: string}) => a.sortText.localeCompare(b.sortText))
       .map((item: {insertText?: string}) => String(item.insertText || ''));
-    expect(values).toEqual([' parallel', ' sequential']);
+    expect(values).toEqual([' sequential', ' parallel']);
+    const modeKey = (byParent.suite || []).find((item: {label?: string}) => item.label === 'mode');
+    expect(modeKey.insertText).toBe('mode: sequential');
   });
 });
