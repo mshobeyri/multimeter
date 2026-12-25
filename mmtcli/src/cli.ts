@@ -792,8 +792,9 @@ program.command('validate')
         'Expected type: api|test')
     .action((file: string, opts: {type?: string}) => {
       try {
-        const full = resolveValidatePath(file);
-        if (!fs.existsSync(full)) {
+        const sampleText = readBundledSample(file);
+        const full = sampleText !== undefined ? String(file).trim() : resolveValidatePath(file);
+        if (sampleText === undefined && !fs.existsSync(full)) {
           console.error(`File not found: ${full}`);
           process.exit(2);
         }

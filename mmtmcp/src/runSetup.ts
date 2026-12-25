@@ -265,12 +265,16 @@ export async function buildMcpRunSetup(params: {
   env?: Record<string, string | number | boolean>;
   logger: (level: string, message: string) => void;
 }): Promise<McpRunSetup> {
-  const filePath = params.filePath;
-  const dir = path.dirname(filePath);
-  const rawText = fs.readFileSync(filePath, 'utf8');
+  const sampleText = readBundledSample(params.filePath);
+  const filePath = sampleText !== undefined ? String(params.filePath).trim() : params.filePath;
+  const dir = sampleText !== undefined ?
+      path.resolve(params.workspaceRoot || process.cwd()) :
+      path.dirname(filePath);
+  const rawText = sampleText ?? fs.readFileSync(filePath, 'utf8');
   const manualEnvvars = {...(params.env || {})};
   const presetNames = normalizePresetNames(params.preset);
-  const projectRoot = findProjectRoot(filePath);
+  const projectRoot = findProjectRoot(
+      sampleText !== undefined ? path.join(dir, 'run.mmt') : filePath);
   const workspaceRoot = params.workspaceRoot ?
       path.resolve(params.workspaceRoot) :
       undefined;

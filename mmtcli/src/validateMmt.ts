@@ -2,9 +2,11 @@ import fs from 'fs';
 import path from 'path';
 
 import * as validateMmt from 'mmt-core/util/validateMmt';
+import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 
 export function validateMmtFile(filePath: string, expectedType?: string) {
-  const content = fs.readFileSync(filePath, 'utf8');
+  const sample = readBundledSample(filePath);
+  const content = sample ?? fs.readFileSync(filePath, 'utf8');
   return validateMmt.validateMmtContent(content, filePath, expectedType);
 }
 

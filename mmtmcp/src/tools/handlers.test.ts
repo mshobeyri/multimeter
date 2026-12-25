@@ -4,6 +4,7 @@ import {formatMmtYaml} from 'mmt-core/parse/mmtFormat';
 import {
   handleApiCard,
   handleDiscoverApi,
+  handleFormat,
   handleListExamples,
   handleReadDocumentation,
   handleScaffoldTest,
@@ -113,6 +114,48 @@ describe('MCP handlers', () => {
     });
     const payload = JSON.parse(result.content[0].text);
     expect(payload.valid).toBe(true);
+  });
+
+  it('validates, formats, and describes a built-in gallery sample', async () => {
+    const validated = JSON.parse((await handleValidate({
+      file: 'mmt-gallery:simple_get_test.mmt',
+      workspaceRoot: '/tmp',
+      expectedType: 'test',
+    })).content[0].text);
+    expect(validated.valid).toBe(true);
+    expect(validated.file).toBe('mmt-gallery:simple_get_test.mmt');
+
+    const formatted = JSON.parse((await handleFormat({
+      file: 'mmt-gallery:simple_get_api.mmt',
+      workspaceRoot: '/tmp',
+    })).content[0].text);
+    expect(formatted.file).toBe('mmt-gallery:simple_get_api.mmt');
+    expect(formatted.formatted).toContain('type: api');
+
+    const card = JSON.parse((await handleApiCard({
+      workspaceRoot: '/tmp',
+      apiPath: 'mmt-gallery:simple_get_api.mmt',
+    })).content[0].text);
+    expect(card.filePath).toBe('mmt-gallery:simple_get_api.mmt');
+    expect(card.url).toBe('https://test.mmt.dev/json');
+
+    const missing = await handleValidate({
+      file: 'mmt-gallery:missing.mmt',
+      workspaceRoot: '/tmp',
+    });
+    expect(missing.content[0].text).toContain('File not found');
+  });
+
+  it('runs a built-in gallery sample via MCP handler', async () => {
+    const result = await handleRun({
+      file: 'mmt-gallery:simple_get_test.mmt',
+      workspaceRoot: '/tmp',
+      quiet: true,
+    });
+    const payload = JSON.parse(result.content[0].text);
+    expect(payload.file).toBe('mmt-gallery:simple_get_test.mmt');
+    expect(payload.success).toBe(true);
+    expect(payload.errors).toEqual([]);
   });
 
   it('runs a local .mmt test via MCP handler', async () => {

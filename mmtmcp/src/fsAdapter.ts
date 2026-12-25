@@ -2,7 +2,19 @@ import fs from 'fs';
 import path from 'path';
 import {readBundledSample} from 'mmt-core/samples/bundledSamples';
 
+/** Canonical `mmt-gallery:` path when `filePath` names a built-in sample. */
+export function bundledSampleTarget(filePath: string): string | undefined {
+  if (readBundledSample(filePath) === undefined) {
+    return undefined;
+  }
+  return String(filePath).trim();
+}
+
 export function resolveWorkspacePath(workspaceRoot: string | undefined, filePath: string): string {
+  const sample = bundledSampleTarget(filePath);
+  if (sample) {
+    return sample;
+  }
   if (path.isAbsolute(filePath)) {
     return path.normalize(filePath);
   }
@@ -11,10 +23,17 @@ export function resolveWorkspacePath(workspaceRoot: string | undefined, filePath
 }
 
 export function readTextFile(filePath: string): string {
+  const sample = readBundledSample(filePath);
+  if (sample !== undefined) {
+    return sample;
+  }
   return fs.readFileSync(filePath, 'utf8');
 }
 
 export function fileExists(filePath: string): boolean {
+  if (readBundledSample(filePath) !== undefined) {
+    return true;
+  }
   try {
     fs.accessSync(filePath, fs.constants.R_OK);
     return true;
@@ -79,6 +98,10 @@ export function toolJson(data: unknown) {
 }
 
 export function toWorkspaceRelative(workspaceRoot: string | undefined, fullPath: string): string {
+  const sample = bundledSampleTarget(fullPath);
+  if (sample) {
+    return sample;
+  }
   if (!workspaceRoot) {
     return fullPath;
   }

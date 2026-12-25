@@ -22,7 +22,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 1. Open `mmt-gallery:` samples outside `testlight run`
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** `testlight run mmt-gallery:simple_get_test.mmt` reads the built-in sample. `testlight validate` and MCP `run`, `validate`, `format`, `api_card`, and `scaffold_test` resolve that name as a disk path and return file not found.  
 **Fix:** Treat a known `mmt-gallery:` name as a readable sample in those entry points. Keep the canonical sample path in results. For a gallery run, look up the nearest env file from the workspace root or the current directory.  
 **Done when:** CLI validate and the MCP tools above accept `mmt-gallery:simple_get_test.mmt` and `mmt-gallery:simple_get_api.mmt`. An unknown sample name still returns file not found.
