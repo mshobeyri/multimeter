@@ -250,6 +250,12 @@ export function createMmtMcpServer(): McpServer {
           preset: z.string().optional()
               .describe('Preset name from the env file. Comma-separated names are applied in order.'),
           inputs: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
+          example: z.string().optional()
+              .describe('API example name, or #n / n for the 1-based example index.'),
+          tag: z.union([z.string(), z.array(z.string())]).optional()
+              .describe('Only run suite items with this tag. Comma-separated names are allowed.'),
+          skipTag: z.union([z.string(), z.array(z.string())]).optional()
+              .describe('Skip suite items with this tag. Comma-separated names are allowed.'),
           quiet: z.boolean().optional().describe('Reduce run logs in the response'),
         },
       },

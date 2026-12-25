@@ -222,6 +222,52 @@ describe('MCP handlers', () => {
     }
   });
 
+  it('skips suite items by tag and runs a named API example', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmt-mcp-tag-'));
+    try {
+      fs.writeFileSync(path.join(root, 'pass.mmt'), [
+        'type: test',
+        'steps:',
+        '  - check: 1 == 1',
+        '    report: all',
+        '',
+      ].join('\n'));
+      fs.writeFileSync(path.join(root, 'fail.mmt'), [
+        'type: test',
+        'tags:',
+        '  - skipme',
+        'steps:',
+        '  - check: 1 == 2',
+        '    report: all',
+        '',
+      ].join('\n'));
+      fs.writeFileSync(path.join(root, 'suite.mmt'), [
+        'type: suite',
+        'items:',
+        '  - pass.mmt',
+        '  - fail.mmt',
+        '',
+      ].join('\n'));
+      const skipped = JSON.parse((await handleRun({
+        file: 'suite.mmt',
+        workspaceRoot: root,
+        skipTag: 'skipme',
+        quiet: true,
+      })).content[0].text);
+      expect(skipped.success).toBe(true);
+
+      const example = JSON.parse((await handleRun({
+        file: 'examples/professional/04_convert_to_mmt/openapi/converted/api/get-sample-json.mmt',
+        workspaceRoot,
+        example: '200',
+        quiet: true,
+      })).content[0].text);
+      expect(example.success).toBe(true);
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true});
+    }
+  });
+
   it('runs a local .mmt test via MCP handler', async () => {
     const file = 'examples/intermediate/14_javascript_helpers/js_test.mmt';
     const result = await handleRun({

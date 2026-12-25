@@ -57,7 +57,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 6. Add CLI example and tag options to MCP `run`
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** `testlight run` accepts `-x/--example`, `-t/--tag`, and `--skip-tag`. MCP `run` accepts file, env, preset, inputs, and quiet.  
 **Fix:** Add `example`, `tag`, and `skipTag` to the MCP `run` schema and pass them through to `runner.runFile`.  
 **Done when:** MCP can select an API example and filter suite items by tag the same way the CLI does.

@@ -3,6 +3,7 @@ import * as validateMmt from 'mmt-core/util/validateMmt';
 import {formatMmtYaml} from 'mmt-core/parse/mmtFormat';
 import {runJSCode, setRunnerNetworkConfig} from 'mmt-core/runner/jsRunner';
 import {resolveHostSuiteParallel} from 'mmt-core/suite/suiteParallel';
+import {tagFilterFromLists} from 'mmt-core/suite/suiteTagFilter';
 import {DEFAULT_NETWORK_CONFIG} from 'mmt-core/data/NetworkData';
 import * as testScaffold from 'mmt-core/util/testScaffold';
 import {suggestAssertions} from 'mmt-core/api-edit/suggestAssertions';
@@ -379,6 +380,24 @@ export async function handleFormat(args: {
   }
 }
 
+function parseExampleOption(example?: string): {exampleIndex?: number; exampleName?: string} {
+  const trimmed = String(example || '').trim();
+  if (!trimmed) {
+    return {};
+  }
+  const numeric = trimmed.match(/^#?(\d+)$/);
+  if (numeric) {
+    const parsed = Number(numeric[1]);
+    return {exampleIndex: parsed > 0 ? parsed - 1 : 0};
+  }
+  return {exampleName: trimmed};
+}
+
+function tagList(value?: string | string[]): string[] {
+  const raw = Array.isArray(value) ? value : (value ? [value] : []);
+  return raw.flatMap(item => String(item).split(',')).map(item => item.trim()).filter(Boolean);
+}
+
 export async function handleRun(args: {
   file: string;
   workspaceRoot?: string;
@@ -386,6 +405,9 @@ export async function handleRun(args: {
   envFile?: string;
   preset?: string;
   inputs?: Record<string, string | number | boolean>;
+  example?: string;
+  tag?: string | string[];
+  skipTag?: string | string[];
   quiet?: boolean;
 }) {
   const fullPath = resolveWorkspacePath(args.workspaceRoot, args.file);
@@ -417,6 +439,9 @@ export async function handleRun(args: {
     const serverRunner = async (_alias: string, serverPath: string): Promise<() => void> => {
       return startMockServerFromPath(serverPath, setup.envvar);
     };
+    const example = parseExampleOption(args.example);
+    const onlyTags = tagList(args.tag);
+    const skipTags = tagList(args.skipTag);
     const result = await runner.runFile({
       file: fullPath,
       filePath: fullPath,
@@ -427,6 +452,11 @@ export async function handleRun(args: {
       projectRoot: setup.projectRoot,
       processEnv: process.env,
       manualInputs: args.inputs || {},
+      exampleIndex: example.exampleIndex,
+      exampleName: example.exampleName,
+      tagFilter: onlyTags.length || skipTags.length ?
+          tagFilterFromLists(onlyTags, skipTags) :
+          undefined,
       fileLoader: setup.fileLoader,
       binaryFileLoader: setup.binaryFileLoader,
       fileStamp: setup.fileStamp,
