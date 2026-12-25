@@ -33,7 +33,7 @@ export function loadEnvVariables(
     const message = event.data;
     if (message.command === 'loadWorkspaceState' &&
         message.name === 'multimeter.environment.storage') {
-      callback(message.value || []);
+      callback(Array.isArray(message.value) ? message.value : []);
     }
   }
   window.addEventListener('message', handler);

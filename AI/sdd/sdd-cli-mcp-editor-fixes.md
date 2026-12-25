@@ -106,7 +106,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 13. Keep environment storage as an array
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** Clear All writes `{}` to `multimeter.environment.storage`. Load paths default a missing key to `{}`. The webview treats that object as a value, and later merges expect an array.  
 **Fix:** Write and read an empty array for cleared or missing environment storage.  
 **Done when:** After Clear All, the editor receives `[]` and a later Apply keeps the new variables.

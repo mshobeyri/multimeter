@@ -380,7 +380,7 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
         }
 
         await this.context.workspaceState.update(
-            'multimeter.environment.storage', {});
+            'multimeter.environment.storage', []);
         await this.context.workspaceState.update(
             'multimeter.environment.presets', {});
 

@@ -170,7 +170,11 @@ async function handleUpdateWorkspaceState(message: any, mmtProvider: any) {
 
 function handleLoadWorkspaceState(
     message: any, webviewPanel: vscode.WebviewPanel, mmtProvider: any) {
-  const value = mmtProvider.context.workspaceState.get(message.name, {});
+  const fallback = message.name === 'multimeter.environment.storage' ? [] : {};
+  const stored = mmtProvider.context.workspaceState.get(message.name, fallback);
+  const value = message.name === 'multimeter.environment.storage' && !Array.isArray(stored) ?
+      [] :
+      stored;
   webviewPanel.webview.postMessage({
     command: 'loadWorkspaceState',
     name: message.name,
