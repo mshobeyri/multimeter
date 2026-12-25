@@ -164,7 +164,7 @@ async function handleUpdateWorkspaceState(message: any, mmtProvider: any) {
     const previous = mmtProvider.context.workspaceState.get(message.name);
     value = applyEnvVarLastUpdates(value, asEnvVarList(previous));
   }
-  mmtProvider.context.workspaceState.update(message.name, value);
+  await mmtProvider.context.workspaceState.update(message.name, value);
   await vscode.commands.executeCommand('multimeter.environment.refresh');
 }
 

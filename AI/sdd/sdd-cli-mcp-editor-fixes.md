@@ -113,7 +113,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 14. Await the environment save before refresh
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** `handleUpdateWorkspaceState` starts `workspaceState.update` and refreshes the Environment panel before that write finishes.  
 **Fix:** Await the update, then refresh.  
 **Done when:** The refresh reads the values that were just saved.
