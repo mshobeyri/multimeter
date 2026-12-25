@@ -1020,8 +1020,8 @@ export const KeySuggestionsByParent = (monaco: any) => {
             label: "protocol",
             kind: monaco.languages.CompletionItemKind.Property,
             insertText: "protocol: ",
-            detail: 'Communication protocol [http, ws, graphql] (optional)',
-            documentation: 'The protocol used for communication (optional - inferred from URL if not specified).\nOptions:\n\t- http: Standard HTTP/HTTPS requests (default)\n\t- ws: WebSocket connections\n\t- graphql: GraphQL queries/mutations over HTTP\nNote: If URL starts with ws:// or wss://, protocol defaults to ws.\nExample: protocol: graphql',
+            detail: 'Communication protocol [http, ws, graphql, grpc] (optional)',
+            documentation: 'The protocol used for communication (optional - inferred from URL if not specified).\nOptions:\n\t- http: Standard HTTP/HTTPS requests (default)\n\t- ws: WebSocket connections\n\t- graphql: GraphQL queries/mutations over HTTP\n\t- grpc: gRPC remote procedure calls\nNote: If URL starts with ws:// or wss://, protocol defaults to ws. If URL starts with grpc:// or grpcs://, protocol defaults to grpc.\nExample: protocol: graphql',
         },
         {
             label: "method",

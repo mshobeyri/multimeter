@@ -127,7 +127,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 16. Mention gRPC in the API `protocol` help
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** The API `protocol` property help lists `http`, `ws`, and `graphql`. Value completion already includes `grpc`.  
 **Fix:** Add `grpc` to that property detail and documentation.  
 **Done when:** Protocol help names gRPC.
