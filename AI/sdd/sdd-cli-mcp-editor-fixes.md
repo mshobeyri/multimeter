@@ -99,7 +99,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 12. Load nearest `env.mmt` in the editor
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** The Environment panel reads the workspace-root `multimeter.mmt`. CLI and MCP walk up for `multimeter.mmt` or `env.mmt`. Project-root lookup for `+/` also stops at `multimeter.mmt`.  
 **Fix:** Use the same nearest-env walk for editor env loading and `+/` project-root resolution, while still honoring the workspace `workspaceEnvFile` setting when that file exists.  
 **Done when:** A project whose only env file is `env.mmt` loads those variables in the editor and resolves `+/` from that project.

@@ -307,14 +307,15 @@ export const findProjectRootSync = (
 
   while (currentDir && !visited.has(currentDir)) {
     visited.add(currentDir);
-    const markerPath = joinFunc(currentDir, 'multimeter.mmt');
-
-    try {
-      if (fileExistsSync(markerPath)) {
-        return currentDir;
+    for (const marker of ['multimeter.mmt', 'env.mmt']) {
+      const markerPath = joinFunc(currentDir, marker);
+      try {
+        if (fileExistsSync(markerPath)) {
+          return currentDir;
+        }
+      } catch {
+        // File doesn't exist or can't be read, continue
       }
-    } catch {
-      // File doesn't exist or can't be read, continue
     }
 
     const parentDir = dirnameFunc(currentDir);

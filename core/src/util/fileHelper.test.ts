@@ -240,6 +240,18 @@ describe('findProjectRootSync', () => {
         .toBe('/a/b');
   });
 
+  test('finds env.mmt when multimeter.mmt is absent', () => {
+    const existsSync = (p: string) => p === '/a/b/env.mmt';
+    expect(findProjectRootSync('/a/b/c/test.mmt', existsSync, dirname, join))
+        .toBe('/a/b');
+  });
+
+  test('prefers multimeter.mmt over env.mmt in the same directory', () => {
+    const existsSync = (p: string) => p === '/a/b/multimeter.mmt' || p === '/a/b/env.mmt';
+    expect(findProjectRootSync('/a/b/c/test.mmt', existsSync, dirname, join))
+        .toBe('/a/b');
+  });
+
   test('returns null when marker not found', () => {
     const existsSync = () => false;
     expect(findProjectRootSync('/a/b/c/test.mmt', existsSync, dirname, join))

@@ -89,7 +89,14 @@ export function resolveProjectRootEnvFilePath(startPath: string): string | undef
   const walkedRoot =
       findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join);
   if (walkedRoot) {
-    return path.join(walkedRoot, 'multimeter.mmt');
+    const multimeterFile = path.join(walkedRoot, 'multimeter.mmt');
+    if (fs.existsSync(multimeterFile)) {
+      return multimeterFile;
+    }
+    const envFile = path.join(walkedRoot, 'env.mmt');
+    if (fs.existsSync(envFile)) {
+      return envFile;
+    }
   }
   const configuredFile = resolveWorkspaceEnvFilePath(startPath);
   if (configuredFile && fs.existsSync(configuredFile)) {
