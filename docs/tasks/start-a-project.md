@@ -167,7 +167,7 @@ See [Prefer accurate expects](../files/test/operators.md#prefer-accurate-expects
 ## Run
 
 ```sh
-npx testlight run suite.mmt --env-file multimeter.mmt
+npx testlight run suite.mmt --environment-file multimeter.mmt
 ```
 
 Or open `multimeter.mmt` in the Extension (Environment panel), then run `suite.mmt`.
@@ -175,7 +175,7 @@ Or open `multimeter.mmt` in the Extension (Environment panel), then run `suite.m
 One area (path is an example):
 
 ```sh
-npx testlight run test/<area>/suite.mmt --env-file multimeter.mmt
+npx testlight run test/<area>/suite.mmt --environment-file multimeter.mmt
 ```
 
 ## Optional worked sample

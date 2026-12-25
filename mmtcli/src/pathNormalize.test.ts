@@ -54,7 +54,7 @@ describe('pathNormalize (Windows-shaped)', () => {
     expect(resolveUserPath('.\\foo.mmt', 'C:\\a\\b', win)).toBe('C:\\a\\b\\foo.mmt');
   });
 
-  it('prefers cwd for --env-file, then falls back to the file directory', () => {
+  it('prefers cwd for --environment-file, then falls back to the file directory', () => {
     const cwd = 'C:\\workspace\\proj\\ci\\job';
     const fileDir = 'C:\\workspace\\proj\\xxx';
     const existing = new Set([

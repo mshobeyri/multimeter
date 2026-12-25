@@ -5,7 +5,7 @@
 No API key. See [`multimeter/README.md`](./multimeter/README.md).
 
 ```sh
-npx testlight run multimeter/suite.mmt --env-file multimeter/multimeter.mmt
+npx testlight run multimeter/suite.mmt --environment-file multimeter/multimeter.mmt
 ```
 
 ## License

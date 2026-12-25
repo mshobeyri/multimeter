@@ -71,10 +71,10 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 8. Let `--env-file` reach `testlight`
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** On Node, `--env-file` is a Node flag. `node dist/cli.js run … --env-file …` never enters the CLI. `-F` works. Help and docs still advertise `--env-file`.  
 **Fix:** Keep `-F` as the supported long option if Commander cannot receive `--env-file`, or document and parse a form Node leaves alone. Help, docs, and error text must name the option that actually works.  
-**Done when:** The documented env-file option reaches the CLI and loads the file.
+**Done when:** The documented long option is `--environment-file`, it reaches the CLI, and `-F` still loads the file. `--env-file` stays a Node flag and is no longer advertised.
 
 ### 9. Validate suite, env, server, doc, and loadtest files
 

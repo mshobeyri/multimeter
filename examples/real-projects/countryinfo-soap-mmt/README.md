@@ -13,7 +13,7 @@ SoapUI projects are typically one large XML project file (or ReadyAPI proprietar
 | Project shape | Many small YAML `.mmt` files | One (or few) SoapUI project XML files |
 | Assertions | Named outputs + operators (`report: all`) | Assertions / scripts per step |
 | Suite execution | Parallel by default | Sequential unless scripted |
-| CI | `npx testlight run suite.mmt --env-file multimeter.mmt` | Maven plugin / TestRunner / Groovy |
+| CI | `npx testlight run suite.mmt --environment-file multimeter.mmt` | Maven plugin / TestRunner / Groovy |
 | AI / review | Open one area folder | Load a large project XML |
 
 ### Same SOAP surface
@@ -31,7 +31,7 @@ Each API file is a real SOAP 1.1 envelope (`format: xml`) with `SOAPAction: ""`,
 
 ```sh
 # Multimeter — one command, project env, exit code from the suite
-npx testlight run multimeter/suite.mmt --env-file multimeter/multimeter.mmt
+npx testlight run multimeter/suite.mmt --environment-file multimeter/multimeter.mmt
 ```
 
 Day-to-day CountryInfo work: [`multimeter/README.md`](./multimeter/README.md).

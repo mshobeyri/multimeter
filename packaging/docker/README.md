@@ -38,7 +38,7 @@ docker run --rm --entrypoint mmt mshobeyri/mmt-testlight --version
 ```
 -i, --input <pairs>     Input variables (key=value, repeatable)
 -e, --env <pairs>       Environment variables (key=value, repeatable)
---env-file <path>       Load variables from an env file (.mmt/.yaml)
+--environment-file <path>       Load variables from an env file (.mmt/.yaml)
 --example <name|#n>     Run a specific named example
 --log-level <level>     Log verbosity: error, warn, info, debug, trace
 -o, --out <file>        Write output to a file

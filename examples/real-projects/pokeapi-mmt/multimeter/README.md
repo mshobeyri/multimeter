@@ -7,7 +7,7 @@ Executable [Multimeter](https://mmt.dev) / `testlight` suites for [PokéAPI](htt
 ## Run
 
 ```sh
-npx testlight run suite.mmt --env-file multimeter.mmt
+npx testlight run suite.mmt --environment-file multimeter.mmt
 ```
 
 ## What’s covered

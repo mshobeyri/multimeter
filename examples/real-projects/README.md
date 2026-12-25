@@ -16,19 +16,19 @@ Pedagogical Multimeter tutorials stay under `basic/`, `intermediate/`, and `prof
 
 ```sh
 npx testlight run examples/real-projects/open-meteo-mmt/multimeter/suite.mmt \
-  --env-file examples/real-projects/open-meteo-mmt/multimeter/multimeter.mmt
+  --environment-file examples/real-projects/open-meteo-mmt/multimeter/multimeter.mmt
 
 npx testlight run examples/real-projects/open-food-facts-mmt/multimeter/suite.mmt \
-  --env-file examples/real-projects/open-food-facts-mmt/multimeter/multimeter.mmt
+  --environment-file examples/real-projects/open-food-facts-mmt/multimeter/multimeter.mmt
 
 npx testlight run examples/real-projects/shields-io-mmt/multimeter/suite.mmt \
-  --env-file examples/real-projects/shields-io-mmt/multimeter/multimeter.mmt
+  --environment-file examples/real-projects/shields-io-mmt/multimeter/multimeter.mmt
 
 npx testlight run examples/real-projects/pokeapi-mmt/multimeter/suite.mmt \
-  --env-file examples/real-projects/pokeapi-mmt/multimeter/multimeter.mmt
+  --environment-file examples/real-projects/pokeapi-mmt/multimeter/multimeter.mmt
 
 npx testlight run examples/real-projects/countryinfo-soap-mmt/multimeter/suite.mmt \
-  --env-file examples/real-projects/countryinfo-soap-mmt/multimeter/multimeter.mmt
+  --environment-file examples/real-projects/countryinfo-soap-mmt/multimeter/multimeter.mmt
 ```
 
 Or open that project’s `suite.mmt` in the Multimeter extension after applying its `multimeter.mmt`.

@@ -431,7 +431,7 @@ export function resolvePresetsEnv(
 }
 
 export interface MergeSuiteEnvParams {
-  /** Base env from CLI --env-file/--preset or VS Code local storage. */
+  /** Base env from CLI --environment-file/--preset or VS Code local storage. */
   baseEnv?: Record<string, any>;
   /** Suite environment config from suite file. */
   suiteEnv?: SuiteEnvironment;

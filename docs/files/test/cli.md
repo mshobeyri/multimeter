@@ -3,7 +3,7 @@
 Use `testlight run` to execute a test from the command line or CI:
 
 ```sh
-testlight run path/to/test.mmt --env-file env.mmt --preset dev
+testlight run path/to/test.mmt --environment-file env.mmt --preset dev
 ```
 
 Override env values inline:

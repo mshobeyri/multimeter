@@ -83,7 +83,7 @@ describe('parseAssistantRunArgs', () => {
       },
     };
 
-    const prompt = `${filePath} --input limit=5 --env debug=true --env-file ${path.basename(envPath)} --preset runner.dev --print-js --out output.log`;
+    const prompt = `${filePath} --input limit=5 --env debug=true --environment-file ${path.basename(envPath)} --preset runner.dev --print-js --out output.log`;
 
     const result = await parseAssistantRunArgs(dir, prompt, context as any);
 

@@ -92,7 +92,7 @@ Full working sample (API + test targets, consumer test, suite):
 
 ```sh
 npx testlight run examples/intermediate/10_environment_variables/live_variables/consume_session_test.mmt \
-  --env-file examples/intermediate/10_environment_variables/multimeter.mmt
+  --environment-file examples/intermediate/10_environment_variables/multimeter.mmt
 ```
 
 ## See also

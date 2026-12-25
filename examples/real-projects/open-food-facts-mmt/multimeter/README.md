@@ -9,13 +9,13 @@ Read endpoints need **no API key**. A custom `User-Agent` is set (required by OF
 From this folder:
 
 ```sh
-npx testlight run suite.mmt --env-file multimeter.mmt
+npx testlight run suite.mmt --environment-file multimeter.mmt
 ```
 
 From the parent folder (`open-food-facts-mmt/`):
 
 ```sh
-npx testlight run multimeter/suite.mmt --env-file multimeter/multimeter.mmt
+npx testlight run multimeter/suite.mmt --environment-file multimeter/multimeter.mmt
 ```
 
 Or open `multimeter.mmt` in the Multimeter extension (project root marker), then open `suite.mmt` and Run.
@@ -23,7 +23,7 @@ Or open `multimeter.mmt` in the Multimeter extension (project root marker), then
 One area only:
 
 ```sh
-npx testlight run test/product/suite.mmt --env-file multimeter.mmt
+npx testlight run test/product/suite.mmt --environment-file multimeter.mmt
 ```
 
 ## What’s covered

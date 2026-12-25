@@ -11,13 +11,13 @@ For Multimeter vs Postman timing and context comparison, see the [repo README](.
 From this folder:
 
 ```sh
-npx testlight run suite.mmt --env-file multimeter.mmt
+npx testlight run suite.mmt --environment-file multimeter.mmt
 ```
 
 From the parent folder (`open-meteo-mmt/`):
 
 ```sh
-npx testlight run multimeter/suite.mmt --env-file multimeter/multimeter.mmt
+npx testlight run multimeter/suite.mmt --environment-file multimeter/multimeter.mmt
 ```
 
 Or open `multimeter.mmt` in the Multimeter extension (project root marker — loads into the Environment panel), then open `suite.mmt` and Run.
@@ -25,7 +25,7 @@ Or open `multimeter.mmt` in the Multimeter extension (project root marker — lo
 One area only (suite lives next to its tests):
 
 ```sh
-npx testlight run test/forecast/suite.mmt --env-file multimeter.mmt
+npx testlight run test/forecast/suite.mmt --environment-file multimeter.mmt
 ```
 
 ## What’s covered
@@ -51,7 +51,7 @@ Tests call each API with **varied inputs** (cities, date windows, `forecast_days
 
 ## Environment
 
-Edit `multimeter.mmt` (or pass `-e` / `--env-file` overrides):
+Edit `multimeter.mmt` (or pass `-e` / `--environment-file` overrides):
 
 | Variables | Use |
 |---|---|

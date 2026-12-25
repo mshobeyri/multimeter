@@ -358,7 +358,7 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
   let envvar: Record<string, any>|undefined = undefined;
   let envvarFilePath: string|undefined = undefined;
   let networkConfig: NetworkConfig|undefined = undefined;
-  const envFileOpt = opts.envFile as string | undefined;
+  const envFileOpt = (opts.environmentFile || opts.envFile) as string | undefined;
   const presetNames = normalizePresetNames(opts.preset as string | string[] | undefined);
   let envFileDir = dir;
 
@@ -393,7 +393,7 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
   }
 
   // Merge suite environment for CLI
-  // Priority: CLI -e > suite environment.variables > suite preset > --env-file/--preset > defaults
+  // Priority: CLI -e > suite environment.variables > suite preset > --environment-file/--preset > defaults
   if (suiteEnvConfig) {
     const projectRoot = findProjectRootForCli(full);
 
@@ -426,7 +426,7 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
       }
     }
 
-    // Merge: base (--env-file/--preset) < suite file < suite preset < suite variables < CLI -e
+    // Merge: base (--environment-file/--preset) < suite file < suite preset < suite variables < CLI -e
     const baseEnv = {...(envvar || {})};
     // Remove CLI -e from base (it will be applied at highest priority)
     for (const key of Object.keys(manualEnvvars)) {

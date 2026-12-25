@@ -21,7 +21,7 @@ An intermediate environment-variable example that sends a POST request using env
 
 ```sh
 npx testlight run examples/intermediate/19_environment_post_echo/post_echo.mmt \
-  --env-file examples/intermediate/19_environment_post_echo/multimeter.mmt
+  --environment-file examples/intermediate/19_environment_post_echo/multimeter.mmt
 ```
 
 ## Key concepts

@@ -61,19 +61,19 @@ import:
 Run using relative import:
 
 ```sh
-npx testlight run examples/intermediate/06_imports/test_relative.mmt --env-file examples/intermediate/06_imports/multimeter.mmt
+npx testlight run examples/intermediate/06_imports/test_relative.mmt --environment-file examples/intermediate/06_imports/multimeter.mmt
 ```
 
 Run using project root import:
 
 ```sh
-npx testlight run examples/intermediate/06_imports/test_root_import.mmt --env-file examples/intermediate/06_imports/multimeter.mmt
+npx testlight run examples/intermediate/06_imports/test_root_import.mmt --environment-file examples/intermediate/06_imports/multimeter.mmt
 ```
 
 Run the inner API test directly:
 
 ```sh
-npx testlight run examples/intermediate/06_imports/tests/test_api.mmt --env-file examples/intermediate/06_imports/multimeter.mmt
+npx testlight run examples/intermediate/06_imports/tests/test_api.mmt --environment-file examples/intermediate/06_imports/multimeter.mmt
 ```
 
 ## Key concepts

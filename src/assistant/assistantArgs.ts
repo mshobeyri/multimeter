@@ -185,7 +185,7 @@ export async function parseAssistantRunArgs(
     }
   }
 
-  const envFile = findOpt('env-file', 'F');
+  const envFile = findOpt('environment-file', 'F') || findOpt('env-file');
   const presetNames = normalizePresetNames(collectSingleValueList('preset', 'P'));
   let envvar: Record<string, any>|undefined = undefined;
   if (envFile) {

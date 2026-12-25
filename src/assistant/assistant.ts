@@ -79,7 +79,7 @@ async function handleChatRequest(
         `    **-o**, **--out <file>**         Write result JSON to file\n` +
         `    **-i**, **--input <values...>**  Input variables as key value pairs (repeatable)\n` +
         `    **-e**, **--env <values...>**    Environment variables as key value pairs or key=val (repeatable)\n` +
-        `    **-F**, **--env-file <path>**    Environment file (.mmt/.yaml) to read variables from\n` +
+        `    **-F**, **--environment-file <path>**    Environment file (.mmt/.yaml) to read variables from\n` +
         `    **-P**, **--preset <name>**      Preset from env file (repeatable; e.g. runner.dev or group.name)\n` +
         `    **-x**, **--example <name|#n>**  Run a named example (matches \`name\`) or numeric index (#1 = first)\n` +
         `    **--print-js**                   Print generated JS before executing\n\n` +
@@ -87,7 +87,7 @@ async function handleChatRequest(
         `    **-s**, **--stages**             Include stage headers as comments when stages exist\n` +
         `    **-i**, **--input <values...>**\n` +
         `    **-e**, **--env <values...>**\n` +
-        `    **-F**, **--env-file <path>**\n` +
+        `    **-F**, **--environment-file <path>**\n` +
         `    **-P**, **--preset <name>** (repeatable)\n` +
         `    **-x**, **--example <name|#n>**\n\n` +
         `  \`/doc <file>\`              Generate documentation from a doc .mmt\n` +

@@ -26,7 +26,7 @@ The runner discovers the nearest `multimeter.mmt` automatically. You can pass it
 
 ```sh
 npx testlight run examples/professional/08_external_mtls_badssl/badssl_mtls_test.mmt \
-  --env-file examples/professional/08_external_mtls_badssl/multimeter.mmt
+  --environment-file examples/professional/08_external_mtls_badssl/multimeter.mmt
 ```
 
 ## External verification

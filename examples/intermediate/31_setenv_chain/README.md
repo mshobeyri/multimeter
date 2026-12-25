@@ -18,7 +18,7 @@ From the repo root:
 
 ```sh
 npx testlight run examples/intermediate/31_setenv_chain/suite.mmt \
-  --env-file examples/intermediate/31_setenv_chain/env.mmt
+  --environment-file examples/intermediate/31_setenv_chain/env.mmt
 ```
 
 The suite starts the mock server itself. To run a single test, start `server/auth_server.mmt` first.

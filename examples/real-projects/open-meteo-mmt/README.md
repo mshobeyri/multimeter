@@ -56,7 +56,7 @@ You get the same HTTP surface with far more signal when something breaks — wit
 
 ```sh
 # Multimeter — one command, project env, exit code from the suite
-npx testlight run multimeter/suite.mmt --env-file multimeter/multimeter.mmt
+npx testlight run multimeter/suite.mmt --environment-file multimeter/multimeter.mmt
 
 # Postman — collection path + Newman; assertions are whatever you scripted
 npx newman run postman/open-meteo.root-suite.postman_collection.json

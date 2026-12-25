@@ -20,4 +20,4 @@ The env file shows both formats. Matching uses the first enabled client for `loc
 npx testlight run examples/professional/06_mtls_mock_server/test/secure_health_test.mmt
 ```
 
-The runner discovers the nearest `multimeter.mmt` automatically. You can still pass `--env-file examples/professional/06_mtls_mock_server/multimeter.mmt` explicitly if you prefer.
+The runner discovers the nearest `multimeter.mmt` automatically. You can still pass `--environment-file examples/professional/06_mtls_mock_server/multimeter.mmt` explicitly if you prefer.

@@ -40,7 +40,7 @@ export const faqItems: FaqItem[] = [
   {
     question: 'How do I run Multimeter in CI/CD?',
     answer:
-      'Use the testlight CLI (npm package mmt-testlight): npx testlight run path/to/suite.mmt. Pass env with --env-file, --preset, or -e KEY=VALUE. On GitHub Actions: uses: mshobeyri/testlight-action@v1. Same approach works in GitLab CI, Jenkins, Azure Pipelines, and similar runners. Export JUnit/HTML/Markdown reports for gates and PRs.',
+      'Use the testlight CLI (npm package mmt-testlight): npx testlight run path/to/suite.mmt. Pass env with --environment-file, --preset, or -e KEY=VALUE. On GitHub Actions: uses: mshobeyri/testlight-action@v1. Same approach works in GitLab CI, Jenkins, Azure Pipelines, and similar runners. Export JUnit/HTML/Markdown reports for gates and PRs.',
   },
   {
     question: 'Why are runs faster than Postman/Newman?',

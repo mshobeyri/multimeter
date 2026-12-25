@@ -6,7 +6,7 @@ Install the npm package, then run the suite:
 
 ```sh
 npm install -g mmt-testlight
-testlight run tests/smoke.mmt --env-file ci.env --report junit --report-file results/junit.xml
+testlight run tests/smoke.mmt --environment-file ci.env --report junit --report-file results/junit.xml
 ```
 
 Or without a global install:
@@ -73,7 +73,7 @@ Install the Testlight Azure Pipelines extension on the org first (source: `mmtaz
 
 | Flag | Purpose |
 |---|---|
-| `--env-file` | Load environment variables from a file |
+| `--environment-file` | Load environment variables from a file |
 | `--preset` | Select a named preset from your env file |
 | `-e key=VALUE` | Override a single variable |
 | `--report junit` | Emit a JUnit XML report |

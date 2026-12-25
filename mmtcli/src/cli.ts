@@ -313,7 +313,7 @@ program.command('run')
         '-e, --env <values...>',
         'Environment variables as key value pairs or key=val (repeatable)')
     .option(
-        '-F, --env-file <path>',
+        '-F, --environment-file <path>',
         'Environment file (.mmt/.yaml) to read variables from')
     .option(
         '-P, --preset <name>',
@@ -581,7 +581,7 @@ program.command('print-js')
         '-e, --env <values...>',
         'Environment variables as key value pairs or key=val (repeatable)')
     .option(
-        '-F, --env-file <path>',
+        '-F, --environment-file <path>',
         'Environment file (.mmt/.yaml) to read variables from')
     .option(
         '-P, --preset <name>',
