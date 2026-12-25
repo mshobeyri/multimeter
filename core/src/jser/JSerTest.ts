@@ -20,6 +20,8 @@ export interface TestContext {
       filePath?: string, importTracker?: ImportTracker,
       /** Project root directory (where multimeter.mmt lives) for +/ imports */
       projectRoot?: string,
+      /** File loader for this generation. Falls back to the process loader. */
+      fileLoader?: (path: string) => Promise<string>,
       /** 
        * When true, use external report settings for checks/asserts.
        * Set when running from a suite or imported into another test.
@@ -371,7 +373,7 @@ const chooseRootFunctionName =
 export const rootTestToJsfunc = async(ctx: TestContext): Promise<string> => {
   const tracker = new ImportTracker();
   const importResult = await importsToJsfuncDetailed(
-      ctx.test.import ?? {}, tracker, ctx.filePath, ctx.projectRoot);
+      ctx.test.import ?? {}, tracker, ctx.filePath, ctx.projectRoot, ctx.fileLoader);
   const importedFuncs = importResult.js;
   const usedNames = new Set(Object.values(importResult.functionNameByResolvedPath));
   const rootFuncName = chooseRootFunctionName(ctx.name, usedNames);

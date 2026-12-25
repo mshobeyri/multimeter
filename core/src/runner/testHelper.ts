@@ -509,6 +509,7 @@ export const importJsModule_ = async(
     options?: {
       moduleId?: string;
       forceReload?: boolean;
+      fileLoader?: FileLoader;
     }): Promise<any> => {
   const path = String(resolvedPath ?? '');
   if (!path) {
@@ -518,11 +519,14 @@ export const importJsModule_ = async(
   if (!forceReload && __mmtJsModuleCache.has(path)) {
     return __mmtJsModuleCache.get(path);
   }
-  if (typeof __mmtFileLoader !== 'function') {
+  const fileLoader = typeof options?.fileLoader === 'function' ?
+      options.fileLoader :
+      __mmtFileLoader;
+  if (typeof fileLoader !== 'function') {
     throw new Error(
         'importJsModule_: fileLoader is not available in this runtime');
   }
-  const source = await __mmtFileLoader(path);
+  const source = await fileLoader(path);
   const sourceText = String(source ?? '');
   if (!sourceText.trim()) {
     throw new Error(`importJsModule_: empty module source for ${path}`);

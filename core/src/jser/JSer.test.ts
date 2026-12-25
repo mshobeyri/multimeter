@@ -212,6 +212,25 @@ describe('CSV import parsing', () => {
     expect(users).toEqual([{name: 'mehrdad', family: 'shobeyri', age: 35}]);
   });
 
+  it('keeps overlapping import generation on each call loader', async () => {
+    const loaderFor = (file: string, body: string) => async (p: string) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return p.endsWith(file) ? body : '';
+    };
+    const [jsA, jsB] = await Promise.all([
+      importsToJsfunc(
+          {rows: '/root/a.csv'}, undefined, '/root/a.mmt', undefined,
+          loaderFor('a.csv', 'name\nalpha\n')),
+      importsToJsfunc(
+          {rows: '/root/b.csv'}, undefined, '/root/b.mmt', undefined,
+          loaderFor('b.csv', 'name\nbeta\n')),
+    ]);
+    expect(jsA).toContain('alpha');
+    expect(jsA).not.toContain('beta');
+    expect(jsB).toContain('beta');
+    expect(jsB).not.toContain('alpha');
+  });
+
   it('maps csv import keys to generated names in root imports', async () => {
     const csv = `name,age\nmehrdad,35\n`;
     setFileLoader(async (p: string) => {

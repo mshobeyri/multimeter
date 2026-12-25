@@ -6,7 +6,7 @@ import {createFileImporter, FileImportError} from '../convert/fileImporter';
 import {ImportTracker} from '../util/importTracker';
 import {apiToJSfunc} from './JSerAPI';
 import {brunoToTest, brunoToTestStrict, isBrunoFilePath} from '../parse/brunoParsePack';
-import {readFile} from './JSerFileLoader';
+import {readFile, type FileLoader} from './JSerFileLoader';
 import {fileType, indentLines, toLowerUnderscore} from './JSerHelper';
 import {testToJsfunc} from './JSerTest';
 import {httpToTest, httpToTestStrict, isHttpFilePath} from '../parse/httpParsePack';
@@ -95,9 +95,11 @@ export interface ImportGenerationResult {
 }
 
 const resolveImports =
-    async (imports: Record<string, string>, rootPath?: string, projectRoot?: string) => {
+    async (
+        imports: Record<string, string>, rootPath?: string, projectRoot?: string,
+        fileLoader: FileLoader = readFile) => {
   const importer = createFileImporter({
-    fileLoader: readFile,
+    fileLoader,
     rootPath: rootPath,
     projectRoot: projectRoot,
     getImportsFromContent: (content: string, resolvedPath?: string) => extractImportsFromTestContent(content, resolvedPath),
@@ -177,7 +179,8 @@ const buildAliasMaps =
 
 const emitResolved = async(
     resolved: any[], publicNameForPath: Map<string, string>,
-    tracker: ImportTracker, projectRoot?: string): Promise<string[]> => {
+    tracker: ImportTracker, projectRoot?: string,
+    fileLoader: FileLoader = readFile): Promise<string[]> => {
   const results: string[] = [];
 
   for (const imp of [...resolved].reverse()) {
@@ -197,7 +200,7 @@ const emitResolved = async(
         rawText: content,
         filePath: resolvedPath,
         projectRoot,
-        fileLoader: readFile,
+        fileLoader,
         keepDataImports: true,
       });
       const test = parseTestContentStrict(processedContent, resolvedPath) as any;
@@ -227,7 +230,7 @@ const emitResolved = async(
         rawText: content,
         filePath: resolvedPath,
         projectRoot,
-        fileLoader: readFile,
+        fileLoader,
       });
       const cache = getRunFileCache();
       const cached = cache.getImportJs(resolvedPath, processedContent);
@@ -335,16 +338,18 @@ export const importsToJsfuncDetailed = async(
     imports: Record<string, string>,
     tracker: ImportTracker = new ImportTracker(),
     rootPath?: string,
-    projectRoot?: string): Promise<ImportGenerationResult> => {
+    projectRoot?: string,
+    fileLoader: FileLoader = readFile): Promise<ImportGenerationResult> => {
   try {
     if (!imports || Object.keys(imports).length === 0) {
       return {js: '', functionNameByResolvedPath: {}};
     }
 
-    const resolved = await resolveImports(imports, rootPath, projectRoot);
+    const resolved = await resolveImports(imports, rootPath, projectRoot, fileLoader);
     const publicNameForPath = computePublicNames(resolved);
     buildAliasMaps(resolved, publicNameForPath, tracker, projectRoot);
-    const results = await emitResolved(resolved, publicNameForPath, tracker, projectRoot);
+    const results = await emitResolved(
+        resolved, publicNameForPath, tracker, projectRoot, fileLoader);
     const functionNameByResolvedPath = toFunctionNameMap(publicNameForPath);
 
     return {js: results.join('\n'), functionNameByResolvedPath};
@@ -357,7 +362,9 @@ export const importsToJsfunc = async(
     imports: Record<string, string>,
     tracker: ImportTracker = new ImportTracker(),
     rootPath?: string,
-    projectRoot?: string): Promise<string> => {
-  const detailed = await importsToJsfuncDetailed(imports, tracker, rootPath, projectRoot);
+    projectRoot?: string,
+    fileLoader: FileLoader = readFile): Promise<string> => {
+  const detailed = await importsToJsfuncDetailed(
+      imports, tracker, rootPath, projectRoot, fileLoader);
   return detailed.js;
 };

@@ -134,7 +134,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 17. Isolate parallel suite children
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** A suite group with more than one child runs those children together. They share one `EnvStore`, and JS generation sets a process-wide file loader.  
 **Fix:** Give each parallel child its own env store, merged back only where suite semantics require a later item to see `setenv`. Pass the file loader through generation instead of a process global.  
 **Done when:** Two parallel tests that call `setenv` with the same name keep their own values, and overlapping generation reads each test's own imports.

@@ -7,6 +7,7 @@ import {
   isOsEnvRefValue,
   osEnvNameOfRef,
   osEnvRefOfGetter,
+  mergeEnvStoreChanges,
   plainEnvValuesForClone,
   readEnvStoreValue,
 } from './envStore';
@@ -28,6 +29,18 @@ describe('envStore', () => {
     vu1.values.token = 'vu1';
     expect(vu2.values.token).toBe('shared');
     expect(parent.values.token).toBe('shared');
+  });
+
+  it('mergeEnvStoreChanges copies only keys the child changed', () => {
+    const parent = createEnvStore({token: 'shared', keep: 1});
+    const before = plainEnvValuesForClone(parent.values);
+    const child = cloneEnvStore(parent);
+    child.values.token = 'child';
+    child.values.added = 'yes';
+    mergeEnvStoreChanges(parent, before, child);
+    expect(parent.values.token).toBe('child');
+    expect(parent.values.added).toBe('yes');
+    expect(parent.values.keep).toBe(1);
   });
 
   it('isEnvFilePathValue requires ./ prefix and .mmt suffix', () => {

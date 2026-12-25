@@ -302,8 +302,7 @@ export async function runJSCode(context: RunJSCodeContext): Promise<any> {
       // the file loader is set to this test's loader before each import,
       // protecting against parallel tests overwriting the global loader.
       `const importJsModule_ = async (path, opts) => {` +
-      `  if (__fileLoader && mmtHelper.setFileLoader_) { mmtHelper.setFileLoader_(__fileLoader); }` +
-      `  return mmtHelper.importJsModule_(path, opts);` +
+      `  return mmtHelper.importJsModule_(path, Object.assign({}, opts, {fileLoader: __fileLoader}));` +
       `};\n` +
       `const readBinaryFile_ = async (path) => {` +
       `  if (typeof __binaryFileLoader !== 'function') {` +
