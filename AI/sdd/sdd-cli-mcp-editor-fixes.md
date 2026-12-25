@@ -148,7 +148,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 19. Run tests in CI
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** Pull requests and pushes to `dev` and `main` only check package versions. No GitHub workflow runs `npm test`. The CLI package script says `(no tests yet)`.  
 **Fix:** Add a CI job that installs dependencies, compiles, and runs `npm test`. Point the CLI package test script at that Jest suite, or remove the placeholder if the root suite already covers `mmtcli`.  
 **Done when:** A push or pull request runs the test suite, and a failing test fails CI.

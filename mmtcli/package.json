@@ -37,7 +37,7 @@
     "dev": "tsx src/cli.ts --help",
     "clean": "rimraf dist",
     "pkg": "rimraf dist-cjs && npm run build:pkg-bundle && bash ../scripts/build-binaries.sh",
-    "test": "echo \"(no tests yet)\""
+    "test": "npm test --prefix .. -- mmtcli/src"
   },
   "pkg": {
     "compress": "Brotli",
