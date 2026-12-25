@@ -375,8 +375,8 @@ export const KeySuggestionsByParent = (monaco: any) => {
         {
             label: "mode",
             kind: monaco.languages.CompletionItemKind.Property,
-            insertText: "mode: parallel",
-            detail: 'Suite run mode [parallel, sequential]',
+            insertText: "mode: sequential",
+            detail: 'Suite run mode [sequential, parallel]',
             documentation: 'parallel (default): items in a group run together; then starts the next group. sequential: each item waits for the previous one; then is not allowed. Nested suites keep their own mode.',
         },
         {
@@ -2131,18 +2131,20 @@ export const KeySuggestionsByParent = (monaco: any) => {
         engine: engineValueSuggestions,
         'suite-mode': [
             {
-                label: 'parallel',
-                kind: monaco.languages.CompletionItemKind.EnumMember,
-                insertText: ' parallel',
-                detail: 'Default suite mode',
-                documentation: 'Items in a group run together. Use then to start the next group.',
-            },
-            {
                 label: 'sequential',
                 kind: monaco.languages.CompletionItemKind.EnumMember,
                 insertText: ' sequential',
                 detail: 'Run suite items one after another',
                 documentation: 'Each item waits for the previous one, as if then sat between every item. then is not allowed.',
+                sortText: '0sequential',
+            },
+            {
+                label: 'parallel',
+                kind: monaco.languages.CompletionItemKind.EnumMember,
+                insertText: ' parallel',
+                detail: 'Default suite mode',
+                documentation: 'Items in a group run together. Use then to start the next group.',
+                sortText: '1parallel',
             },
         ],
         services: servicesSuggestions,
