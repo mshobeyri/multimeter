@@ -31,21 +31,15 @@ import { applyFormatSideEdit } from "mmt-core/api-edit/apiFormatEdit";
 import SendButton from "../components/SendButton";
 import ConnectButton from "../components/ConnectButton";
 import { HideWhenYamlError } from "./YamlErrorWarning";
-import { sendShortcutLabel, usePrimaryAction } from "../primaryAction";
+import { usePrimaryAction } from "../primaryAction";
 import MethodUrlBar from "../components/MethodUrlBar";
 import {
-  inputBoxToYamlValueWithTokens,
   stringFieldToYamlWithLiveTokens,
   yamlValueToInputBoxWithTokens,
 } from "../components/convertor";
 import BodyFormatBar from "../components/BodyFormatBar";
-import ResponseBodyBar from "../components/ResponseBodyBar";
-import ResponseBodyContent from "../components/ResponseBodyContent";
-import ResponseDuration from "../components/ResponseDuration";
-import ResponseStatus from "../components/ResponseStatus";
 import VEditor from "../components/VEditor";
 import { FileContext } from "../fileContext";
-import { showHistoryPanel } from "../vsAPI";
 import { useAPITesterLogic } from "./useAPITesterLogic";
 import RequestModeDrawer, {
   type RequestViewMode,
@@ -63,7 +57,6 @@ import SectionEditLabel, { SectionEditDone } from "../components/SectionEditLabe
 import FadePane from "../components/FadePane";
 import KVEditor from "../components/KVEditor";
 import { safeList } from "mmt-core/util/safer";
-import ApiTestsEditor from "./ApiTestsEditor";
 import ApiSettingsEditor from "./ApiSettingsEditor";
 import ApiAuthEditor from "./ApiAuthEditor";
 import { formatBody } from "mmt-core/parse/markupConvertor";
@@ -82,26 +75,32 @@ import {
   stableEqual,
 } from "../test/testUiRefresh";
 
-function KeptTabPanel({
-  active,
-  children,
-}: {
-  active: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className={["apitest-tab-panel", active ? "is-active" : undefined].filter(Boolean).join(" ")}
-      aria-hidden={!active}
-    >
-      {children}
-    </div>
-  );
-}
-
-function isStructuredYamlBody(body: unknown): boolean {
-  return body != null && body !== "" && typeof body === "object";
-}
+import {
+  DEFAULT_REQUEST_PANE_RATIO,
+  MAX_REQUEST_PANE_RATIO,
+  MIN_REQUEST_PANE_RATIO,
+  REQUEST_PANE_RATIO_KEY,
+  REQUEST_RESPONSE_LAYOUT_KEY,
+  REQUEST_VIEW_MODE_KEY,
+  RESPONSE_TAB_KEY,
+  RESPONSE_TAB_OPTIONS,
+  SIDE_BY_SIDE_PANE_RATIO_KEY,
+  TAB_OPTIONS,
+  KeptTabPanel,
+  cloneApiData,
+  cloneInputs,
+  countNamedEntries,
+  isStructuredYamlBody,
+  queryForUrlBar,
+  queryFromUrlBar,
+  readStoredRequestViewMode,
+  statusFromExpectSnapshot,
+  tokenDisplayModeFor,
+  type EditorTab,
+  type RequestResponseLayout,
+  type ResponseTab,
+} from "./apiTesterChrome";
+import {ApiResponsePane} from "./ApiResponsePane";
 
 interface APITestProps {
   api: APIData;
@@ -110,216 +109,6 @@ interface APITestProps {
   rightOfUrlButton?: React.ReactNode;
   selector?: React.ReactNode;
   initialExampleIndex?: number;
-}
-
-type EditorTab =
-  | "settings"
-  | "auth"
-  | "body"
-  | "params"
-  | "headers"
-  | "cookies"
-  | "doc"
-  | "graphql"
-  | "grpc"
-  | "inputs";
-
-type ResponseTab = "body" | "headers" | "cookies" | "outputs";
-type RequestResponseLayout = "stacked" | "side-by-side";
-
-function countNamedEntries(record?: Record<string, unknown> | null): number {
-  if (!record) {
-    return 0;
-  }
-  return Object.keys(record).filter(key => key.trim().length > 0).length;
-}
-
-/** Empty / in-flight overlay for the response pane. */
-const NoResponseYet: React.FC<{
-  onSend: () => void;
-  onCancel?: () => void;
-  sending?: boolean;
-  /** Dim previous response; opaque when there is nothing underneath. */
-  dimmed?: boolean;
-}> = ({
-  onSend,
-  onCancel,
-  sending = false,
-  dimmed = false,
-}) => (
-  <div
-    className={[
-      "apitest-body-none",
-      "apitest-no-response",
-      "apitest-response-overlay",
-      sending ? "is-sending" : "",
-      dimmed ? "is-dimmed" : "is-opaque",
-    ].filter(Boolean).join(" ")}
-    role="status"
-    aria-live="polite"
-  >
-    <span
-      className={`codicon apitest-body-none-icon${
-        sending ? " codicon-loading codicon-modifier-spin" : " codicon-send"
-      }`}
-      aria-hidden
-    />
-    <div className="apitest-body-none-message">
-      {sending ? (
-        <>
-          <div className="apitest-body-none-title">Sending request…</div>
-          <div className="apitest-body-none-hint">
-            <div>
-              Click{" "}
-              <button
-                type="button"
-                className="apitest-empty-ui-btn"
-                onClick={onCancel}
-                title="Cancel (Esc)"
-              >
-                <span className="codicon codicon-close" aria-hidden />
-                <span className="apitest-empty-ui-btn-label">Cancel</span>
-              </button>
-              {" "}or press Esc
-            </div>
-            <div>to cancel.</div>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="apitest-body-none-title">No response yet.</div>
-          <div className="apitest-body-none-hint">
-            <div>
-              Click{" "}
-              <button
-                type="button"
-                className="apitest-empty-ui-btn"
-                onClick={onSend}
-                title={`Send (${sendShortcutLabel()})`}
-              >
-                <span className="codicon codicon-send" aria-hidden />
-                <span className="apitest-empty-ui-btn-label">Send</span>
-              </button>
-              {" "}or press {sendShortcutLabel()}
-            </div>
-            <div>to run the request.</div>
-          </div>
-        </>
-      )}
-    </div>
-  </div>
-);
-
-const TAB_OPTIONS: Array<{
-  key: EditorTab;
-  label: string;
-  protocol?: string;
-  /** When set, tab shows only this codicon (no text label). */
-  iconOnly?: string;
-}> = [
-  { key: "auth", label: "Auth" },
-  { key: "graphql", label: "GraphQL", protocol: "graphql" },
-  { key: "grpc", label: "gRPC", protocol: "grpc" },
-  { key: "params", label: "Params" },
-  { key: "headers", label: "Headers" },
-  { key: "body", label: "Body" },
-  { key: "cookies", label: "Cookies" },
-  { key: "inputs", label: "Inputs" },
-  { key: "doc", label: "Doc" },
-  { key: "settings", label: "Settings", iconOnly: "settings-gear" },
-];
-
-const RESPONSE_TAB_OPTIONS: Array<{ key: ResponseTab; label: string }> = [
-  { key: "body", label: "Body" },
-  { key: "headers", label: "Headers" },
-  { key: "cookies", label: "Cookies" },
-  { key: "outputs", label: "Outputs" },
-];
-
-function statusFromExpectSnapshot(
-    status: number | string | undefined,
-): number | undefined {
-  if (typeof status === "number" && Number.isFinite(status)) {
-    return status;
-  }
-  if (typeof status === "string" && /^-?\d+$/.test(status.trim())) {
-    return Number(status.trim());
-  }
-  return undefined;
-}
-
-const REQUEST_PANE_RATIO_KEY = "apitest-request-pane-ratio";
-const REQUEST_RESPONSE_LAYOUT_KEY = "apitest-request-response-layout";
-const SIDE_BY_SIDE_PANE_RATIO_KEY = "apitest-side-by-side-pane-ratio";
-const RESPONSE_TAB_KEY = "apitest-response-tab";
-const REQUEST_VIEW_MODE_KEY = "apitest-request-view-mode";
-/** @deprecated migrated to REQUEST_VIEW_MODE_KEY */
-const BODY_TOKEN_MODE_KEY = "apitest-body-token-mode";
-const DEFAULT_REQUEST_PANE_RATIO = 0.5;
-
-function readStoredRequestViewMode(): RequestViewMode {
-  const saved = localStorage.getItem(REQUEST_VIEW_MODE_KEY);
-  if (saved === "edit" || saved === "telescope" || saved === "sandbox") {
-    return saved;
-  }
-  const legacy = localStorage.getItem(BODY_TOKEN_MODE_KEY);
-  if (legacy === "resolved") {
-    return "telescope";
-  }
-  if (legacy === "tokens") {
-    return "edit";
-  }
-  return "edit";
-}
-
-function tokenDisplayModeFor(viewMode: RequestViewMode): "tokens" | "resolved" | "sandbox" {
-  if (viewMode === "edit") {
-    return "tokens";
-  }
-  if (viewMode === "sandbox") {
-    return "sandbox";
-  }
-  return "resolved";
-}
-
-function cloneApiData(source: APIData): APIData {
-  try {
-    return JSON.parse(JSON.stringify(source)) as APIData;
-  } catch {
-    return { ...source };
-  }
-}
-
-const MIN_REQUEST_PANE_RATIO = 0.15;
-const MAX_REQUEST_PANE_RATIO = 0.85;
-
-/** URL bar text for a typed query map. Same spelling as a header value. */
-function queryForUrlBar(query?: Record<string, unknown>): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(query ?? {})) {
-    out[key] = yamlValueToInputBoxWithTokens(value as JSONValue, true, true);
-  }
-  return out;
-}
-
-/** URL bar writes strings. Coerce them with the header / input-box rules. */
-function queryFromUrlBar(query: Record<string, string>): JSONRecord {
-  const out: JSONRecord = {};
-  for (const [key, value] of Object.entries(query)) {
-    out[key] = inputBoxToYamlValueWithTokens(value, true, true);
-  }
-  return out;
-}
-
-function cloneInputs(source?: JSONRecord): JSONRecord {
-  if (!source) {
-    return {};
-  }
-  try {
-    return JSON.parse(JSON.stringify(source));
-  } catch {
-    return { ...source };
-  }
 }
 
 const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rightOfUrlButton, selector, initialExampleIndex }) => {
@@ -2197,352 +1986,58 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       </FadePane>
       </div>
 
-      <div className="apitest-response-pane">
-      <div className="apitest-tabs-row apitest-response-tabs-row">
-        <OverflowTabBar
-          tabs={responseOverflowTabs}
-          value={responseTab}
-          onChange={setResponseTab}
-          variant="small"
-          showRule={false}
-          gap
-        />
-        {(responseData || showingExpectedResponse) ? (
-          <>
-            <div
-              className={`apitest-tabs-tools${shouldShowResponse() ? "" : " is-hidden"}`}
-              aria-hidden={!shouldShowResponse()}
-            >
-              <ResponseBodyBar
-                type={currentResponseFormat}
-                view={responseDisplay.effectiveView}
-                prettyAvailable={responseDisplay.prettyAvailable}
-                previewAvailable={responseDisplay.previewAvailable}
-                bodyToolbar={responseBodyToolbar}
-                onTypeChange={type => setBodyFormat("response", type)}
-                onViewChange={setResponseViewMode}
-              />
-            </div>
-            <span
-              className={`apitest-tabs-tools-divider${shouldShowResponse() ? "" : " is-hidden"}`}
-              aria-hidden
-            />
-          </>
-        ) : null}
-        <div className="apitest-response-meta">
-          {showingExpectedResponse ? (
-            expectedStatus !== undefined ? (
-              <span className="apitest-response-expected">
-                <ResponseStatus status={expectedStatus} />
-              </span>
-            ) : null
-          ) : (
-            <>
-              {(responseData?.duration) && <ResponseDuration duration={responseData.duration} />}
-              {(responseData) && (
-                <ResponseStatus
-                  protocol={requestData?.protocol}
-                  status={responseData.status}
-                  errorMessage={responseData.errorMessage}
-                  errorCode={responseData.errorCode}
-                  warning={responseData.warning}
-                  onClick={() => showHistoryPanel({ openLatest: true })}
-                />
-              )}
-            </>
-          )}
-          {(showingExpectedResponse
-              ? expectedStatus !== undefined
-              : Boolean(responseData)) ? (
-            <span className="apitest-tabs-tools-divider" aria-hidden />
-          ) : null}
-          <div className="bodyview-header-actions">
-            {canShowExpectedResponse ? (
-              <button
-                type="button"
-                className={`button-icon no-shrink section-edit-toggle${
-                  showingExpectedResponse ? " is-active" : ""
-                }`}
-                onMouseDown={event => event.preventDefault()}
-                onClick={() => setExpectedResponseVisible(!showingExpectedResponse)}
-                title={showingExpectedResponse
-                  ? "Hide expected values"
-                  : "Show expected values"}
-                aria-label={showingExpectedResponse
-                  ? "Hide expected values"
-                  : "Show expected values"}
-                aria-pressed={showingExpectedResponse}
-              >
-                <span
-                  className={`codicon ${
-                    showingExpectedResponse ? "codicon-map-filled" : "codicon-map"
-                  }`}
-                  aria-hidden
-                />
-              </button>
-            ) : null}
-            {responseTab === "body" ? (
-            <button
-              type="button"
-              className="button-icon no-shrink section-edit-toggle"
-              disabled={!canExtractOutput}
-              onMouseDown={event => event.preventDefault()}
-              onClick={extractOutput}
-              title={extractTitle}
-              aria-label="Extract output"
-            >
-              <span className="codicon codicon-sign-out" aria-hidden />
-            </button>
-            ) : null}
-            <button
-              type="button"
-              className="button-icon no-shrink section-edit-toggle"
-              onClick={clearResponse}
-              disabled={!responseData}
-              title="Clear response"
-              aria-label="Clear response"
-            >
-              <span className="codicon codicon-eraser" aria-hidden />
-            </button>
-            <button
-              type="button"
-              className="button-icon no-shrink section-edit-toggle"
-              onClick={() => showHistoryPanel()}
-              title="Show History Panel"
-              aria-label="Show History Panel"
-            >
-              <span className="codicon codicon-history" aria-hidden />
-            </button>
-            <button
-              type="button"
-              className="button-icon no-shrink section-edit-toggle"
-              onClick={toggleRequestResponseLayout}
-              title={requestResponseLayout === "stacked"
-                ? "Switch to side-by-side request and response"
-                : "Switch to stacked request and response"}
-              aria-label={requestResponseLayout === "stacked"
-                ? "Switch to side-by-side request and response"
-                : "Switch to stacked request and response"}
-              aria-pressed={requestResponseLayout === "side-by-side"}
-            >
-              <span
-                className={`codicon ${
-                  requestResponseLayout === "stacked"
-                    ? "codicon-split-horizontal"
-                    : "codicon-split-vertical"
-                }`}
-                aria-hidden
-              />
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="apitest-pane-fill">
-      <FadePane paneKey={responseTab} className="apitest-pane-fill" durationMs={100}>
-        {keepResponseTab("outputs") && (
-          <KeptTabPanel key="outputs" active={responseTab === "outputs"}>
-          <div className="apitest-section">
-            <SectionEditLabel
-              label="Outputs"
-              editing={editOutputsDecl}
-              onEdit={() => setEditOutputsDecl(true)}
-              hideEdit={isSandbox}
-            />
-            {editOutputsDecl && !isSandbox ? (
-              <div>
-                <KSVEditor
-                  label=""
-                  value={api.outputs}
-                  onChange={kv => updateSession({ outputs: kv })}
-                  keyPlaceholder="name"
-                  valuePlaceholder="value"
-                  disabled={!onUpdateApi}
-                />
-                <SectionEditDone onDone={() => setEditOutputsDecl(false)} />
-              </div>
-            ) : outputKeys.length > 0 ? (
-              <VEditor
-                label=""
-                value={outputDisplay}
-                onChange={() => { }}
-                keyOptions={outputKeys}
-                readOnly
-                deletable={false}
-                copyable
-              />
-            ) : (
-              <div className="apitest-empty">No outputs defined.</div>
-            )}
-            <SectionEditLabel
-              label="Expect"
-              editing={editExpectDecl}
-              onEdit={() => setEditExpectDecl(true)}
-              hideEdit={isSandbox || selectedExampleIdx < 0 || !examples[selectedExampleIdx]}
-            />
-            {selectedExampleIdx >= 0 && examples[selectedExampleIdx] ? (
-              editExpectDecl && !isSandbox ? (
-                <div>
-                  <ApiTestsEditor
-                    test={{
-                      expect: exampleExpect(examples[selectedExampleIdx]),
-                    }}
-                    results={apiTestResults}
-                    runOutputs={outputs}
-                    fieldSuggestions={outputFieldSuggestions}
-                    canContainToken
-                    valueContext={bodyValueContext}
-                    editing
-                    hideLabel
-                    onChange={(next) => {
-                      const nextExamples = examples.map((ex, i) => {
-                        if (i !== selectedExampleIdx) {
-                          return ex;
-                        }
-                        const updated = { ...ex };
-                        // Migrating off deprecated outputs when writing expect.
-                        if (updated.outputs !== undefined) {
-                          delete updated.outputs;
-                        }
-                        if (next?.expect) {
-                          updated.expect = next.expect;
-                        } else {
-                          delete updated.expect;
-                        }
-                        return updated;
-                      });
-                      updateSession({ examples: nextExamples });
-                    }}
-                  />
-                  <SectionEditDone onDone={() => setEditExpectDecl(false)} />
-                </div>
-              ) : (
-                <ApiTestsEditor
-                  test={{
-                    expect: exampleExpect(examples[selectedExampleIdx]),
-                  }}
-                  results={apiTestResults}
-                  runOutputs={outputs}
-                  fieldSuggestions={outputFieldSuggestions}
-                  canContainToken
-                  valueContext={bodyValueContext}
-                  editing={false}
-                  hideLabel
-                  onChange={() => { }}
-                />
-              )
-            ) : (
-              <div className="apitest-empty">
-                Select an example on Inputs to view soft expect checks.
-              </div>
-            )}
-            <SectionEditLabel
-              label="Setenv"
-              editing={editSetenvDecl}
-              onEdit={() => setEditSetenvDecl(true)}
-              hideEdit={isSandbox}
-            />
-            {editSetenvDecl && !isSandbox ? (
-              <div>
-                <KSVEditor
-                  label=""
-                  value={api.setenv}
-                  onChange={kv => updateSession({ setenv: kv })}
-                  keyPlaceholder="name"
-                  valuePlaceholder="body.path or regex"
-                  disabled={!onUpdateApi}
-                />
-                <SectionEditDone onDone={() => setEditSetenvDecl(false)} />
-              </div>
-            ) : setenvKeys.length > 0 ? (
-              <VEditor
-                label=""
-                value={setenvDisplay}
-                onChange={() => { }}
-                keyOptions={setenvKeys}
-                readOnly
-                deletable={false}
-                copyable
-              />
-            ) : (
-              <div className="apitest-empty">No setenv variables defined.</div>
-            )}
-          </div>
-          </KeptTabPanel>
-        )}
-
-        {keepResponseTab("headers") && (
-          <KeptTabPanel key="resp-headers" active={responseTab === "headers"}>
-          <div className={`apitest-section${showingExpectedResponse ? " apitest-response-expected" : ""}`}>
-          {viewedResponse && countNamedEntries(viewedResponse.headers) > 0 ? (
-            <KSVEditor
-              label=""
-              value={viewedResponse.headers || {}}
-              onChange={() => { }}
-              deactivated={true}
-              onExtractRow={showingExpectedResponse
-                ? undefined
-                : key => handleAddOutputExpression(`headers.${key}`, key)}
-            />
-          ) : (
-            <div className="apitest-empty">
-              {showingExpectedResponse ? "No expected headers." : "No response headers."}
-            </div>
-          )}
-          </div>
-          </KeptTabPanel>
-        )}
-
-        {keepResponseTab("cookies") && (
-          <KeptTabPanel key="resp-cookies" active={responseTab === "cookies"}>
-          <div className="apitest-section">
-          {responseData && countNamedEntries(responseData.cookies) > 0 ? (
-            <KSVEditor
-              label=""
-              value={responseData.cookies || {}}
-              onChange={() => { }}
-              deactivated={true}
-              onExtractRow={key => handleAddOutputExpression(`cookies.${key}`, key)}
-            />
-          ) : (
-            <div className="apitest-empty">No response cookies.</div>
-          )}
-          </div>
-          </KeptTabPanel>
-        )}
-
-        {/* Keep BodyView mounted (empty) under the idle/sending overlay so the
-            first response does not pay Monaco cold-start; also kept across tab switches. */}
-        {keepResponseTab("body") && (
-          <KeptTabPanel key="resp-body" active={responseTab === "body"}>
-          <div className={`apitest-section${showingExpectedResponse ? " apitest-response-expected" : ""}`}>
-          <div className="apitest-body-pane">
-            <div className="apitest-body-wrapper">
-              <ResponseBodyContent
-                display={responseDisplay}
-                refreshKey={responseRevision + (showingExpectedResponse ? 1_000_000_000 : 0)}
-                requestUrl={requestData?.url}
-                onInspectPosition={showingExpectedResponse
-                  ? undefined
-                  : handleAddOutputVariable}
-                onToolbarChange={setResponseBodyToolbar}
-              />
-            </div>
-          </div>
-          </div>
-          </KeptTabPanel>
-        )}
-      </FadePane>
-      {(requestInFlight ||
-          (!responseData && !showingExpectedResponse && responseTab !== "outputs")) ? (
-        <NoResponseYet
-          onSend={sendWithResolvedBody}
-          onCancel={handleCancel}
-          sending={requestInFlight}
-          dimmed={Boolean(responseData || showingExpectedResponse) && requestInFlight}
-        />
-      ) : null}
-      </div>
-      </div>
+      <ApiResponsePane
+        responseOverflowTabs={responseOverflowTabs}
+        responseTab={responseTab}
+        setResponseTab={setResponseTab}
+        responseData={responseData}
+        showingExpectedResponse={showingExpectedResponse}
+        shouldShowResponse={shouldShowResponse}
+        currentResponseFormat={currentResponseFormat}
+        responseDisplay={responseDisplay}
+        responseBodyToolbar={responseBodyToolbar}
+        setBodyFormat={setBodyFormat}
+        setResponseViewMode={setResponseViewMode}
+        expectedStatus={expectedStatus}
+        requestData={requestData}
+        canShowExpectedResponse={canShowExpectedResponse}
+        setExpectedResponseVisible={setExpectedResponseVisible}
+        canExtractOutput={canExtractOutput}
+        extractOutput={extractOutput}
+        extractTitle={extractTitle}
+        clearResponse={clearResponse}
+        requestResponseLayout={requestResponseLayout}
+        toggleRequestResponseLayout={toggleRequestResponseLayout}
+        keepResponseTab={keepResponseTab}
+        editOutputsDecl={editOutputsDecl}
+        setEditOutputsDecl={setEditOutputsDecl}
+        isSandbox={isSandbox}
+        api={api}
+        updateSession={updateSession}
+        onUpdateApi={onUpdateApi}
+        outputKeys={outputKeys}
+        outputDisplay={outputDisplay}
+        editExpectDecl={editExpectDecl}
+        setEditExpectDecl={setEditExpectDecl}
+        selectedExampleIdx={selectedExampleIdx}
+        examples={examples}
+        apiTestResults={apiTestResults}
+        outputs={outputs}
+        outputFieldSuggestions={outputFieldSuggestions}
+        bodyValueContext={bodyValueContext}
+        editSetenvDecl={editSetenvDecl}
+        setEditSetenvDecl={setEditSetenvDecl}
+        setenvKeys={setenvKeys}
+        setenvDisplay={setenvDisplay}
+        viewedResponse={viewedResponse}
+        handleAddOutputExpression={handleAddOutputExpression}
+        responseRevision={responseRevision}
+        handleAddOutputVariable={handleAddOutputVariable}
+        setResponseBodyToolbar={setResponseBodyToolbar}
+        requestInFlight={requestInFlight}
+        sendWithResolvedBody={sendWithResolvedBody}
+        handleCancel={handleCancel}
+      />
       </SplitPane>
       </div>
     </div>
