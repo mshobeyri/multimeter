@@ -43,7 +43,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 4. Accept the `offline` docs topic in MCP
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** `testlight docs offline` returns `offline-agent.md`. MCP `read_documentation` rejects `topic: "offline"`, although the file is bundled and exposed as the `offline-agent` resource.  
 **Fix:** Add `offline` to the MCP documentation topic list and to the handler that already knows that guide. Update the test that currently expects MCP to omit `offline`.  
 **Done when:** `read_documentation({ topic: "offline", pack: "min" })` returns the same guide body as `testlight docs offline --pack min`.

@@ -35,6 +35,15 @@ describe('MCP handlers', () => {
         .toBe(payload.goldenSmoke.test);
   });
 
+  it('read_documentation returns the offline guide', async () => {
+    process.env.MMT_GUIDES_DIR = path.resolve(repoRoot, 'docs', 'AI');
+    const result = await handleReadDocumentation({topic: 'offline', pack: 'min'});
+    const payload = JSON.parse(result.content[0].text);
+    expect(payload.topic).toBe('offline');
+    expect(payload.sections[0].fileName).toBe('offline-agent.md');
+    expect(payload.sections[0].content).toContain('Offline');
+  });
+
   it('read_documentation defaults to min pack', async () => {
     process.env.MMT_GUIDES_DIR = path.resolve(repoRoot, 'docs', 'AI');
     const result = await handleReadDocumentation({topic: 'test'});

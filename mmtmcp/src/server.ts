@@ -53,7 +53,7 @@ export function createMmtMcpServer(): McpServer {
         inputSchema: {
           topic: z.enum([
             'overview', 'workflow', 'test', 'api', 'loadtest', 'suite', 'env', 'doc', 'adoption',
-            'constraints', 'all',
+            'constraints', 'offline', 'all',
           ]).optional().describe(
               'Documentation topic. Use workflow for MCP-first edit/run steps; adoption for IDE/CI/migration/exitability fit. Defaults to overview.'),
           pack: z.enum(['min', 'full']).optional().describe('min (default, low token) or full'),
