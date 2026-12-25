@@ -78,7 +78,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 9. Validate suite, env, server, doc, and loadtest files
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** `validateMmtContent` accepts `api` and `test`. Every other detected type returns `Validation for type "…" is not implemented yet`. MCP advertises those types and then fails them.  
 **Fix:** Validate each shipped document type with the existing strict parsers. CLI `--type` should accept the same set.  
 **Done when:** A valid suite and a valid env file validate, and a broken suite returns the parser error.

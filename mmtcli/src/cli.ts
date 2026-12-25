@@ -789,7 +789,7 @@ program.command('validate')
     .argument('<file>', 'Path to .mmt file')
     .option(
         '-t, --type <name>',
-        'Expected type: api|test')
+        'Expected type: api|test|suite|env|doc|server|loadtest')
     .action((file: string, opts: {type?: string}) => {
       try {
         const sampleText = readBundledSample(file);
@@ -799,8 +799,11 @@ program.command('validate')
           process.exit(2);
         }
         const expected = opts.type ? String(opts.type).toLowerCase() : undefined;
-        if (expected && expected !== 'api' && expected !== 'test') {
-          console.error(`Unsupported --type (use api or test): ${opts.type}`);
+        const supportedTypes = new Set([
+          'api', 'test', 'suite', 'env', 'doc', 'server', 'loadtest', 'judge', 'report',
+        ]);
+        if (expected && !supportedTypes.has(expected)) {
+          console.error(`Unsupported --type: ${opts.type}`);
           process.exit(2);
         }
         const result = validateMmtFile(full, expected);

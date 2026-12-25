@@ -27,11 +27,19 @@ describe('validateMmtContent', () => {
     expect(result).toEqual({valid: true, detectedType: 'test', errors: []});
   });
 
-  it('rejects unimplemented document types', () => {
-    const result = validateMmtContent('type: suite\nitems:\n  - a.mmt\n', 's.mmt');
+  it('accepts suite, env, doc, server, and loadtest files', () => {
+    expect(validateMmtContent('type: suite\nitems:\n  - a.mmt\n', 's.mmt').valid).toBe(true);
+    expect(validateMmtContent('type: env\nvariables:\n  base_url: https://example.com\n', 'e.mmt').valid).toBe(true);
+    expect(validateMmtContent('type: doc\nsources:\n  - api.mmt\n', 'd.mmt').valid).toBe(true);
+    expect(validateMmtContent('type: server\nport: 9099\nendpoints: []\n', 'm.mmt').valid).toBe(true);
+    expect(validateMmtContent('type: loadtest\ntest: a.mmt\nrepeat: 1\n', 'l.mmt').valid).toBe(true);
+  });
+
+  it('returns the parser error for a broken suite', () => {
+    const result = validateMmtContent('type: suite\nitems: []\n', 's.mmt');
     expect(result.valid).toBe(false);
     expect(result.detectedType).toBe('suite');
-    expect(result.errors[0]).toMatch(/not implemented/i);
+    expect(result.errors.join('\n')).toMatch(/non-empty array/);
   });
 
   it('returns parser errors for invalid YAML', () => {
