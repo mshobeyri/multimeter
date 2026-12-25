@@ -9,7 +9,7 @@ MCP-first when Multimeter MCP is registered.
 | Inspect API | `api_card` | Prefer card over full file dump |
 | Tighten asserts | `suggest_assertions` | Patch → **`validate` → `format`** |
 | Modify `.mmt` | **patch only** | **`validate` → `format`** (no full rewrite) |
-| Run | `run` | tool JSON; then suggest_assertions if asked |
+| Run | `run` | tool JSON; then suggest_assertions if asked. Loads the nearest `multimeter.mmt` like the CLI. Use `preset`, `envFile`, or `env` when needed. |
 
 Offline: `testlight docs` → `scaffold` → edit → `validate`.
 

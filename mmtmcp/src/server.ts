@@ -213,14 +213,20 @@ export function createMmtMcpServer(): McpServer {
       {
         title: 'Run .mmt file',
         description: [
-          'Execute a Multimeter test or API file and return structured pass/fail output, logs, and errors.',
+          'Execute a Multimeter test, API, or suite and return structured pass/fail output, logs, and errors.',
+          'Loads the nearest multimeter.mmt or env.mmt the same way the CLI does, including presets, suite environment, and certificate settings.',
           'ONLY supported way to run .mmt files from Copilot — call this directly when the user asks to run or execute.',
           'Do NOT use testlight CLI, npx, npm install, shell scripts, or node dist/mcp/server.js.',
         ].join(' '),
         inputSchema: {
           file: z.string().describe('Path to the .mmt file to run'),
           workspaceRoot: z.string().optional().describe('Workspace root for relative paths'),
-          env: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
+          env: z.record(z.union([z.string(), z.number(), z.boolean()])).optional()
+              .describe('Env overrides. These win over the env file, preset, and suite environment.'),
+          envFile: z.string().optional()
+              .describe('Env file path. When omitted, the nearest multimeter.mmt or env.mmt is used.'),
+          preset: z.string().optional()
+              .describe('Preset name from the env file. Comma-separated names are applied in order.'),
           inputs: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
           quiet: z.boolean().optional().describe('Reduce run logs in the response'),
         },

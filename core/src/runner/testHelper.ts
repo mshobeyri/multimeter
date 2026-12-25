@@ -4,7 +4,7 @@ import {parseCacheExpiryAtMs} from '../jser/JSerHelper';
 import {applyOmitToOutgoingRequest, isOmitSentinel, normalizeOmitToNull, OMIT_SENTINEL, restoreOmitKeyword, restoreOmitKeywordInText} from '../tokens/omitKeyword';
 import {buildMultipartBodyFromParts} from '../network/multipartBody';
 import {applyGraphqlWireRequest} from '../network/graphqlRequest';
-import {comparisonOperatorPattern, DEFAULT_TIME_VELOCITY} from '../data/TestData';
+import {DEFAULT_TIME_VELOCITY, parseComparisonLine} from '../data/TestData';
 import {unsignedDurationMs} from '../util/durationParse';
 import {wrapJsHelperModuleSource} from './jsModuleExport';
 import type {JudgeData, JudgeResult} from '../data/JudgeData';
@@ -1132,18 +1132,7 @@ function operatorFromComparison_(comparison: string): string {
   if (!trimmed) {
     return '==';
   }
-  const pattern = comparisonOperatorPattern();
-  const operatorRe = new RegExp(`(?:^|\\s)(${pattern})(?=\\s|$)`, 'g');
-  let match: RegExpExecArray|null;
-  while ((match = operatorRe.exec(trimmed))) {
-    const operator = match[1];
-    const operatorStart = match.index + match[0].length - operator.length;
-    const actual = trimmed.slice(0, operatorStart).trim();
-    if (actual) {
-      return operator;
-    }
-  }
-  return '==';
+  return parseComparisonLine(trimmed)?.operator || '==';
 }
 
 function formatCheckLogLine_(

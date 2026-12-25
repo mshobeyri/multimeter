@@ -292,12 +292,12 @@ jobs:
             local name="$1"
             local version="$2"
             local i
-            for i in 1 2 3 4 5 6 7 8; do
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
               if npm view "${name}@${version}" version >/dev/null 2>&1; then
                 echo "${name}@${version} is on npm"
                 return 0
               fi
-              echo "Waiting for ${name}@${version} on the registry (${i}/8)"
+              echo "Waiting for ${name}@${version} on the registry (${i}/20)"
               sleep 15
             done
             echo "${name}@${version} did not appear on npm yet"

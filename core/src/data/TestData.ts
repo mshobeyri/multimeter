@@ -345,6 +345,27 @@ export function comparisonOperatorPattern(): string {
   ].join('|');
 }
 
+/** Split `actual operator expected`. Returns null when no operator is found. */
+export function parseComparisonLine(comp: string): {actual: string; operator: string; expected: string}|null {
+  const trimmed = String(comp ?? '').trim();
+  if (!trimmed) {
+    return null;
+  }
+  const operatorRe = new RegExp(`(?:^|\\s)(${comparisonOperatorPattern()})(?=\\s|$)`, 'g');
+  let match: RegExpExecArray|null;
+  while ((match = operatorRe.exec(trimmed))) {
+    const operator = match[1];
+    const operatorStart = match.index + match[0].length - operator.length;
+    const actual = trimmed.slice(0, operatorStart).trim();
+    if (!actual) {
+      continue;
+    }
+    const expected = trimmed.slice(operatorStart + operator.length).trim();
+    return {actual, operator, expected};
+  }
+  return null;
+}
+
 export function isFuzzyPercentOperator(op: string): op is `>${number}%`|`<${number}%` {
   return /^[<>](0|[1-9][0-9]?|100)%$/.test(op);
 }

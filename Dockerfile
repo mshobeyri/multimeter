@@ -31,6 +31,8 @@ RUN npm ci --prefix mmtcli
 COPY core/ core/
 COPY mmtcli/ mmtcli/
 COPY res/doc-template.html res/doc-template.html
+COPY scripts/gen-sample-catalog.cjs scripts/
+COPY samples/ samples/
 
 # Build core and CLI
 RUN cd core && npm run build

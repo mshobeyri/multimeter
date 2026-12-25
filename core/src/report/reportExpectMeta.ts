@@ -1,6 +1,6 @@
 import {isTokenLikeScalar} from '../tokens/literalToken';
 import {isOmitSentinel, OMIT_KEYWORD, restoreOmitKeywordInText} from '../tokens/omitKeyword';
-import {comparisonOperatorPattern} from '../data/TestData';
+import {parseComparisonLine} from '../data/TestData';
 
 /**
  * Expected RHS from a report comparison line (`field == c:token`).
@@ -11,19 +11,8 @@ export function authoredExpectedFromComparison(comparison: string): string|null 
   if (!trimmed) {
     return null;
   }
-  const operatorRe =
-      new RegExp(`(?:^|\\s)(${comparisonOperatorPattern()})(?=\\s|$)`, 'g');
-  let match: RegExpExecArray|null;
-  while ((match = operatorRe.exec(trimmed))) {
-    const operator = match[1];
-    const operatorStart = match.index + match[0].length - operator.length;
-    const actual = trimmed.slice(0, operatorStart).trim();
-    if (!actual) {
-      continue;
-    }
-    return trimmed.slice(operatorStart + operator.length).trim();
-  }
-  return null;
+  const parts = parseComparisonLine(trimmed);
+  return parts ? parts.expected : null;
 }
 
 /**

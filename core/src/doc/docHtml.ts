@@ -1,7 +1,7 @@
 import { DOC_TEMPLATE_HTML } from './docTemplate';
 import { formatBody } from '../parse/markupConvertor';
 import { requestFormat } from '../data/CommonData';
-import { resolveEnvTokenValues } from '../tokens/variableReplacer';
+import { resolveEnvTokenValues, resolveInputsMap } from '../tokens/variableReplacer';
 import { splitNormalizedLines } from '../util/textLines';
 // Shared HTML renderer for documentation pages
 // Framework-free and safe to use in Node and browser contexts
@@ -473,10 +473,12 @@ function matchesSource(filePath: string, src: string): boolean {
 
 function resolveInputDefaults(str: string, inputs: any): string {
   if (!str || !inputs || typeof inputs !== 'object') { return str; }
+  const resolved = resolveInputsMap(inputs);
   let result = str;
-  for (const [k, v] of Object.entries(inputs)) {
+  for (const [k, v] of Object.entries(resolved)) {
     const val = String(v);
     const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    result = result.replace(new RegExp('<<\\s*i:' + escaped + '\\s*>>', 'g'), val);
     result = result.replace(new RegExp('i:' + escaped, 'g'), val);
     result = result.replace(new RegExp('\\{' + escaped + '\\}', 'g'), val);
   }

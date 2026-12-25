@@ -1,8 +1,9 @@
 import {JSer, apiParsePack, runner, testParsePack} from 'mmt-core';
 import * as validateMmt from 'mmt-core/util/validateMmt';
 import {formatMmtYaml} from 'mmt-core/parse/mmtFormat';
-import {runJSCode} from 'mmt-core/runner/jsRunner';
+import {runJSCode, setRunnerNetworkConfig} from 'mmt-core/runner/jsRunner';
 import {resolveHostSuiteParallel} from 'mmt-core/suite/suiteParallel';
+import {DEFAULT_NETWORK_CONFIG} from 'mmt-core/data/NetworkData';
 import * as testScaffold from 'mmt-core/util/testScaffold';
 import {suggestAssertions} from 'mmt-core/api-edit/suggestAssertions';
 import fs from 'fs';
@@ -10,7 +11,6 @@ import os from 'os';
 import path from 'path';
 
 import {
-  createNodeFileLoader,
   fileExists,
   readTextFile,
   resolveWorkspacePath,
@@ -20,6 +20,8 @@ import {
   walkMmtFiles,
 } from '../fsAdapter';
 import {installGitCurrentSnapshotProvider} from '../gitCommitShort';
+import {startMockServerFromPath, stopAllServers} from '../mockRunner';
+import {buildMcpRunSetup} from '../runSetup';
 import {
   DocumentationPack,
   DocumentationTopic,
@@ -368,6 +370,8 @@ export async function handleRun(args: {
   file: string;
   workspaceRoot?: string;
   env?: Record<string, string | number | boolean>;
+  envFile?: string;
+  preset?: string;
   inputs?: Record<string, string | number | boolean>;
   quiet?: boolean;
 }) {
@@ -384,15 +388,40 @@ export async function handleRun(args: {
   try {
     installGitCurrentSnapshotProvider(
         args.workspaceRoot || path.dirname(fullPath));
+    const setup = await buildMcpRunSetup({
+      filePath: fullPath,
+      workspaceRoot: args.workspaceRoot,
+      envFile: args.envFile,
+      preset: args.preset,
+      env: args.env,
+      logger,
+    });
+    if (setup.networkConfig) {
+      setRunnerNetworkConfig(setup.networkConfig);
+    } else {
+      setRunnerNetworkConfig(DEFAULT_NETWORK_CONFIG);
+    }
+    const serverRunner = async (_alias: string, serverPath: string): Promise<() => void> => {
+      return startMockServerFromPath(serverPath, setup.envvar);
+    };
     const result = await runner.runFile({
       file: fullPath,
       filePath: fullPath,
       fileType: 'path',
-      envvar: args.env || {},
+      envvar: setup.envvar,
+      manualEnvvars: setup.manualEnvvars,
+      envvarFilePath: setup.envvarFilePath,
+      projectRoot: setup.projectRoot,
       processEnv: process.env,
       manualInputs: args.inputs || {},
-      fileLoader: createNodeFileLoader(path.dirname(fullPath)),
-      jsRunner: runJSCode,
+      fileLoader: setup.fileLoader,
+      binaryFileLoader: setup.binaryFileLoader,
+      fileStamp: setup.fileStamp,
+      jsRunner: (ctx) => runJSCode({
+        ...ctx,
+        serverRunner: ctx.serverRunner || serverRunner,
+      }),
+      serverRunner,
       logger,
       reporter: () => {},
       suiteParallel: resolveHostSuiteParallel(() => os.cpus().length),
@@ -417,5 +446,8 @@ export async function handleRun(args: {
       failures: [],
       errors: [error?.message || String(error)],
     });
+  } finally {
+    stopAllServers();
+    setRunnerNetworkConfig(DEFAULT_NETWORK_CONFIG);
   }
 }

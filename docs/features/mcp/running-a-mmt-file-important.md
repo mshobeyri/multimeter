@@ -4,6 +4,8 @@ When you ask Copilot to **run** a test or API file, it must call the **`run` MCP
 
 ```
 run({ file: "tests/echo_test.mmt", workspaceRoot: "/path/to/workspace" })
+
+`run` loads the nearest `multimeter.mmt` or `env.mmt`, the same way `testlight run` does. Pass `preset` to select a preset, `envFile` to choose a different env file, and `env` for overrides. `env` wins over the file, the preset, and a suite `environment` block.
 ```
 
 Copilot should **not**:

@@ -8,7 +8,7 @@ import {
   parseDurationString,
   toInputsParams,
 } from './JSerHelper';
-import {Comparison, ComparisonObject, comparisonOperatorPattern, DEFAULT_FUZZY_PERCENT, ExpectMap, ExpectValue, getTimeOperatorBase, getTimeOperatorVelocity, isExpectMultiCheckArray, isFuzzyPercentOperator, isFuzzyPercentSelectOperator, isQuotedExpectLiteral, isTimeAnyOperator, normalizeReportConfig, ReportConfig, ReportLevel, ScalarExpectValue, splitCheckOperatorPrefix, TestData, TestFlowAssert, TestFlowCall, TestFlowCheck, TestFlowCondition, TestFlowHttp, TestFlowJudge, TestFlowLoop, TestFlowRepeat, TestFlowRun, TestFlowStages, TestFlowStep, TestFlowSteps, unquoteExpectLiteral} from '../data/TestData';
+import {Comparison, ComparisonObject, DEFAULT_FUZZY_PERCENT, ExpectMap, ExpectValue, getTimeOperatorBase, getTimeOperatorVelocity, isExpectMultiCheckArray, isFuzzyPercentOperator, isFuzzyPercentSelectOperator, isQuotedExpectLiteral, isTimeAnyOperator, normalizeReportConfig, parseComparisonLine, ReportConfig, ReportLevel, ScalarExpectValue, splitCheckOperatorPrefix, TestData, TestFlowAssert, TestFlowCall, TestFlowCheck, TestFlowCondition, TestFlowHttp, TestFlowJudge, TestFlowLoop, TestFlowRepeat, TestFlowRun, TestFlowStages, TestFlowStep, TestFlowSteps, unquoteExpectLiteral} from '../data/TestData';
 import {getTestFlowStepType} from '../parse/testParsePack';
 import {DEFAULT_OUTPUT_KEYS} from '../extract/outputExtractor';
 import {isLiteralTokenValue, unwrapLiteralToken} from '../tokens/literalToken';
@@ -30,20 +30,7 @@ const DEFAULT_OUTPUT_KEY_SET = new Set(DEFAULT_OUTPUT_KEYS);
 
 /** Parse a comparison string "actual operator expected" where either side may contain spaces. */
 export const parseComparisonParts = (comp: string): { actual: string; operator: string; expected: string } | null => {
-  const trimmed = comp.trim();
-  const operatorRe = new RegExp(`(?:^|\\s)(${comparisonOperatorPattern()})(?=\\s|$)`, 'g');
-  let match: RegExpExecArray | null;
-  while ((match = operatorRe.exec(trimmed))) {
-    const operator = match[1];
-    const operatorStart = match.index + match[0].length - operator.length;
-    const actual = trimmed.slice(0, operatorStart).trim();
-    if (!actual) {
-      continue;
-    }
-    const expected = trimmed.slice(operatorStart + operator.length).trim();
-    return { actual, operator, expected };
-  }
-  return null;
+  return parseComparisonLine(comp);
 };
 
 /** JS expression for if/condition operands.

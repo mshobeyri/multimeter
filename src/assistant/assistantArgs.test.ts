@@ -9,7 +9,13 @@ jest.mock('vscode', () => {
     error: jest.fn(),
     show: jest.fn(),
   });
+  class EventEmitter {
+    event = () => ({dispose() {}});
+    fire() {}
+    dispose() {}
+  }
   return {
+    EventEmitter,
     Uri: {
       file: (p: string) => ({fsPath: path.resolve(p)}),
     },

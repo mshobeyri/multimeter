@@ -1,5 +1,6 @@
 import {outputExtractor} from 'mmt-core';
 import {isValidExampleId} from 'mmt-core/data/APIData';
+import {ROOT_KEY_ORDER} from 'mmt-core/parse/mmtFormatAst';
 import {isKnownRuntimeTokenName} from 'mmt-core/tokens/runtimeTokenUi';
 import {isInsideYamlBlockScalar} from './tokenHighlightPatterns';
 
@@ -194,136 +195,32 @@ export function extractImportLineInfo(doc: any, content: string): ImportLineInfo
 }
 
 export function getCanonicalOrder(docType: string | null): string[] | null {
-  switch (docType) {
-    case "api":
-      return [
-        "type",
-        "title",
-        "description",
-        "tags",
-        "import",
-        "inputs",
-        "outputs",
-        "setenv",
-        "url",
-        "query",
-        "protocol",
-        "method",
-        "format",
-        "auth",
-        "headers",
-        "cookies",
-        "body",
-        "graphql",
-        "grpc",
-        "examples",
-      ];
-    case "test":
-      return [
-        "type",
-        "title",
-        "description",
-        "tags",
-        "import",
-        "inputs",
-        "outputs",
-        "cache",
-        "steps",
-        "stages",
-      ];
-    case "suite":
-      return [
-        "type",
-        "title",
-        "description",
-        "tags",
-        "mode",
-        "filter",
-        "import",
-        "environment",
-        "servers",
-        "export",
-        "items",
-        "tests",
-      ];
-    case "loadtest":
-      return [
-        "type",
-        "title",
-        "description",
-        "tags",
-        "import",
-        "environment",
-        "threads",
-        "repeat",
-        "rampup",
-        "export",
-        "test",
-      ];
-    case "env":
-      return [
-        "type",
-        "import",
-        "variables",
-        "presets",
-        "setting",
-        "certificates",
-      ];
-    case "doc":
-      return ["type", "title", "description", "import", "logo", "sources", "services", "html", "env"];
-    case "server":
-      return [
-        "type",
-        "title",
-        "description",
-        "tags",
-        "import",
-        "protocol",
-        "port",
-        "tls",
-        "cors",
-        "delay",
-        "headers",
-        "proxy",
-        "endpoints",
-        "fallback",
-      ];
-    case "judge":
-      return [
-        "type",
-        "title",
-        "description",
-        "tags",
-        "engine",
-        "model",
-        "url",
-        "auth",
-        "options",
-        "defaults",
-      ];
-    case "report":
-      return [
-        "type",
-        "kind",
-        "name",
-        "overview",
-        "checks",
-        "cancelled",
-        "test",
-        "config",
-        "latency",
-        "http",
-        "thresholds",
-        "errors",
-        "snapshots",
-        "timestamp",
-        "duration",
-        "summary",
-        "suites",
-      ];
-    default:
-      return null;
+  if (!docType) {
+    return null;
   }
+  if (docType === "report") {
+    return [
+      "type",
+      "kind",
+      "name",
+      "overview",
+      "checks",
+      "cancelled",
+      "test",
+      "config",
+      "latency",
+      "http",
+      "thresholds",
+      "errors",
+      "snapshots",
+      "timestamp",
+      "duration",
+      "summary",
+      "suites",
+    ];
+  }
+  const order = ROOT_KEY_ORDER[docType];
+  return order ? [...order] : null;
 }
 
 export function detectOrderingIssue(doc: any, content: string, expectedOrder: string[]): OrderingIssue | null {

@@ -51,6 +51,9 @@ mmtmcp/**
 # Local Cursor MCP config (not for VS Code extension users)
 .cursor/**
 
+# Local agent skills (not used by the extension)
+.agents/**
+
 # Git & dev files
 .gitignore
 .gitattributes

@@ -1115,7 +1115,11 @@ describe('check/assert details templating', () => {
       },
     });
 
-    const checkStep = events.find((event) => event.scope === 'test-step' && event.stepType === 'check');
+    const checkStep = events.find((event) =>
+      event.scope === 'test-step' &&
+      event.stepType === 'check' &&
+      Array.isArray(event.expects) &&
+      event.expects.length > 0);
     expect(checkStep).toBeDefined();
     expect(checkStep?.status).toBe('passed');
     expect(checkStep?.expects?.[0]).toMatchObject({
@@ -1181,7 +1185,11 @@ describe('check/assert details templating', () => {
       },
     });
 
-    const checkSteps = events.filter((event) => event.scope === 'test-step' && event.stepType === 'check');
+    const checkSteps = events.filter((event) =>
+      event.scope === 'test-step' &&
+      event.stepType === 'check' &&
+      Array.isArray(event.expects) &&
+      event.expects.length > 0);
     expect(checkSteps).toHaveLength(2);
     expect(checkSteps.every((step) => step.status === 'passed')).toBe(true);
   });
@@ -1863,7 +1871,7 @@ describe('expect on call steps', () => {
     expect(js).toContain('{"message":"hello worlds"}');
   });
 
-  it('generates deep array equality for call expect values', async () => {
+  it('generates one comparison per scalar array expect value', async () => {
     const ctx: TestContext = {
       name: 'arrayExpect',
       test: {
@@ -1875,7 +1883,10 @@ describe('expect on call steps', () => {
       envVars: {},
     };
     const js = await testToJsfunc(ctx, true);
-    expect(js).toContain('equals_(result.items, ["a","b"])');
+    expect(js).toContain('equals_(result.items, `a`)');
+    expect(js).toContain('equals_(result.items, `b`)');
+    expect(js).toContain('items == a');
+    expect(js).toContain('items == b');
   });
 
   it('reports failed object expect comparisons at execution time', async () => {
