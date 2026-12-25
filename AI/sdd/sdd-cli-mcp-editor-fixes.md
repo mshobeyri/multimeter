@@ -141,7 +141,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 18. Surface parse errors during import walks
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** `yamlToTest` returns `{}` when YAML is invalid. Import extraction uses that parser, so a broken nested test can drop its `import:` map and continue.  
 **Fix:** Use the strict parser for import extraction, and report the parse error. Leave the lenient parser only where the editor must still show a partial document.  
 **Done when:** A nested test with invalid YAML fails the import walk with that parse error.

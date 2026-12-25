@@ -12,7 +12,8 @@ import {testToJsfunc} from './JSerTest';
 import {httpToTest, httpToTestStrict, isHttpFilePath} from '../parse/httpParsePack';
 import {yamlToJudgeStrict} from '../parse/judgeParsePack';
 import {DEFAULT_OUTPUT_KEYS} from '../extract/outputExtractor';
-import {yamlToTest, yamlToTestStrict} from '../parse/testParsePack';
+import {quoteExpectOperators, yamlToTest, yamlToTestStrict} from '../parse/testParsePack';
+import {parseYamlStrict} from '../parse/markupConvertor';
 import {toTemplateValueJs} from '../tokens/variableReplacer';
 import {bindCachedImportFn, CACHED_IMPORT_FN, getRunFileCache} from '../runner/runFileCache';
 
@@ -71,22 +72,28 @@ const parseTestContentStrict = (content: string, resolvedPath: string): any => {
 };
 
 const extractImportsFromTestContent = (content: string, resolvedPath = ''): Record<string, string> => {
-  try {
-    const obj: any = parseTestContent(content, resolvedPath) as any;
-    const imp = obj?.import;
-    if (!imp || typeof imp !== 'object' || Array.isArray(imp)) {
-      return {};
-    }
-    const out: Record<string, string> = {};
-    for (const [k, v] of Object.entries(imp)) {
-      if (typeof v === 'string' && v.trim()) {
-        out[k] = v;
-      }
-    }
-    return out;
-  } catch {
+  if (isDataImportPath(resolvedPath) || /\.(m?js|cjs)$/i.test(resolvedPath)) {
     return {};
   }
+  const obj: any = isHttpFilePath(resolvedPath) ?
+      httpToTestStrict(content, resolvedPath) :
+      isBrunoFilePath(resolvedPath) ?
+      brunoToTestStrict(content, resolvedPath) :
+      parseYamlStrict(quoteExpectOperators(content));
+  if (!obj || typeof obj !== 'object') {
+    throw new Error(`Invalid import file: YAML content is empty or not an object`);
+  }
+  const imp = obj?.import;
+  if (!imp || typeof imp !== 'object' || Array.isArray(imp)) {
+    return {};
+  }
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(imp)) {
+    if (typeof v === 'string' && v.trim()) {
+      out[k] = v;
+    }
+  }
+  return out;
 };
 
 export interface ImportGenerationResult {
@@ -102,7 +109,13 @@ const resolveImports =
     fileLoader,
     rootPath: rootPath,
     projectRoot: projectRoot,
-    getImportsFromContent: (content: string, resolvedPath?: string) => extractImportsFromTestContent(content, resolvedPath),
+    getImportsFromContent: (content: string, resolvedPath?: string) => {
+      try {
+        return extractImportsFromTestContent(content, resolvedPath);
+      } catch (error) {
+        throw toImportCodeError(error, resolvedPath);
+      }
+    },
   });
   return await importer.resolveAll(imports);
 };

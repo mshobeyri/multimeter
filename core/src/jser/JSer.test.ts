@@ -336,6 +336,29 @@ describe('CSV import parsing', () => {
         .rejects.toThrow(/Import error.*Imported file not found/);
   });
 
+  it('fails the import walk when a nested test has invalid YAML', async () => {
+    setFileLoader(async (p: string) => {
+      if (p === '/root/outer.mmt') {
+        return 'type: test\nimport:\n  nested: /root/nested.mmt\n';
+      }
+      if (p === '/root/nested.mmt') {
+        return 'type: test\nimport:\n  leaf: /root/leaf.mmt\nurl: http://example.com\n  bad: indent\n';
+      }
+      if (p === '/root/leaf.mmt') {
+        return 'type: test\nsteps:\n  - print: leaf\n';
+      }
+      return '';
+    });
+    try {
+      await importsToJsfunc({outer: '/root/outer.mmt'}, undefined, '/root/main.mmt');
+      throw new Error('expected import to fail');
+    } catch (error: any) {
+      expect(error.name).toBe('ImportCodeError');
+      expect(error.path).toBe('/root/nested.mmt');
+      expect(String(error.message)).toMatch(/Import error in \/root\/nested\.mmt/);
+    }
+  });
+
   it('attaches the imported file path to YAML parse errors', async () => {
     setFileLoader(async (p: string) => {
       if (p === '/root/broken.mmt') {
