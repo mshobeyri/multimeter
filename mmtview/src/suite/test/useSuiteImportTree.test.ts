@@ -12,8 +12,12 @@ describe('splitSuiteGroups', () => {
     expect(splitSuiteGroups(['', '  ', 'x'])).toEqual([['x']]);
   });
 
-  test('handles multiple thens', () => {
-    expect(splitSuiteGroups(['a', 'then', 'then', 'b'])).toEqual([['a'], ['b']]);
+  test('rejects an empty group from consecutive then markers', () => {
+    expect(() => splitSuiteGroups(['a', 'then', 'then', 'b'])).toThrow(/empty group/i);
+  });
+
+  test('rejects then when the suite mode is sequential', () => {
+    expect(() => splitSuiteGroups(['a', 'then', 'b'], 'sequential')).toThrow(/sequential/i);
   });
 });
 

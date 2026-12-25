@@ -1,3 +1,5 @@
+import { splitSuiteGroups as splitCoreSuiteGroups } from 'mmt-core/parse/suiteParsePack';
+
 export type SuiteImportDocType = 'suite' | 'test' | 'api' | 'env' | 'doc' | 'unknown' | 'missing';
 
 export type SuiteImportTreeNode = {
@@ -34,33 +36,7 @@ export const createGroupNode = (parentPath: string, groupIndex: number): SuiteIm
 });
 
 export const splitSuiteGroups = (items: string[], mode?: string): string[][] => {
-  if (mode === 'sequential') {
-    return items
-      .map((raw) => String(raw ?? '').trim())
-      .filter((item) => item && item !== 'then')
-      .map((item) => [item]);
-  }
-  const groups: string[][] = [];
-  let current: string[] = [];
-  const push = () => {
-    if (current.length) {
-      groups.push(current);
-      current = [];
-    }
-  };
-  for (const raw of items) {
-    const trimmed = String(raw ?? '').trim();
-    if (!trimmed) {
-      continue;
-    }
-    if (trimmed === 'then') {
-      push();
-      continue;
-    }
-    current.push(trimmed);
-  }
-  push();
-  return groups;
+  return splitCoreSuiteGroups(items, mode === 'sequential' ? 'sequential' : undefined);
 };
 
 export const buildSuiteInfoChildren = (suitePath: string, groups: string[][]): SuiteImportTreeNode[] => {

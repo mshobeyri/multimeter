@@ -381,35 +381,8 @@ const buildSuiteGroupsFromDoc = (parsed: SuiteYamlDoc, mode: 'suite' | 'loadtest
         return [];
     }
 
-    let grouped: string[][] = [];
-    try {
-        grouped = splitSuiteGroups([...items], parsed.mode === 'sequential' ? 'sequential' : undefined);
-    } catch {
-        const sequential = parsed.mode === 'sequential';
-        const fallbackGroups: string[][] = [];
-        let current: string[] = [];
-        const flush = () => {
-            if (current.length) {
-                fallbackGroups.push(current);
-                current = [];
-            }
-        };
-        items.forEach((entry) => {
-            if (entry === 'then') {
-                if (!sequential) {
-                    flush();
-                }
-                return;
-            }
-            if (sequential) {
-                fallbackGroups.push([entry]);
-                return;
-            }
-            current.push(entry);
-        });
-        flush();
-        grouped = fallbackGroups;
-    }
+    const grouped = splitSuiteGroups(
+        [...items], parsed.mode === 'sequential' ? 'sequential' : undefined);
 
     if (!grouped.length) {
         return [];
@@ -506,7 +479,16 @@ const findSuiteEntryById = (groups: SuiteGroup[], entryId: string): SuiteEntry |
 const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowchartStateChange, flowchartActive = false }) => {
     const { mmtFilePath } = useContext(FileContext);
     const suiteDoc = useMemo(() => parseSuiteYamlDoc(content), [content]);
-    const groups = useMemo(() => buildSuiteGroupsFromDoc(suiteDoc, mode), [suiteDoc, mode]);
+    const { groups, groupsError } = useMemo(() => {
+        try {
+            return { groups: buildSuiteGroupsFromDoc(suiteDoc, mode), groupsError: undefined as string | undefined };
+        } catch (err) {
+            return {
+                groups: [] as SuiteGroup[],
+                groupsError: err instanceof Error ? err.message : String(err),
+            };
+        }
+    }, [suiteDoc, mode]);
     const servers = useMemo(() => mode === 'loadtest' ? [] : buildServersFromDoc(suiteDoc), [suiteDoc, mode]);
     const environment = useMemo(() => buildEnvironmentFromDoc(suiteDoc), [suiteDoc]);
     const suiteExports = useMemo(() => buildExportsFromDoc(suiteDoc), [suiteDoc]);
@@ -1901,7 +1883,11 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                 <YamlErrorWarning />
             </div>
             <div className="panel-view-stack">
-                {noItems ? (
+                {groupsError ? (
+                    <div className="panel-scroll">
+                        <div className="muted">{groupsError}</div>
+                    </div>
+                ) : noItems ? (
                     <div className="panel-scroll">
                         <div className="muted">{mode === 'loadtest' ? 'No test file found under `test:`' : 'No suite items found under `items:`'}</div>
                     </div>

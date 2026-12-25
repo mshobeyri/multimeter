@@ -68,7 +68,14 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
       }
 
       const suiteItems = cached?.items ?? suiteNode.items ?? [];
-      const groups = splitSuiteGroups(suiteItems, cached?.mode ?? suiteNode.mode);
+      let groups: string[][];
+      try {
+        groups = splitSuiteGroups(suiteItems, cached?.mode ?? suiteNode.mode);
+      } catch (err) {
+        suiteNode.error = err instanceof Error ? err.message : String(err);
+        suiteNode.groups = [];
+        return [];
+      }
       suiteNode.groups = groups;
 
       // If the suite has immediate items (no `then` splits), show them directly
@@ -123,7 +130,12 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
         return [];
       }
 
-      const groups = splitSuiteGroups(cached.items ?? [], cached.mode);
+      let groups: string[][];
+      try {
+        groups = splitSuiteGroups(cached.items ?? [], cached.mode);
+      } catch {
+        return [];
+      }
       const entries = groups[groupIndex] ?? [];
       if (!entries.length) {
         return [];

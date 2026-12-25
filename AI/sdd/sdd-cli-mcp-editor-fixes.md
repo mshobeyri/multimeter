@@ -120,7 +120,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 15. Use the core suite splitter in the import tree
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** Core `splitSuiteGroups` rejects `then` in sequential mode and empty groups. The suite import tree uses a second splitter that drops those lines.  
 **Fix:** Call the core splitter from the import tree and show the validation error when the suite is invalid.  
 **Done when:** The import tree groups match a suite run, and an invalid `then` is visible instead of ignored.
