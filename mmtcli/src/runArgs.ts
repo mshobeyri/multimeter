@@ -133,7 +133,8 @@ function parseEnvSetting(raw: any): EnvSetting|undefined {
   return Object.keys(http).length > 0 ? {http} : undefined;
 }
 
-async function loadEnvDoc(envPath: string, projectRoot?: string): Promise<EnvDocResult> {
+async function loadEnvDoc(
+    envPath: string, projectRoot?: string, required = false): Promise<EnvDocResult> {
   try {
     const txt = readBundledSample(envPath) ?? fs.readFileSync(envPath, 'utf8');
     const processor = (mmtcore as any).dataImportProcessor;
@@ -147,9 +148,15 @@ async function loadEnvDoc(envPath: string, projectRoot?: string): Promise<EnvDoc
       txt;
     const data = yaml.load(processed) as any;
     if (!data || typeof data !== 'object') {
+      if (required) {
+        throw new Error(`Env file is not a valid env document: ${envPath}`);
+      }
       return {};
     }
     if (data.type && String(data.type) !== 'env') {
+      if (required) {
+        throw new Error(`Env file is not type env: ${envPath}`);
+      }
       return {};
     }
     return {
@@ -158,7 +165,13 @@ async function loadEnvDoc(envPath: string, projectRoot?: string): Promise<EnvDoc
       certificates: data.certificates || undefined,
       setting: parseEnvSetting(data.setting),
     };
-  } catch {
+  } catch (error) {
+    if (required) {
+      if (error instanceof Error && /Env file/.test(error.message)) {
+        throw error;
+      }
+      throw new Error(`Env file not found: ${envPath}`);
+    }
     return {};
   }
 }
@@ -366,7 +379,7 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
     p = resolveUserPathPreferExisting(p, [process.cwd(), dir], path);
     envFileDir = path.dirname(p);
     envvarFilePath = p;
-    const doc = await loadEnvDoc(p, findProjectRootForCli(p) || undefined);
+    const doc = await loadEnvDoc(p, findProjectRootForCli(p) || undefined, Boolean(envFileOpt));
     const defaultEnv = resolveDefaultEnvVariables(doc.variables);
     const presetEnv = resolvePresetsEnv(doc, presetNames);
     envvar = mergeEnv({baseEnv: defaultEnv, envvar: presetEnv, manualEnvvars});

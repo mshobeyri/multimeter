@@ -64,7 +64,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 7. Fail when an explicit env file is missing
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** CLI `-F` and MCP `envFile` catch a missing or unreadable env file and continue with `{}`. A test that needs `e:base_url` then fails later with a check error.  
 **Fix:** When the caller names an env file, stop with a clear error if that file cannot be read or is not an env document. Keep the quiet fallback only for the automatic nearest-file lookup if that lookup is already optional.  
 **Done when:** A missing `-F` or `envFile` path fails immediately and names the path.

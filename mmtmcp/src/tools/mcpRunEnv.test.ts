@@ -141,6 +141,30 @@ describe('MCP run env', () => {
     expect(payload.success).toBe(true);
   });
 
+  it('fails when the caller names a missing env file', async () => {
+    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'mmt-mcp-missing-env-'));
+    try {
+      fs.writeFileSync(path.join(bare, 'check.mmt'), [
+        'type: test',
+        'steps:',
+        '  - check: 1 == 1',
+        '    report: all',
+        '',
+      ].join('\n'));
+      const result = await handleRun({
+        file: 'check.mmt',
+        workspaceRoot: bare,
+        envFile: 'missing.mmt',
+        quiet: true,
+      });
+      const payload = JSON.parse(result.content[0].text);
+      expect(payload.success).toBe(false);
+      expect(payload.errors.join('\n')).toMatch(/Env file not found:.*missing\.mmt/);
+    } finally {
+      fs.rmSync(bare, {recursive: true, force: true});
+    }
+  });
+
   it('still runs when the caller passes env and there is no env file', async () => {
     const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'mmt-mcp-bare-'));
     try {

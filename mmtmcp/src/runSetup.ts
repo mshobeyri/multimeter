@@ -74,7 +74,8 @@ async function readText(filePath: string): Promise<string> {
   return fs.readFileSync(filePath, 'utf8');
 }
 
-async function loadEnvDoc(envPath: string, projectRoot?: string): Promise<EnvDocResult> {
+async function loadEnvDoc(
+    envPath: string, projectRoot?: string, required = false): Promise<EnvDocResult> {
   try {
     const txt = await readText(envPath);
     const processed = await processDataImportsInYaml({
@@ -85,9 +86,15 @@ async function loadEnvDoc(envPath: string, projectRoot?: string): Promise<EnvDoc
     });
     const data = parseYaml(processed) as any;
     if (!data || typeof data !== 'object') {
+      if (required) {
+        throw new Error(`Env file is not a valid env document: ${envPath}`);
+      }
       return {};
     }
     if (data.type && String(data.type) !== 'env') {
+      if (required) {
+        throw new Error(`Env file is not type env: ${envPath}`);
+      }
       return {};
     }
     return {
@@ -96,7 +103,13 @@ async function loadEnvDoc(envPath: string, projectRoot?: string): Promise<EnvDoc
       certificates: data.certificates || undefined,
       setting: parseEnvSetting(data.setting),
     };
-  } catch {
+  } catch (error) {
+    if (required) {
+      if (error instanceof Error && /Env file/.test(error.message)) {
+        throw error;
+      }
+      throw new Error(`Env file not found: ${envPath}`);
+    }
     return {};
   }
 }
@@ -304,7 +317,8 @@ export async function buildMcpRunSetup(params: {
     ]);
     envFileDir = path.dirname(resolved);
     envvarFilePath = resolved;
-    const doc = await loadEnvDoc(resolved, findProjectRoot(resolved));
+    const doc = await loadEnvDoc(
+        resolved, findProjectRoot(resolved), Boolean(params.envFile));
     const defaultEnv = resolveDefaultEnvVariables(doc.variables);
     const presetEnv = resolvePresetsEnv(doc, presetNames);
     envvar = mergeEnv({baseEnv: defaultEnv, envvar: presetEnv, manualEnvvars});
