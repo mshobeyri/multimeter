@@ -1,5 +1,8 @@
 import {buildValidationSuggestions} from './tools/handlers';
-import {SERVER_INSTRUCTIONS, createMmtMcpServer} from './server';
+import fs from 'fs';
+import path from 'path';
+
+import {SERVER_INSTRUCTIONS, createMmtMcpServer, resolveMcpServerVersion} from './server';
 
 describe('Multimeter MCP server', () => {
   it('exposes Copilot-facing tools with clear descriptions', () => {
@@ -12,6 +15,12 @@ describe('Multimeter MCP server', () => {
     expect(SERVER_INSTRUCTIONS).toContain('patch only');
     expect(SERVER_INSTRUCTIONS).toContain('suggest_assertions');
     expect(SERVER_INSTRUCTIONS).toContain('validate');
+  });
+
+  it('reports the MCP package version', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'package.json'), 'utf8'));
+    expect(resolveMcpServerVersion()).toBe(pkg.version);
+    expect(resolveMcpServerVersion()).not.toBe('0.3.0');
   });
 
   it('builds actionable validation suggestions', () => {

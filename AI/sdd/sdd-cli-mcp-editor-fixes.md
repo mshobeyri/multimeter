@@ -50,7 +50,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 5. Report the MCP package version
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** `mmt-mcp` is `1.53.1`. The MCP server handshake still advertises `0.3.0`.  
 **Fix:** Read the server version from `mmtmcp/package.json`, the same way the CLI version is injected at build time if the bundle cannot import that file directly.  
 **Done when:** The MCP `initialize` result reports the package version.

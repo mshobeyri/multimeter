@@ -11,6 +11,8 @@ const examplesSrc = path.join(repoRoot, 'examples');
 const guidesOut = path.join(__dirname, 'dist', 'guides');
 const examplesOut = path.join(__dirname, 'dist', 'examples');
 const profileSrc = path.join(repoRoot, 'docs', 'guides', 'testgen-profile-ai.md');
+const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+const versionBanner = `globalThis.__MMT_MCP_VERSION__ = ${JSON.stringify(pkgJson.version)};`;
 
 const mmtCorePlugin = {
   name: 'mmt-core-resolver',
@@ -124,7 +126,7 @@ await esbuild.build({
   format: 'cjs',
   outfile: 'dist/server.js',
   banner: {
-    js: '#!/usr/bin/env node',
+    js: `#!/usr/bin/env node\n${versionBanner}`,
   },
   plugins: [mmtCorePlugin],
   external: [

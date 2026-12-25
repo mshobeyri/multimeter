@@ -1,3 +1,5 @@
+import {createRequire} from 'module';
+
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {z} from 'zod';
 
@@ -33,10 +35,30 @@ export const SERVER_INSTRUCTIONS = [
 
 const DO_NOT_SHELL = 'Do not use testlight, npx, npm, shell, or node dist/mcp/server.js.';
 
+const requireFromHere = createRequire(__filename);
+
+export function resolveMcpServerVersion(): string {
+  const injected = (globalThis as {__MMT_MCP_VERSION__?: string}).__MMT_MCP_VERSION__;
+  if (typeof injected === 'string' && injected) {
+    return injected;
+  }
+  for (const candidate of ['../package.json', '../../mmtmcp/package.json']) {
+    try {
+      const version = requireFromHere(candidate).version;
+      if (typeof version === 'string' && version) {
+        return version;
+      }
+    } catch {
+      // The copied runtime package.json has no version; try the next location.
+    }
+  }
+  return '0.0.0';
+}
+
 export function createMmtMcpServer(): McpServer {
   const server = new McpServer({
     name: 'multimeter',
-    version: '0.3.0',
+    version: resolveMcpServerVersion(),
     description: SERVER_INSTRUCTIONS,
   });
 
