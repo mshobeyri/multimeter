@@ -176,7 +176,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 23. Split the largest modules
 
-**Status:** [ ]  
+**Status:** [x]  
 **Problem:** `validator.ts`, `APITester.tsx`, `AutoComplete.tsx`, `bodyRuntimeTokens.ts`, `testHelper.ts`, and `JSerTestFlow.ts` each hold several unrelated jobs.  
 **Fix:** Split one module per commit, moving code without changing behavior. Start only after items 1 through 22.  
 **Done when:** Each split keeps the existing tests green and leaves the public behavior unchanged.
