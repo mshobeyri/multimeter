@@ -13,6 +13,7 @@ import {
   formatGenerationUnavailableNotice,
 } from './assistantPrompt';
 import {getPreparedConfigFromStorage} from '../mmtAPI/network';
+import {startMockServerFromPath, stopAll} from '../mmtAPI/mockRunner';
 
 export {
   buildAssistantBasePrompt,
@@ -116,11 +117,18 @@ async function handleChatRequest(
       if (request.command === 'run') {
         const {runFileOptions, outFile, printJs} =
             await parseAssistantRunArgs(projectRoot, request.prompt || '', context);
-        runFileOptions.jsRunner = runJSCode;
+        const envVars = runFileOptions.envvar || {};
+        const serverRunner = async (_alias: string, serverPath: string): Promise<() => void> => {
+          return startMockServerFromPath(serverPath, envVars);
+        };
+        runFileOptions.serverRunner = serverRunner;
+        runFileOptions.jsRunner = (ctx) => runJSCode({
+          ...ctx,
+          serverRunner: ctx.serverRunner || serverRunner,
+        });
         
         // Apply certificate settings from workspace storage
         try {
-          const envVars = runFileOptions.envvar || {};
           const netConfig = getPreparedConfigFromStorage(
               context, envVars, runFileOptions.filePath);
           setRunnerNetworkConfig(netConfig);
@@ -128,7 +136,12 @@ async function handleChatRequest(
           // Continue without certificates if loading fails
         }
         
-        const runOutcome = await runner.runFile(runFileOptions as any);
+        let runOutcome;
+        try {
+          runOutcome = await runner.runFile(runFileOptions as any);
+        } finally {
+          stopAll();
+        }
         const {js, result, displayName, docType, exampleName, exampleIndex} =
             runOutcome as any;
 

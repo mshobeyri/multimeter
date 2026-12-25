@@ -92,7 +92,7 @@ Close the remaining gaps between `testlight`, MCP, and the VS Code editor, then 
 
 ### 11. Make chat `/run` use the editor run setup
 
-**Status:** [ ]  
+**Status:** [x]
 **Problem:** Chat `/run` calls `runner.runFile` with no `serverRunner`, skips suite `environment`, and does not set `envvarFilePath`. A missing `-F` path is swallowed.  
 **Fix:** Build the chat run with the same env, certificate, import, and mock-server setup the editor run uses.  
 **Done when:** `/run` can start a suite mock server and apply suite environment and `-F`.

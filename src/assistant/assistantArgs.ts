@@ -188,6 +188,7 @@ export async function parseAssistantRunArgs(
   const envFile = findOpt('environment-file', 'F') || findOpt('env-file');
   const presetNames = normalizePresetNames(collectSingleValueList('preset', 'P'));
   let envvar: Record<string, any>|undefined = undefined;
+  let envFilePath: string|undefined;
   if (envFile) {
     let p =
         path.isAbsolute(envFile) ? envFile : path.join(projectRoot, envFile);
@@ -197,18 +198,22 @@ export async function parseAssistantRunArgs(
         p = alt;
       }
     }
-    try {
-      const envData = await vscode.workspace.fs.readFile(vscode.Uri.file(p));
-      const doc = YAML.parse(Buffer.from(envData).toString('utf8')) as any;
-      const variables = doc?.variables || {};
-      const presets = doc?.presets || {};
-      envvar = resolveEnvFromDoc({
-        doc: {variables, presets},
-        presetName: presetNames.length ? presetNames : undefined,
-        manualEnvvars,
-      });
-    } catch {
+    if (!fs.existsSync(p)) {
+      throw new Error(`Env file not found: ${p}`);
     }
+    const envData = await vscode.workspace.fs.readFile(vscode.Uri.file(p));
+    const doc = YAML.parse(Buffer.from(envData).toString('utf8')) as any;
+    if (!doc || typeof doc !== 'object' || (doc.type && String(doc.type) !== 'env')) {
+      throw new Error(`Env file is not type env: ${p}`);
+    }
+    const variables = doc?.variables || {};
+    const presets = doc?.presets || {};
+    envvar = resolveEnvFromDoc({
+      doc: {variables, presets},
+      presetName: presetNames.length ? presetNames : undefined,
+      manualEnvvars,
+    });
+    envFilePath = p;
   } else {
     envvar = mergeEnv({envvar: undefined, manualEnvvars});
   }
@@ -218,7 +223,37 @@ export async function parseAssistantRunArgs(
   const vscodeEnv = resolveWorkspaceEnvMap(
       Array.isArray(vscodeEnvState) ? vscodeEnvState : []);
 
-  const mergedBaseEnv = mergeEnv({baseEnv: vscodeEnv, envvar});
+  let mergedBaseEnv = mergeEnv({baseEnv: vscodeEnv, envvar});
+  let suiteEnv: any;
+  try {
+    const parsed = YAML.parse(rawText) as any;
+    if (parsed && parsed.type === 'suite' && parsed.environment) {
+      suiteEnv = parsed.environment;
+    }
+  } catch {
+    // The runner reports invalid suite YAML.
+  }
+  if (suiteEnv) {
+    mergedBaseEnv = await runConfig.resolveDocumentEnvVars({
+      documentEnv: suiteEnv,
+      filePath: fileUri.fsPath,
+      projectRoot: detectedProjectRoot,
+      baseEnvVars: mergedBaseEnv,
+      manualEnvvars,
+      fileLoader: async (requested: string) => {
+        const sample = readBundledSample(requested);
+        if (sample !== undefined) {
+          return sample;
+        }
+        const abs = path.isAbsolute(requested) ?
+            requested :
+            path.join(path.dirname(fileUri.fsPath), requested);
+        return fs.readFileSync(abs, 'utf8');
+      },
+      logger: () => {},
+      cliOverridesSuiteEnv: false,
+    });
+  }
 
   const runFileOptions: ParsedAssistantRun['runFileOptions'] = {
     file: rawText,
@@ -228,6 +263,7 @@ export async function parseAssistantRunArgs(
     exampleName: exampleNameOpt,
     manualInputs,
     envvar: mergedBaseEnv,
+    envvarFilePath: envFilePath,
     processEnv: process.env,
     manualEnvvars,
     fileLoader: async (p: string) => {

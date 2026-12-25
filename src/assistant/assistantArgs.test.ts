@@ -162,6 +162,36 @@ presets:
     });
   });
 
+  it('fails when the named env file is missing', async () => {
+    const dir = createTempDir();
+    const filePath = path.join(dir, 'check.mmt');
+    fs.writeFileSync(filePath, 'type: test\nsteps:\n  - check: 1 == 1\n', 'utf8');
+    const context: TempContext = {
+      workspaceState: {get: jest.fn().mockReturnValue([])},
+    };
+    await expect(parseAssistantRunArgs(dir, `${filePath} -F missing.mmt`, context as any))
+        .rejects.toThrow(/Env file not found:.*missing\.mmt/);
+  });
+
+  it('applies suite environment variables', async () => {
+    const dir = createTempDir();
+    fs.writeFileSync(path.join(dir, 'suite-env.mmt'), 'type: env\nvariables:\n  region: eu\n', 'utf8');
+    const suitePath = path.join(dir, 'suite.mmt');
+    fs.writeFileSync(suitePath, [
+      'type: suite',
+      'environment:',
+      '  file: suite-env.mmt',
+      'items:',
+      '  - check.mmt',
+      '',
+    ].join('\n'), 'utf8');
+    const context: TempContext = {
+      workspaceState: {get: jest.fn().mockReturnValue([])},
+    };
+    const result = await parseAssistantRunArgs(dir, suitePath, context as any);
+    expect(result.runFileOptions.envvar).toEqual(expect.objectContaining({region: 'eu'}));
+  });
+
   it('throws when no file argument is provided', async () => {
     const context: TempContext = {
       workspaceState: {get: jest.fn().mockReturnValue([])},
