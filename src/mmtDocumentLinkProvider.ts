@@ -6,18 +6,13 @@ import {findProjectRootSync} from 'mmt-core/util/fileHelper';
 import {isBundledSamplePath} from 'mmt-core/samples/bundledSamples';
 import {sampleUri} from './samples/sampleDocuments';
 
-function findProjectRoot(startPath: string): string | undefined {
-  return findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join)
-      ?? undefined;
-}
-
 function resolveImportPath(basePath: string, importPath: string): string {
   const trimmed = (importPath || '').trim();
   if (isBundledSamplePath(trimmed)) {
     return trimmed;
   }
   if (trimmed.startsWith('+/')) {
-    const root = findProjectRoot(basePath);
+    const root = findProjectRootSync(basePath, fs.existsSync, path.dirname, path.join) ?? undefined;
     if (!root) {
       return '';
     }

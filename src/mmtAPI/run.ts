@@ -4,7 +4,6 @@ import {resolveHostRunEnv} from 'mmt-core/runner/hostRunSetup';
 import type {SuiteEnvironment} from 'mmt-core/data/SuiteData';
 import {buildApiTesterResponse} from 'mmt-core/runner/apiRunResult';
 import {LogLevel} from 'mmt-core/data/CommonData';
-import {findProjectRootSync} from 'mmt-core/util/fileHelper';
 import {isBundledSamplePath} from 'mmt-core/samples/bundledSamples';
 import {generateJunitXml} from 'mmt-core/report/junitXml';
 import {generateMmtReport} from 'mmt-core/report/mmtReport';
@@ -18,7 +17,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-import {findWorkspaceProjectRoot, readRelativeFileContent, readRelativeFileBinary} from './file';
+import {findProjectRoot, readRelativeFileContent, readRelativeFileBinary} from './file';
 import {getCachedSuiteHierarchy, stampFile} from './suiteHierarchyCache';
 import {
   acquireSuiteSession,
@@ -53,14 +52,6 @@ const logOutputChannel =
 
 function hostSuiteParallel(): number {
   return resolveHostSuiteParallel(() => os.cpus().length);
-}
-
-/**
- * Find the project root by walking up from startPath looking for multimeter.mmt.
- * Returns the directory containing multimeter.mmt, or undefined if not found.
- */
-function findProjectRoot(startPath: string): string | undefined {
-  return findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join) ?? findWorkspaceProjectRoot();
 }
 
 function workspaceEnvFilePath(projectRoot?: string): string|undefined {

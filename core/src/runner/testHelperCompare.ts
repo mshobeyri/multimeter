@@ -21,7 +21,7 @@ export function greaterOrEqual_(a: any, b: any) {
   return a >= b;
 }
 
-export function deepEquals_(a: any, b: any): boolean {
+function deepEquals_(a: any, b: any): boolean {
   if (a === b) {
     return true;
   }
@@ -108,7 +108,7 @@ export async function buildMultipartBodyFromParts_(
  * Objects and arrays become JSON so `body =C POST` works on parsed JSON bodies
  * (and XML/text already stored as strings stays unchanged).
  */
-export function asComparableString_(value: any): string {
+function asComparableString_(value: any): string {
   if (value === null || value === undefined) {
     return '';
   }
@@ -183,7 +183,7 @@ export function notContains_(a: any, b: any) {
   return !contains_(a, b);
 }
 
-export function regexFrom_(pattern: any): RegExp {
+function regexFrom_(pattern: any): RegExp {
   const source = String(pattern ?? '');
   const literal = source.match(/^\/(.*)\/([dgimsuvy]*)$/);
   if (literal) {
@@ -246,7 +246,7 @@ export function lengthGreaterOrEqual_(actual: any, expected: any) {
   return lengthOf_(actual) >= Number(expected);
 }
 
-export function similarityRatio_(actual: any, expected: any): number {
+function similarityRatio_(actual: any, expected: any): number {
   const actualText = asComparableString_(actual);
   const expectedText = asComparableString_(expected);
   const actualLength = actualText.length;
@@ -291,9 +291,9 @@ export function notFuzzyMatch_(actual: any, expected: any, percent: any) {
   return !fuzzyMatch_(actual, expected, percent);
 }
 
-export const TIME_OF_DAY_RE = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/;
+const TIME_OF_DAY_RE = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/;
 
-export function timeOfDayMs_(value: string): number|undefined {
+function timeOfDayMs_(value: string): number|undefined {
   const match = TIME_OF_DAY_RE.exec(value);
   if (!match) {
     return undefined;
@@ -341,7 +341,7 @@ export function toEpochMs_(value: any): number|undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-export function timeVelocityMs_(velocity: any): number {
+function timeVelocityMs_(velocity: any): number {
   if (typeof velocity === 'number' && Number.isFinite(velocity) && velocity >= 0) {
     return Math.round(velocity);
   }
@@ -382,7 +382,7 @@ export function notTimeEquals_(actual: any, expected: any, velocity: any) {
   return delta > timeVelocityMs_(velocity);
 }
 
-export function extractComparisonOperator_(comparison: string): string | undefined {
+function extractComparisonOperator_(comparison: string): string | undefined {
   const trimmed = String(comparison ?? '').trim();
   const match = /(?:^|\s)([<>](?:%|0|[1-9][0-9]?|100)%)(?=\s|$)/.exec(trimmed);
   return match?.[1];

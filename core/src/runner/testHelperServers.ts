@@ -4,18 +4,18 @@
  */
 export type ServerRunner = (alias: string, filePath: string) => Promise<() => void>;
 
-export let __mmtServerRunner: ServerRunner | undefined;
-/** Public running-server list for the current outermost suite/test run. */
-export const __mmtStartedServers = new Map<string, () => void>();
-export const __mmtPendingServers = new Map<string, Promise<'started'|'already-running'>>();
+let __mmtServerRunner: ServerRunner | undefined;
+/** Running-server list for the current outermost suite/test run. */
+const __mmtStartedServers = new Map<string, () => void>();
+const __mmtPendingServers = new Map<string, Promise<'started'|'already-running'>>();
 /** Nested tests/suites join this session; only depth 0 stops the list. */
-export let __mmtServerSessionDepth = 0;
+let __mmtServerSessionDepth = 0;
 
-export function normalizeServerKey(alias: string): string {
+function normalizeServerKey(alias: string): string {
   return String(alias || '').trim().replace(/\\/g, '/');
 }
 
-export function uniqueServerKeys(aliases: Array<string|undefined>): string[] {
+function uniqueServerKeys(aliases: Array<string|undefined>): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const alias of aliases) {

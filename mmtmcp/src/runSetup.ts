@@ -34,10 +34,6 @@ async function readText(filePath: string): Promise<string> {
   return fs.readFileSync(filePath, 'utf8');
 }
 
-function findProjectRoot(startPath: string): string | undefined {
-  return findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join) ?? undefined;
-}
-
 /** Nearest multimeter.mmt, else env.mmt, walking up from the file's directory. */
 export function findNearestEnvFile(startPath: string): string | undefined {
   return findNearestEnvFileSync(
@@ -104,8 +100,9 @@ export async function buildMcpRunSetup(params: {
       path.dirname(filePath);
   const rawText = sampleText ?? fs.readFileSync(filePath, 'utf8');
   const manualEnvvars = {...(params.env || {})};
-  const projectRoot = findProjectRoot(
-      sampleText !== undefined ? path.join(dir, 'run.mmt') : filePath);
+  const projectRoot = findProjectRootSync(
+      sampleText !== undefined ? path.join(dir, 'run.mmt') : filePath,
+      fs.existsSync, path.dirname, path.join) ?? undefined;
   const workspaceRoot = params.workspaceRoot ?
       path.resolve(params.workspaceRoot) :
       undefined;

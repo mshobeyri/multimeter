@@ -1,22 +1,11 @@
 import {
-  CURRENT_FUTURE_PAST_ALIASES,
-  CURRENT_TOKEN_MAP,
-  currentTokenValueType,
-} from './Current';
-import {
   isLiteralTokenValue,
-  isPlainTokenScalar,
-  LITERAL_TOKEN_PREFIX,
   unwrapLiteralToken,
-  unwrapQuotedTokenText,
-  wrapLiteralToken,
 } from './literalToken';
 import {isOmitSentinel, OMIT_SENTINEL} from './omitKeyword';
-import {randomTokenValueType} from './Random';
 import {
   ACCESSOR_PATH_RE,
   TOKEN_NAME_RE,
-  applyValueAccessor,
   replaceAllRefs,
 } from './variableReplacer';
 import {

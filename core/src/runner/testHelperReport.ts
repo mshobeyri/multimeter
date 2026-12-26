@@ -9,13 +9,13 @@ declare const __mmtReportStep:|((event: Record<string, any>) => void)|undefined;
 declare const __mmtRunId: string|undefined;
 declare const __mmtId: string|undefined;
 
-export type StepType = 'check'|'assert'|'debug';
+type StepType = 'check'|'assert'|'debug';
 export type {CheckLogMode} from '../data/CommonData';
 
-export const resolveReporter = () =>
+const resolveReporter = () =>
     (typeof __mmtReportStep === 'function' ? __mmtReportStep : undefined);
 
-export const ensurePayload = (event: Record<string, any>): Record<string, any> => {
+const ensurePayload = (event: Record<string, any>): Record<string, any> => {
   const payload = {...event};
   if (typeof payload.timestamp !== 'number') {
     payload.timestamp = Date.now();
@@ -29,10 +29,10 @@ export const ensurePayload = (event: Record<string, any>): Record<string, any> =
   return payload;
 };
 
-export let lastRunId: string|undefined;
-export let stepIndex = 0;
-export const stepIndexByRunId = new Map<string, number>();
-export const nextStepIndex = (): number => {
+let lastRunId: string|undefined;
+let stepIndex = 0;
+const stepIndexByRunId = new Map<string, number>();
+const nextStepIndex = (): number => {
   const currentRunId = typeof __mmtRunId === 'string' ? __mmtRunId : '';
   if (currentRunId !== lastRunId) {
     lastRunId = currentRunId;
@@ -45,7 +45,7 @@ export const nextStepIndex = (): number => {
   return stepIndex;
 };
 
-export const nextStepIndexFor = (runId: string): number => {
+const nextStepIndexFor = (runId: string): number => {
   if (!runId) {
     return nextStepIndex();
   }
@@ -55,7 +55,7 @@ export const nextStepIndexFor = (runId: string): number => {
   return next;
 };
 
-export const normalizeComparison = (value: unknown): string => {
+const normalizeComparison = (value: unknown): string => {
   const normalizedValue = restoreOmitKeyword(value);
   if (typeof value === 'string') {
     return restoreOmitKeywordInText(value);
@@ -70,14 +70,14 @@ export const normalizeComparison = (value: unknown): string => {
   }
 };
 
-export const normalizeMessage = (value: unknown): string|undefined => {
+const normalizeMessage = (value: unknown): string|undefined => {
   if (typeof value === 'string') {
     return value;
   }
   return undefined;
 };
 
-export const normalizeTitleDetails = (title: unknown, details: unknown): {
+const normalizeTitleDetails = (title: unknown, details: unknown): {
   title?: string;
   details?: string;
 } => {
@@ -92,7 +92,7 @@ export const normalizeTitleDetails = (title: unknown, details: unknown): {
 };
 
 /** True when call-result JSON details include `_.cached` from a test call cache hit. */
-export function detailsIndicateCached_(details: unknown): boolean {
+function detailsIndicateCached_(details: unknown): boolean {
   if (typeof details !== 'string' || !details.trim()) {
     return false;
   }
@@ -105,7 +105,7 @@ export function detailsIndicateCached_(details: unknown): boolean {
   }
 }
 
-export const emitStep = (event: Record<string, any>) => {
+const emitStep = (event: Record<string, any>) => {
   const reporter = resolveReporter();
   if (!reporter) {
     // No reporter — silently skip. This is normal for plain CLI runs

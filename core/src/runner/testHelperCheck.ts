@@ -26,7 +26,7 @@ import {AssertionFailedError} from './testHelperErrors';
  * if parsing fails.
  */
 
-export function displayValue(v: any): string {
+function displayValue(v: any): string {
   const normalized = restoreOmitKeyword(v);
   if (normalized === null || normalized === undefined) {
     return String(normalized);
@@ -42,7 +42,7 @@ export function displayValue(v: any): string {
 }
 
 /** Extract comparison operator from a raw check string like `status == 201`. */
-export function operatorFromComparison_(comparison: string): string {
+function operatorFromComparison_(comparison: string): string {
   const trimmed = String(comparison ?? '').trim();
   if (!trimmed) {
     return '==';
@@ -50,7 +50,7 @@ export function operatorFromComparison_(comparison: string): string {
   return parseComparisonLine(trimmed)?.operator || '==';
 }
 
-export function formatCheckLogLine_(
+function formatCheckLogLine_(
     passed: boolean, label: string, titlePart: string, raw: string, actual?: any,
     expected?: any): string {
   const base = `${passed ? '\u2713' : '\u00D7'} ${label} ${titlePart}"${raw}"`;
@@ -61,7 +61,7 @@ export function formatCheckLogLine_(
   return `${base} (${displayValue(actual)} ${op} ${displayValue(expected)})`;
 }
 
-export function formatCheckDetails(raw: string): string {
+function formatCheckDetails(raw: string): string {
   const sanitizedRaw = restoreOmitKeywordInText(raw);
   try {
     const expandJsonStrings = (obj: any): any => {

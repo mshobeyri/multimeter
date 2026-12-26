@@ -101,10 +101,6 @@ function parsePairs(list: string[]|undefined): Record<string, any> {
   return out;
 }
 
-function findProjectRootForCli(startPath: string): string | undefined {
-  return findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join) ?? undefined;
-}
-
 function findNearestEnvFileForCli(startPath: string): string | undefined {
   return findNearestEnvFileSync(
       startPath, fs.existsSync, path.dirname, path.join,
@@ -162,7 +158,7 @@ export async function buildCliRunArgs(file: string, opts: AnyOpts): Promise<Pars
     const requested = envFileOpt ? String(envFileOpt) : String(autoEnvFile);
     resolvedEnvFile = resolveUserPathPreferExisting(requested, [process.cwd(), dir], path);
   }
-  const projectRoot = findProjectRootForCli(full);
+  const projectRoot = findProjectRootSync(full, fs.existsSync, path.dirname, path.join) ?? undefined;
   const hostEnv = await resolveHostRunEnv({
     rawText,
     filePath: full,

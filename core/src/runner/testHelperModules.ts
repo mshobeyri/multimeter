@@ -3,8 +3,8 @@ import {parseCacheExpiryAtMs} from '../jser/JSerHelper';
 import {wrapJsHelperModuleSource} from './jsModuleExport';
 
 
-export let __mmtFileLoader: FileLoader|undefined;
-export const __mmtJsModuleCache = new Map<string, any>();
+let __mmtFileLoader: FileLoader|undefined;
+const __mmtJsModuleCache = new Map<string, any>();
 
 /** Runtime re-export so generated test JS can compute cache expiry at store time. */
 export const parseCacheExpiryAtMs_ = parseCacheExpiryAtMs;
@@ -61,7 +61,7 @@ export const importJsModule_ = async(
 // In-run test call cache (see AI/sdd/sdd-test-call-cache.md)
 // ---------------------------------------------------------------------------
 
-export type TestCallCacheEntry = {
+type TestCallCacheEntry = {
   title: string;
   inputs: Record<string, any>;
   outputs: any;
@@ -69,7 +69,7 @@ export type TestCallCacheEntry = {
   filePath?: string;
 };
 
-export const __mmtTestCallCache = new Map<string, TestCallCacheEntry>();
+const __mmtTestCallCache = new Map<string, TestCallCacheEntry>();
 
 /** Read-only snapshot for the Cache panel (expired entries omitted). */
 export type TestCallCacheSnapshot = {
@@ -82,7 +82,7 @@ export type TestCallCacheSnapshot = {
   remainingMs: number;
 };
 
-export function stableJsonForCache_(value: any): string {
+function stableJsonForCache_(value: any): string {
   if (value === null || typeof value !== 'object') {
     return JSON.stringify(value);
   }
@@ -96,11 +96,11 @@ export function stableJsonForCache_(value: any): string {
       '}';
 }
 
-export function testCallCacheKey_(title: string, inputs: Record<string, any>): string {
+function testCallCacheKey_(title: string, inputs: Record<string, any>): string {
   return String(title ?? '') + '\0' + stableJsonForCache_(inputs ?? {});
 }
 
-export function deepCloneCacheValue_(value: any): any {
+function deepCloneCacheValue_(value: any): any {
   if (value === undefined) {
     return undefined;
   }

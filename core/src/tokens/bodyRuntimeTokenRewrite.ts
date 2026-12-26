@@ -11,18 +11,13 @@ import {
   unwrapQuotedTokenText,
   wrapLiteralToken,
 } from './literalToken';
-import {isOmitSentinel, OMIT_SENTINEL} from './omitKeyword';
 import {randomTokenValueType} from './Random';
 import {
   ACCESSOR_PATH_RE,
   TOKEN_NAME_RE,
   applyValueAccessor,
-  replaceAllRefs,
 } from './variableReplacer';
-import {
-  stringContainsRuntimeToken,
-  type TextPositionRange,
-} from './runtimeTokenUi';
+import {stringContainsRuntimeToken} from './runtimeTokenUi';
 
 
 /** Loose `(...)` so display/parse accept any args on r:/c: keyword shapes. */

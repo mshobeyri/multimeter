@@ -255,10 +255,6 @@ export const findProjectRoot = async (
   return null;
 };
 
-/**
- * Synchronous variant of findProjectRoot for environments with sync file access.
- * Returns the directory containing multimeter.mmt, or null if not found.
- */
 export interface ResolveCertFilePathOptions {
   /** File used to determine fallback directory (e.g. env file or running document). */
   baseFilePath?: string;
@@ -296,6 +292,10 @@ export const resolveCertFilePath = (
   return resolveDotSegments(joinPath(baseDir, requested));
 };
 
+/**
+ * Walk up from startPath looking for `multimeter.mmt`, then `env.mmt`.
+ * Returns that directory, or null if neither marker is found.
+ */
 export const findProjectRootSync = (
   startPath: string,
   fileExistsSync: (filePath: string) => boolean,

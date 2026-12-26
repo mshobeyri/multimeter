@@ -611,10 +611,6 @@ export const messageReceived = async (
       file.handleValidateFilesExist(message, webviewPanel, document);
       break;
 
-    case 'getSuiteImportTree':
-      await file.handleGetSuiteImportTree(message, webviewPanel, document);
-      break;
-
     case 'getSuiteHierarchy': {
       const filename = typeof message?.filename === 'string' ? message.filename : '';
       const leafPrefix = typeof message?.leafPrefix === 'string' && message.leafPrefix ? message.leafPrefix : undefined;
