@@ -53,19 +53,26 @@ function findConfiguredProjectRoot(baseFilePath?: string): string|undefined {
   return undefined;
 }
 
-function findWorkspaceProjectRoot(): string|undefined {
+function envFileAtRoot(root: string): string|undefined {
+  const multimeterFile = path.join(root, 'multimeter.mmt');
+  if (fs.existsSync(multimeterFile)) {
+    return multimeterFile;
+  }
+  const envFile = path.join(root, 'env.mmt');
+  if (fs.existsSync(envFile)) {
+    return envFile;
+  }
+  return undefined;
+}
+
+export function findWorkspaceProjectRoot(): string|undefined {
   const folders = vscode.workspace.workspaceFolders;
   if (!folders || folders.length === 0) {
     return undefined;
   }
   // Prefer the first workspace folder; multi-root support could be added later.
   const wsRoot = folders[0].uri.fsPath;
-  for (const marker of ['multimeter.mmt', 'env.mmt']) {
-    if (fs.existsSync(path.join(wsRoot, marker))) {
-      return wsRoot;
-    }
-  }
-  return undefined;
+  return envFileAtRoot(wsRoot) ? wsRoot : undefined;
 }
 
 /**
@@ -90,13 +97,9 @@ export function resolveProjectRootEnvFilePath(startPath: string): string | undef
   const walkedRoot =
       findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join);
   if (walkedRoot) {
-    const multimeterFile = path.join(walkedRoot, 'multimeter.mmt');
-    if (fs.existsSync(multimeterFile)) {
-      return multimeterFile;
-    }
-    const envFile = path.join(walkedRoot, 'env.mmt');
-    if (fs.existsSync(envFile)) {
-      return envFile;
+    const walkedFile = envFileAtRoot(walkedRoot);
+    if (walkedFile) {
+      return walkedFile;
     }
   }
   const configuredFile = resolveWorkspaceEnvFilePath(startPath);
@@ -104,17 +107,7 @@ export function resolveProjectRootEnvFilePath(startPath: string): string | undef
     return configuredFile;
   }
   const workspaceRoot = findWorkspaceProjectRoot();
-  if (workspaceRoot) {
-    const multimeterFile = path.join(workspaceRoot, 'multimeter.mmt');
-    if (fs.existsSync(multimeterFile)) {
-      return multimeterFile;
-    }
-    const envFile = path.join(workspaceRoot, 'env.mmt');
-    if (fs.existsSync(envFile)) {
-      return envFile;
-    }
-  }
-  return undefined;
+  return workspaceRoot ? envFileAtRoot(workspaceRoot) : undefined;
 }
 
 export async function openProjectRootEnvFile(startPath?: string): Promise<void> {

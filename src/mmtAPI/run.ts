@@ -18,7 +18,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-import {readRelativeFileContent, readRelativeFileBinary} from './file';
+import {findWorkspaceProjectRoot, readRelativeFileContent, readRelativeFileBinary} from './file';
 import {getCachedSuiteHierarchy, stampFile} from './suiteHierarchyCache';
 import {
   acquireSuiteSession,
@@ -53,20 +53,6 @@ const logOutputChannel =
 
 function hostSuiteParallel(): number {
   return resolveHostSuiteParallel(() => os.cpus().length);
-}
-
-function findWorkspaceProjectRoot(): string|undefined {
-  const folders = vscode.workspace.workspaceFolders;
-  if (!folders || folders.length === 0) {
-    return undefined;
-  }
-  const wsRoot = folders[0].uri.fsPath;
-  for (const marker of ['multimeter.mmt', 'env.mmt']) {
-    if (fs.existsSync(path.join(wsRoot, marker))) {
-      return wsRoot;
-    }
-  }
-  return undefined;
 }
 
 /**
