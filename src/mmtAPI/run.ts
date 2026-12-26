@@ -17,7 +17,12 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-import {findProjectRoot, readRelativeFileContent, readRelativeFileBinary} from './file';
+import {
+  findProjectRoot,
+  readRelativeFileContent,
+  readRelativeFileBinary,
+  resolveProjectRootEnvFilePath,
+} from './file';
 import {getCachedSuiteHierarchy, stampFile} from './suiteHierarchyCache';
 import {
   acquireSuiteSession,
@@ -26,7 +31,7 @@ import {
 } from './suiteFileStore';
 import {getPanelId} from './panelId';
 import {startMockServerFromPath} from './mockRunner';
-import {prepareNetworkConfigForFile, parseEnvFileForRun, resolveWorkspaceEnvFilePath} from './network';
+import {prepareNetworkConfigForFile} from './network';
 import {onRunStarted, onRunFinished, setRunPaused} from '../runStatusBar';
 import {keepMmtEditor} from '../keepEditor';
 import {getOnboarding} from '../onboarding';
@@ -52,16 +57,6 @@ const logOutputChannel =
 
 function hostSuiteParallel(): number {
   return resolveHostSuiteParallel(() => os.cpus().length);
-}
-
-function workspaceEnvFilePath(projectRoot?: string): string|undefined {
-  if (!projectRoot) {
-    return undefined;
-  }
-  const envRel = vscode.workspace.getConfiguration('multimeter')
-                     .get<string>('workspaceEnvFile', 'multimeter.mmt') ||
-      'multimeter.mmt';
-  return path.isAbsolute(envRel) ? envRel : path.join(projectRoot, envRel);
 }
 
 type ActiveRunUi = {
@@ -302,7 +297,7 @@ export async function handleRunCurrentDocument(
 
   const envVars = extractEnvVars(mmtProvider);
   const projectRoot = findProjectRoot(document.uri.fsPath);
-  const envvarFilePath = workspaceEnvFilePath(projectRoot);
+  const envvarFilePath = resolveProjectRootEnvFilePath(document.uri.fsPath);
   applyNetworkConfig(document.uri.fsPath, envVars, mmtProvider.context);
 
   const panelId = getPanelId(webviewPanel);
@@ -635,7 +630,7 @@ export async function handleRunSuite(
         exampleIndex: message?.inputs?.exampleIndex,
         manualInputs: {},
         envvar: envVars,
-        envvarFilePath: workspaceEnvFilePath(projectRootLoadTest),
+        envvarFilePath: resolveProjectRootEnvFilePath(runFilePath),
         processEnv: process.env,
         manualEnvvars: {},
         fileStamp: stampFile,
@@ -768,7 +763,7 @@ export async function handleRunSuite(
              path.isAbsolute(suiteEnvFile) ?
              suiteEnvFile :
              path.resolve(path.dirname(runFilePath), suiteEnvFile)) :
-        workspaceEnvFilePath(projectRootSuite);
+        resolveProjectRootEnvFilePath(runFilePath);
 
     const runOutcome = await runner.runFile({
       file: rawSuite,

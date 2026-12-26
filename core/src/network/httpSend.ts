@@ -43,6 +43,7 @@ import {
   applyTlsCompatibilityOptions,
 } from './httpTls';
 import {sendLocalMmtDevHttp} from './localMmtDevTransport';
+import {sendHttpsOverTls, shouldUseTlsHttpsTransport} from './tlsHttpSend';
 
 function createHttp2ConnectOptions(
     hostname: string, port: string|undefined, protocol: string|undefined,
@@ -406,6 +407,77 @@ export async function sendHttpRequest(
   if (isLocalMmtDevHostname(hostname)) {
     return sendLocalMmtDevHttp(
         req, reqHeaders, parsedUrl, requestTimeout, config);
+  }
+  // VS Code debug hosts patch https.request; with network inspection those
+  // calls can stay pending forever. tls.connect still completes, so HTTPS
+  // Send uses that transport while inspection is active.
+  if (parsedUrl.protocol === 'https:' && shouldUseTlsHttpsTransport()) {
+    const start = Date.now();
+    const sendTls =
+        (skipValidation = false, fallbackClientCertId?: string,
+         forceTls12 = false) =>
+            sendHttpsOverTls(
+                req, config, reqHeaders, parsedUrl, requestTimeout, {
+                  skipCertificateValidation: skipValidation,
+                  fallbackClientCertId,
+                  forceTls12,
+                });
+    const withStatusWarning = (response: HttpResponse): HttpResponse => {
+      if (response.status >= 400 && !response.warning) {
+        return {
+          ...response,
+          warning: `Server returned response: ${response.status} ${
+              response.statusText}`.trim(),
+        };
+      }
+      return response;
+    };
+    try {
+      const response = await sendTls(false);
+      throwIfAborted(req.abortSignal);
+      return withStatusWarning(response);
+    } catch (err: any) {
+      if (isAbortError(err, req.abortSignal)) {
+        throw new TestAbortError();
+      }
+      if (config.sslValidation && isSelfSignedTlsError(err)) {
+        const warning = formatSelfSignedWarning(err);
+        try {
+          const retryResponse = await sendTls(true);
+          throwIfAborted(req.abortSignal);
+          return withStatusWarning({...retryResponse, warning});
+        } catch (retryErr: any) {
+          if (isAbortError(retryErr, req.abortSignal)) {
+            throw new TestAbortError();
+          }
+          return toNetworkError(
+              retryErr, config, Date.now() - start, warning);
+        }
+      }
+      if (isClientCertificateRequiredTlsError(err)) {
+        const retryClient = getCertificateRequiredRetryClient(
+            config, hostname, parsedUrl.port, parsedUrl.protocol);
+        if (retryClient) {
+          try {
+            const retryResponse =
+                await sendTls(false, retryClient.id, true);
+            throwIfAborted(req.abortSignal);
+            return withStatusWarning({
+              ...retryResponse,
+              warning: `Server requested a client certificate; retried with "${
+                  retryClient.name || retryClient.host ||
+                  retryClient.id}" using legacy mTLS compatibility.`,
+            });
+          } catch (retryErr: any) {
+            if (isAbortError(retryErr, req.abortSignal)) {
+              throw new TestAbortError();
+            }
+            return toNetworkError(retryErr, config, Date.now() - start);
+          }
+        }
+      }
+      return toNetworkError(err, config, Date.now() - start);
+    }
   }
   const shouldUseHttp2 = config.httpVersion === '2';
   if (shouldUseHttp2) {

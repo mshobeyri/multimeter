@@ -19,6 +19,25 @@ import '../judge/judgeEngineOllama';
 export type {RunKind};
 export {logRunFinished};
 
+/** `const ${name}` in the generated Function body. Skip CJS `default` / reserved words. */
+const JS_IDENT_RE = /^[A-Za-z_$][\w$]*$/;
+const SKIP_INJECTED_RUNTIME_IDENTS = new Set([
+  'arguments', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue',
+  'debugger', 'default', 'delete', 'do', 'else', 'enum', 'eval', 'export',
+  'extends', 'false', 'finally', 'for', 'function', 'if', 'implements',
+  'import', 'in', 'instanceof', 'interface', 'let', 'new', 'null', 'package',
+  'private', 'protected', 'public', 'return', 'static', 'super', 'switch',
+  'this', 'throw', 'true', 'try', 'typeof', 'var', 'void', 'while', 'with',
+  'yield', '__esModule',
+  'report_', 'setenv_', 'checkAbort_', 'importJsModule_', 'check_',
+  'checkExpects_', 'judge_', 'buildMultipartBodyFromParts_',
+  'mmtEnv_', 'resolveDeferredEnvTokens_', 'readBinaryFile_', 'envVariables',
+]);
+
+function isInjectableRuntimeIdent(name: string): boolean {
+  return JS_IDENT_RE.test(name) && !SKIP_INJECTED_RUNTIME_IDENTS.has(name);
+}
+
 export interface RunJSCodeContext {
   runId: string;
   js: string;
@@ -244,16 +263,13 @@ export async function runJSCode(context: RunJSCodeContext): Promise<any> {
 
     const helperDecls =
           Object.keys(mmtHelper)
-              .filter(name => name !== 'report_' && name !== 'setenv_' &&
-                             name !== 'checkAbort_' && name !== 'importJsModule_' &&
-                             name !== 'check_' && name !== 'checkExpects_' &&
-                             name !== 'judge_' &&
-                             name !== 'buildMultipartBodyFromParts_')
+              .filter(isInjectableRuntimeIdent)
               .map(name => `const ${name} = mmtHelper["${name}"];`)
               .join('\n');
     const randomDecls =
         Object.keys(Random)
-            .filter(name => typeof (Random as any)[name] === 'function')
+            .filter(name => typeof (Random as any)[name] === 'function' &&
+                            isInjectableRuntimeIdent(name))
             .map(name => `const ${name} = Random["${name}"];`)
             .join('\n');
     const functionBody = `${helperDecls}\n${randomDecls}\n` +

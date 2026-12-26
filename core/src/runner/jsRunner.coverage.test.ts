@@ -279,4 +279,28 @@ describe('jsRunner extra runtime paths', () => {
     });
     expect(result).toBe(15);
   });
+
+  it('compiles helper inlining even if CJS interop adds a default key', async () => {
+    const original = Object.getOwnPropertyDescriptor(mmtHelper, 'default');
+    Object.defineProperty(mmtHelper, 'default', {
+      configurable: true,
+      enumerable: true,
+      value: mmtHelper,
+    });
+    try {
+      const result = await runJSCode({
+        js: 'return protocolFromUrl_("https://example.com");',
+        title: 'helper-default',
+        runId: 'r-helper-default',
+        logger,
+      });
+      expect(result).toBe('http');
+    } finally {
+      if (original) {
+        Object.defineProperty(mmtHelper, 'default', original);
+      } else {
+        delete (mmtHelper as {default?: unknown}).default;
+      }
+    }
+  });
 });
