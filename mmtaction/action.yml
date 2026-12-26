@@ -124,7 +124,7 @@ runs:
         args+=("${TL_COMMAND:-run}" "${TL_FILE}")
 
         if [[ -n "${TL_ENV_FILE}" ]]; then
-          args+=(--env-file "${TL_ENV_FILE}")
+          args+=(--environment-file "${TL_ENV_FILE}")
         fi
         if [[ -n "${TL_PRESET}" ]]; then
           args+=(--preset "${TL_PRESET}")

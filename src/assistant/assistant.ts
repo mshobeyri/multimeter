@@ -2,6 +2,7 @@ import * as mmtcore from 'mmt-core';
 import {apiParsePack, docHtml, docParsePack, runner} from 'mmt-core';
 import {isBundledSamplePath, readBundledSample} from 'mmt-core/samples/bundledSamples';
 import {runJSCode, setRunnerNetworkConfig} from 'mmt-core/runner/jsRunner';
+import {isRunFailure} from 'mmt-core/runner/runFailure';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import YAML from 'yaml';
@@ -126,8 +127,7 @@ async function handleChatRequest(
           ...ctx,
           serverRunner: ctx.serverRunner || serverRunner,
         });
-        
-        // Apply certificate settings from workspace storage
+
         try {
           const netConfig = getPreparedConfigFromStorage(
               context, envVars, runFileOptions.filePath);
@@ -169,8 +169,8 @@ async function handleChatRequest(
         // Separate assertion/check failures from actual errors.
         // Full run logs stay in the Multimeter Output channel, not chat.
         const allErrors: string[] = result.errors || [];
-        const failures = allErrors.filter((e: string) => /[\u00D7].*failed/.test(e));
-        const errors = allErrors.filter((e: string) => !/[\u00D7].*failed/.test(e));
+        const failures = allErrors.filter((e: string) => isRunFailure(e));
+        const errors = allErrors.filter((e: string) => !isRunFailure(e));
         const failuresBlock = failures.length ?
             ['Failures:', ...failures.map((e: any) => ` - ${e}`)].join('\n') :
             '';

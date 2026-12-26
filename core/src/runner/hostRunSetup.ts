@@ -94,13 +94,28 @@ export async function loadEnvDocument(params: {
     };
   } catch (error) {
     if (required) {
-      if (error instanceof Error && /Env file/.test(error.message)) {
-        throw error;
+      if (isMissingEnvFileError(error, envPath)) {
+        throw new Error(`Env file not found: ${envPath}`);
       }
-      throw new Error(`Env file not found: ${envPath}`);
+      throw error instanceof Error ? error : new Error(`Env file not found: ${envPath}`);
     }
     return {};
   }
+}
+
+function isMissingEnvFileError(error: unknown, envPath: string): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  const err = error as NodeJS.ErrnoException;
+  const message = err instanceof Error ? err.message : String(error);
+  if (err.code === 'ENOENT') {
+    if (typeof err.path === 'string' && err.path) {
+      return err.path === envPath || envPath.endsWith(err.path) || err.path.endsWith(envPath);
+    }
+    return message.includes(envPath);
+  }
+  return /ENOENT|no such file or directory/i.test(message) && message.includes(envPath);
 }
 
 function getCaPath(certSettings: EnvCertificateSettings|undefined): string {

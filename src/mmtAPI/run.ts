@@ -61,9 +61,10 @@ function findWorkspaceProjectRoot(): string|undefined {
     return undefined;
   }
   const wsRoot = folders[0].uri.fsPath;
-  const markerPath = path.join(wsRoot, 'multimeter.mmt');
-  if (fs.existsSync(markerPath)) {
-    return wsRoot;
+  for (const marker of ['multimeter.mmt', 'env.mmt']) {
+    if (fs.existsSync(path.join(wsRoot, marker))) {
+      return wsRoot;
+    }
   }
   return undefined;
 }

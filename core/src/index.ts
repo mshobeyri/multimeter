@@ -55,6 +55,7 @@ export * as apiRunResult from "./runner/apiRunResult";
 export * as apiTestEval from "./runner/apiTestEval";
 export * as runConfig from "./runner/runConfig";
 export * as hostRunSetup from "./runner/hostRunSetup";
+export * as runFailure from "./runner/runFailure";
 export * as suiteHierarchy from "./suite/suiteHierarchy";
 export * as suiteBundle from "./suite/suiteBundle";
 export * as suiteNodeId from "./suite/suiteNodeId";

@@ -204,7 +204,7 @@ export function createMmtMcpServer(): McpServer {
           file: z.string().describe('Path to the .mmt file relative to workspaceRoot or absolute'),
           workspaceRoot: z.string().optional().describe('Workspace root for relative paths'),
           expectedType: z.enum([
-            'api', 'test', 'env', 'suite', 'doc', 'server', 'loadtest',
+            'api', 'test', 'env', 'suite', 'doc', 'server', 'loadtest', 'judge', 'report',
           ]).optional().describe('Optional expected document type'),
         },
         annotations: {readOnlyHint: true},

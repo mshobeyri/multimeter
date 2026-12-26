@@ -12,6 +12,10 @@ describe('splitSuiteGroups', () => {
     expect(splitSuiteGroups(['', '  ', 'x'])).toEqual([['x']]);
   });
 
+  test('returns no groups for an empty items list', () => {
+    expect(splitSuiteGroups([])).toEqual([]);
+  });
+
   test('rejects an empty group from consecutive then markers', () => {
     expect(() => splitSuiteGroups(['a', 'then', 'then', 'b'])).toThrow(/empty group/i);
   });

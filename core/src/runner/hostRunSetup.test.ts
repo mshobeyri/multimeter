@@ -1,3 +1,6 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import {resolveHostRunEnv} from './hostRunSetup';
 import {findNearestEnvFileSync} from '../util/fileHelper';
 
@@ -32,6 +35,39 @@ describe('hostRunSetup', () => {
       cliOverridesSuiteEnv: true,
     });
     expect(resolved.envvar.base_url).toBe('http://staging');
+  });
+
+  it('fails when a required env file is missing', async () => {
+    await expect(resolveHostRunEnv({
+      rawText: 'type: test\nsteps:\n  - print: ok\n',
+      filePath: '/proj/test.mmt',
+      envFilePath: '/proj/missing.mmt',
+      envFileRequired: true,
+      fileLoader: async () => '',
+    })).rejects.toThrow('Env file not found: /proj/missing.mmt');
+  });
+
+  it('rewrites a CLI-style ENOENT from the loader as Env file not found', async () => {
+    const missing = path.join(os.tmpdir(), 'mmt-missing-env', 'no-such.mmt');
+    await expect(resolveHostRunEnv({
+      rawText: 'type: test\nsteps:\n  - print: ok\n',
+      filePath: '/proj/test.mmt',
+      envFilePath: missing,
+      envFileRequired: true,
+      fileLoader: async (p: string) => fs.readFileSync(p, 'utf8'),
+    })).rejects.toThrow(`Env file not found: ${missing}`);
+  });
+
+  it('preserves the original error when a required env file cannot be parsed', async () => {
+    await expect(resolveHostRunEnv({
+      rawText: 'type: test\nsteps:\n  - print: ok\n',
+      filePath: '/proj/test.mmt',
+      envFilePath: '/proj/broken.mmt',
+      envFileRequired: true,
+      fileLoader: async () => {
+        throw new Error('EACCES: permission denied');
+      },
+    })).rejects.toThrow('EACCES: permission denied');
   });
 
   it('loads env defaults and a named preset from the env file', async () => {

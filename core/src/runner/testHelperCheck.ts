@@ -25,7 +25,7 @@ import {
 import {
   report_,
 } from './testHelperReport';
-import {AssertionFailedError} from './testHelper';
+import {AssertionFailedError} from './testHelperErrors';
 
 /**
  * Format check/assert details for readable log output.

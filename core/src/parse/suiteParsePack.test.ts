@@ -57,6 +57,12 @@ describe('suiteParsePack', () => {
         .toThrow(/cannot end/i);
   });
 
+  it('returns no groups for empty items', () => {
+    expect(splitSuiteGroups([])).toEqual([]);
+    expect(splitSuiteGroups(['', '  '])).toEqual([]);
+    expect(splitSuiteGroups([], 'sequential')).toEqual([]);
+  });
+
   it('parses environment config with preset and variables', () => {
     const raw = `
 type: suite

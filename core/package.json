@@ -175,6 +175,11 @@
       "require": "./dist/runner/hostRunSetup.js",
       "default": "./dist/runner/hostRunSetup.js"
     },
+    "./runner/runFailure": {
+      "types": "./dist/runner/runFailure.d.ts",
+      "require": "./dist/runner/runFailure.js",
+      "default": "./dist/runner/runFailure.js"
+    },
     "./network/networkCoreNode": {
       "types": "./dist/network/networkCoreNode.d.ts",
       "require": "./dist/network/networkCoreNode.js",

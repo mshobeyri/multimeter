@@ -33,6 +33,8 @@ describe('validateMmtContent', () => {
     expect(validateMmtContent('type: doc\nsources:\n  - api.mmt\n', 'd.mmt').valid).toBe(true);
     expect(validateMmtContent('type: server\nport: 9099\nendpoints: []\n', 'm.mmt').valid).toBe(true);
     expect(validateMmtContent('type: loadtest\ntest: a.mmt\nrepeat: 1\n', 'l.mmt').valid).toBe(true);
+    expect(validateMmtContent('type: judge\nengine: ollama\nmodel: llama3\nurl: http://localhost:11434\n', 'j.mmt').valid).toBe(true);
+    expect(validateMmtContent('type: report\n', 'r.mmt').valid).toBe(true);
   });
 
   it('returns the parser error for a broken suite', () => {

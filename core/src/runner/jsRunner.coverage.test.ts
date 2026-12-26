@@ -1,4 +1,5 @@
 import {runJSCode} from './jsRunner';
+import * as mmtHelper from './testHelper';
 import {
   AssertionFailedError,
   beginServerSession_,
@@ -259,5 +260,23 @@ describe('jsRunner extra runtime paths', () => {
         logger,
       });
     }
+  });
+
+  it('does not inject private helper names into generated test JS', async () => {
+    expect(Object.keys(mmtHelper)).not.toEqual(expect.arrayContaining([
+      'displayValue',
+      'emitStep',
+      'ensurePayload',
+      'nextStepIndex',
+      '__mmtJsModuleCache',
+      '__mmtStartedServers',
+    ]));
+    const result = await runJSCode({
+      js: `const displayValue = 7; const emitStep = 8; return displayValue + emitStep;`,
+      title: 'helper-names',
+      runId: 'r-helper-names',
+      logger,
+    });
+    expect(result).toBe(15);
   });
 });

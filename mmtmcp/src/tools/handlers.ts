@@ -2,6 +2,7 @@ import {JSer, apiParsePack, runner, testParsePack} from 'mmt-core';
 import * as validateMmt from 'mmt-core/util/validateMmt';
 import {formatMmtYaml} from 'mmt-core/parse/mmtFormat';
 import {runJSCode, setRunnerNetworkConfig} from 'mmt-core/runner/jsRunner';
+import {isRunFailure} from 'mmt-core/runner/runFailure';
 import {resolveHostSuiteParallel} from 'mmt-core/suite/suiteParallel';
 import {tagFilterFromLists} from 'mmt-core/suite/suiteTagFilter';
 import {DEFAULT_NETWORK_CONFIG} from 'mmt-core/data/NetworkData';
@@ -31,6 +32,8 @@ import {
   readDocumentation,
 } from '../resources/documentation';
 
+export {isRunFailure};
+
 export function buildValidationSuggestions(errors: string[]): string[] {
   const suggestions = new Set<string>();
   for (const error of errors) {
@@ -57,18 +60,6 @@ export function buildValidationSuggestions(errors: string[]): string[] {
     suggestions.add('Fix the reported validation errors, then call validate(file) again.');
   }
   return Array.from(suggestions);
-}
-
-/** Check, assert, and test-failure lines belong in `failures`. Setup and runtime errors stay in `errors`. */
-export function isRunFailure(entry: string): boolean {
-  const text = String(entry || '').trim();
-  if (!text) {
-    return false;
-  }
-  if (text.includes('\u00D7')) {
-    return true;
-  }
-  return / failed$/i.test(text) || /^(check|assert|assertion) failed$/i.test(text);
 }
 
 function validateContent(content: string, filePath?: string, expectedType?: string) {

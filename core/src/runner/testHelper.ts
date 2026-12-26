@@ -18,6 +18,7 @@ import {resolveDeferredEnvTokens} from '../env/resolveDeferredEnvTokens';
 import {resolveInputsMap, resolveInputsMapAsync} from '../tokens/variableReplacer';
 import '../judge/judgeEngineOllama';
 import '../judge/judgeEngineProviders';
+import {TestAbortError} from './testHelperErrors';
 
 /** Used by generated root wrappers to resolve e:/i: in inputs at runtime. */
 export const resolveInputsMap_ = resolveInputsMap;
@@ -37,31 +38,12 @@ export {resolveDeferredEnvTokens};
  */
 let __mmtAbortSignal: AbortSignal|undefined;
 
-export class TestAbortError extends Error {
-  readonly kind = 'test-abort' as const;
-  constructor() {
-    super('Test run was stopped');
-    this.name = 'TestAbortError';
-  }
-}
-
-export class AssertionFailedError extends Error {
-  readonly kind = 'assertion-failed' as const;
-  constructor() {
-    super('Assertion failed');
-    this.name = 'AssertionFailedError';
-  }
-}
-
-export function isTestAbortError(e: unknown): e is TestAbortError {
-  return e instanceof TestAbortError ||
-      (!!e && typeof e === 'object' && (e as any).kind === 'test-abort');
-}
-
-export function isAssertionFailedError(e: unknown): e is AssertionFailedError {
-  return e instanceof AssertionFailedError ||
-      (!!e && typeof e === 'object' && (e as any).kind === 'assertion-failed');
-}
+export {
+  AssertionFailedError,
+  TestAbortError,
+  isAssertionFailedError,
+  isTestAbortError,
+} from './testHelperErrors';
 
 export const setAbortSignal_ = (signal: AbortSignal|undefined) => {
   __mmtAbortSignal = signal;
@@ -80,8 +62,86 @@ export const checkAbort_ = () => {
   }
 };
 
-export * from './testHelperCompare';
-export * from './testHelperModules';
-export * from './testHelperReport';
-export * from './testHelperServers';
-export * from './testHelperCheck';
+export {
+  applyGraphqlWireRequest_,
+  applyOmitToRequest_,
+  buildMultipartBodyFromParts_,
+  contains_,
+  endsWith_,
+  equals_,
+  equalsAsString_,
+  equalsIgnoreCase_,
+  fuzzyMatch_,
+  greater_,
+  greaterOrEqual_,
+  isAt_,
+  isNotAt_,
+  isNotOmitted_,
+  isOmitted_,
+  lengthEquals_,
+  lengthGreater_,
+  lengthGreaterOrEqual_,
+  lengthLess_,
+  lengthLessOrEqual_,
+  lengthOf_,
+  less_,
+  lessOrEqual_,
+  matches_,
+  notContains_,
+  notEquals_,
+  notEqualsAsString_,
+  notEqualsIgnoreCase_,
+  notFuzzyMatch_,
+  notLengthEquals_,
+  notMatches_,
+  notStartsWith_,
+  notEndsWith_,
+  notTimeEquals_,
+  notTrimEquals_,
+  notTrimEqualsIgnoreCase_,
+  resolveRequestFormat_,
+  similarityPercent_,
+  startsWith_,
+  timeDeltaMs_,
+  timeEquals_,
+  toEpochMs_,
+  trimEquals_,
+  trimEqualsIgnoreCase_,
+} from './testHelperCompare';
+export type {TestCallCacheSnapshot} from './testHelperModules';
+export {
+  clearTestCallCache_,
+  getTestCallCache_,
+  importJsModule_,
+  listTestCallCacheEntries_,
+  parseCacheExpiryAtMs_,
+  setFileLoader_,
+  setTestCallCache_,
+} from './testHelperModules';
+export type {CheckLogMode} from './testHelperReport';
+export {
+  report_,
+  reportWithContext_,
+  setenv_,
+  setenvValues_,
+  setenvWithContext_,
+} from './testHelperReport';
+export type {ServerRunner} from './testHelperServers';
+export {
+  beginServerSession_,
+  endServerSession_,
+  ensureServerStarted_,
+  isServerRunning_,
+  isServerSessionActive_,
+  listRunningServers_,
+  protocolFromUrl_,
+  registerServer_,
+  setServerRunner_,
+  startServer_,
+  stopAllServers_,
+} from './testHelperServers';
+export {
+  check_,
+  checkExpects_,
+  judge_,
+} from './testHelperCheck';

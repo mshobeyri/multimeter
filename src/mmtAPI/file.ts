@@ -60,9 +60,10 @@ function findWorkspaceProjectRoot(): string|undefined {
   }
   // Prefer the first workspace folder; multi-root support could be added later.
   const wsRoot = folders[0].uri.fsPath;
-  const markerPath = path.join(wsRoot, 'multimeter.mmt');
-  if (fs.existsSync(markerPath)) {
-    return wsRoot;
+  for (const marker of ['multimeter.mmt', 'env.mmt']) {
+    if (fs.existsSync(path.join(wsRoot, marker))) {
+      return wsRoot;
+    }
   }
   return undefined;
 }
@@ -104,7 +105,14 @@ export function resolveProjectRootEnvFilePath(startPath: string): string | undef
   }
   const workspaceRoot = findWorkspaceProjectRoot();
   if (workspaceRoot) {
-    return path.join(workspaceRoot, 'multimeter.mmt');
+    const multimeterFile = path.join(workspaceRoot, 'multimeter.mmt');
+    if (fs.existsSync(multimeterFile)) {
+      return multimeterFile;
+    }
+    const envFile = path.join(workspaceRoot, 'env.mmt');
+    if (fs.existsSync(envFile)) {
+      return envFile;
+    }
   }
   return undefined;
 }

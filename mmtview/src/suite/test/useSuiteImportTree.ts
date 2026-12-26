@@ -133,7 +133,8 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
       let groups: string[][];
       try {
         groups = splitSuiteGroups(cached.items ?? [], cached.mode);
-      } catch {
+      } catch (err) {
+        groupNode.error = err instanceof Error ? err.message : String(err);
         return [];
       }
       const entries = groups[groupIndex] ?? [];
@@ -183,14 +184,14 @@ export const useSuiteImportTree = (rootEntries: string[], enabled: boolean) => {
     } else {
       children = await buildChildrenForSuiteNode(node);
     }
-    if (!children.length) {
+    if (!children.length && !node.error) {
       return;
     }
 
     const patch = (nodes: SuiteImportTreeNode[]): SuiteImportTreeNode[] => {
       return nodes.map((n) => {
         if (n.id === node.id) {
-          return { ...n, children };
+          return { ...n, children, error: node.error, groups: node.groups };
         }
         if (n.children && n.children.length) {
           return { ...n, children: patch(n.children) };
