@@ -42,14 +42,18 @@ export function pairHistoryRequest(
   return undefined;
 }
 
-export function canReplayHistoryItem(
-    history: HistoryItem[], idx: number): boolean {
-  const pair = pairHistoryRequest(history, idx);
+export function canReplayHistoryPair(
+    pair: HistoryReplayPair|undefined): pair is HistoryReplayPair {
   if (!pair) {
     return false;
   }
   const protocol = String(pair.request.protocol || 'http').toLowerCase();
   return protocol === 'http' || protocol === '';
+}
+
+export function canReplayHistoryItem(
+    history: HistoryItem[], idx: number): boolean {
+  return canReplayHistoryPair(pairHistoryRequest(history, idx));
 }
 
 function parseBody(content: string|undefined): unknown {

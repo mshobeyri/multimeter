@@ -44,6 +44,16 @@ export class HistoryManager {
         this.writeChain.then(() => this.doClear()).catch(() => {});
   }
 
+  async readHistory(): Promise<HistoryItem[]> {
+    try {
+      const data = await vscode.workspace.fs.readFile(this.historyFile);
+      const parsed = JSON.parse(Buffer.from(data).toString('utf8'));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
   // -- private ---------------------------------------------------------
 
   private async doAdd(item: HistoryItem): Promise<void> {
@@ -63,15 +73,6 @@ export class HistoryManager {
   private async doClear(): Promise<void> {
     await this.writeHistory([]);
     await vscode.commands.executeCommand('multimeter.history.refresh');
-  }
-
-  private async readHistory(): Promise<any[]> {
-    try {
-      const data = await vscode.workspace.fs.readFile(this.historyFile);
-      return JSON.parse(Buffer.from(data).toString('utf8'));
-    } catch {
-      return [];
-    }
   }
 
   private async writeHistory(history: any[]): Promise<void> {

@@ -3,7 +3,7 @@ import {
   historyReplayTempName,
   historyRequestToApiYaml,
   pairHistoryRequest,
-} from './historyReplayTest';
+} from './historyReplayApi';
 import type {HistoryItem} from './historyManager';
 
 
@@ -26,7 +26,7 @@ const recv: HistoryItem = {
   content: '{"ok":true}',
 };
 
-describe('history replay test', () => {
+describe('history replay api', () => {
   it('pairs a send row with the newer matching response', () => {
     const history = [recv, send];
     expect(pairHistoryRequest(history, 1)).toEqual({

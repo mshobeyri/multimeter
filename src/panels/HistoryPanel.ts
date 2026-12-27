@@ -3,12 +3,12 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import {
-  canReplayHistoryItem,
+  canReplayHistoryPair,
   historyReplayTempName,
   historyRequestToApiYaml,
   pairHistoryRequest,
-} from '../historyReplayTest';
-import type {HistoryItem} from '../historyManager';
+} from '../historyReplayApi';
+import {HistoryManager} from '../historyManager';
 import {getTempFilesController} from '../tempFiles/tempFilesController';
 import {buildThemeTokenMessage, MmtTokenColors} from '../themeTokenColors';
 import {embedJsonInHtmlScript} from '../webviewEmbedJson';
@@ -20,7 +20,9 @@ class HistoryPanel implements vscode.WebviewViewProvider {
   /** Last open drawer index restored across HTML rebuilds. */
   private openIdx: number|null = null;
 
-  constructor(private readonly context: vscode.ExtensionContext) {
+  constructor(
+      private readonly context: vscode.ExtensionContext,
+      private readonly historyManager: HistoryManager) {
     // Keep listening even before the view is opened so the first reveal is current.
     this.themeListener = vscode.window.onDidChangeActiveColorTheme(() => {
       this.scheduleThemeRefresh();
@@ -57,15 +59,7 @@ class HistoryPanel implements vscode.WebviewViewProvider {
     if (!view) {
       return;
     }
-    const historyFile =
-        vscode.Uri.joinPath(this.context.globalStorageUri, 'history.json');
-    let history: any[] = [];
-    try {
-      const data = await vscode.workspace.fs.readFile(historyFile);
-      history = JSON.parse(Buffer.from(data).toString('utf8'));
-    } catch {
-      history = [];
-    }
+    const history = await this.historyManager.readHistory();
     const tokenColors = buildThemeTokenMessage().tokenColors;
     view.webview.html = this.getHtml(history, tokenColors, this.openIdx);
     // After HTML reload, also push tokens (covers late theme-id settlement).
@@ -110,27 +104,12 @@ class HistoryPanel implements vscode.WebviewViewProvider {
     this.updateHistoryView(webviewView);
   }
 
-  private async readHistory(): Promise<HistoryItem[]> {
-    const historyFile =
-        vscode.Uri.joinPath(this.context.globalStorageUri, 'history.json');
-    try {
-      const data = await vscode.workspace.fs.readFile(historyFile);
-      const parsed = JSON.parse(Buffer.from(data).toString('utf8'));
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
   private async replayHistoryItem(idx: number): Promise<void> {
-    const history = await this.readHistory();
-    if (!canReplayHistoryItem(history, idx)) {
+    const history = await this.historyManager.readHistory();
+    const pair = pairHistoryRequest(history, idx);
+    if (!canReplayHistoryPair(pair)) {
       vscode.window.showWarningMessage(
           'This History row cannot be turned into an API file.');
-      return;
-    }
-    const pair = pairHistoryRequest(history, idx);
-    if (!pair) {
       return;
     }
     await getTempFilesController().createAndOpen({

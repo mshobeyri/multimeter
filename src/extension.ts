@@ -23,7 +23,7 @@ import HistoryPanel from './panels/HistoryPanel';
 import MockServerPanel from './panels/MockServerPanel';
 import StartPanel, {openSimplePostRequest} from './panels/StartPanel';
 import {initOnboarding, OnboardingController, getOnboarding} from './onboarding';
-import {registerPresetStatusBar, refreshPresetStatusBar} from './presetStatusBar';
+import {registerPresetStatusBar} from './presetStatusBar';
 import {registerRunFileDecoration} from './runFileDecoration';
 import {registerRunStatusBar} from './runStatusBar';
 import TempFilesPanel from './panels/TempFilesPanel';
@@ -200,7 +200,7 @@ function registerSidePanels(
       'multimeter.environment', environmentPanel,
       {webviewOptions: {retainContextWhenHidden: true}}));
 
-  const historyPanel = new HistoryPanel(context);
+  const historyPanel = new HistoryPanel(context, historyManager);
   context.subscriptions.push(vscode.window.registerWebviewViewProvider(
       'multimeter.history', historyPanel,
       {webviewOptions: {retainContextWhenHidden: true}}));
@@ -293,7 +293,6 @@ function registerEnvironmentCommands(
       vscode.commands.registerCommand('multimeter.environment.refresh', () => {
         environmentPanel.refreshEnvironmentVars();
         mmtviewPanel.refreshEnvironmentVars();
-        refreshPresetStatusBar();
       }));
 
   // Load workspace environment file on activation (after panels are registered)
@@ -301,7 +300,6 @@ function registerEnvironmentCommands(
     // Trigger refresh after loading to update panels
     environmentPanel.refreshEnvironmentVars();
     mmtviewPanel.refreshEnvironmentVars();
-    refreshPresetStatusBar();
   });
 
   context.subscriptions.push(vscode.commands.registerCommand(

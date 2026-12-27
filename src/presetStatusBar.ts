@@ -1,9 +1,7 @@
-import {derivePresetSelections} from 'mmt-core/env/envPresetMatch';
-import type {EnvPresets, EnvVariable} from 'mmt-core/data/EnvData';
-import {isRuntimeEnvSource} from 'mmt-core/env/workspaceEnvVars';
+import type {EnvPresets} from 'mmt-core/data/EnvData';
 import * as vscode from 'vscode';
 
-import EnvironmentPanel, {resolveEnvVarSource} from './panels/EnvironmentPanel';
+import EnvironmentPanel from './panels/EnvironmentPanel';
 import {
   formatPresetStatusText,
   visiblePresetStatusNames,
@@ -13,68 +11,65 @@ const COMMAND_ID = 'multimeter.environment.pickPreset';
 
 let statusBarItem: vscode.StatusBarItem|undefined;
 let environmentPanel: EnvironmentPanel|undefined;
-let extensionContext: vscode.ExtensionContext|undefined;
 
-function readPresets(context: vscode.ExtensionContext): EnvPresets {
-  const presets = context.workspaceState.get<EnvPresets>(
-      'multimeter.environment.presets', {});
-  return presets && typeof presets === 'object' ? presets : {};
-}
-
-function readEnvVars(context: vscode.ExtensionContext): EnvVariable[] {
-  const stored = context.workspaceState.get<EnvVariable[]|Record<string, any>>(
-      'multimeter.environment.storage', []);
-  const raw = Array.isArray(stored) ? stored : Object.values(stored || {});
-  return raw.filter(item => item && typeof item === 'object') as EnvVariable[];
+function readPresetStatus(): {
+  presets: EnvPresets;
+  presetNames: string[];
+  selections: Record<string, string>;
+  text: string;
+}|undefined {
+  if (!environmentPanel) {
+    return undefined;
+  }
+  const snapshot = environmentPanel.getPresetStatusSnapshot();
+  const presets = snapshot.presets && typeof snapshot.presets === 'object' ?
+      snapshot.presets as EnvPresets :
+      {};
+  const presetNames = visiblePresetStatusNames(
+      Object.keys(presets), snapshot.visibleNames);
+  return {
+    presets,
+    presetNames,
+    selections: snapshot.selections,
+    text: formatPresetStatusText(snapshot.selections, presetNames),
+  };
 }
 
 export function refreshPresetStatusBar(): void {
-  if (!statusBarItem || !extensionContext) {
+  if (!statusBarItem) {
     return;
   }
-  const presets = readPresets(extensionContext);
-  const presetNames = visiblePresetStatusNames(
-      Object.keys(presets),
-      environmentPanel?.getPresetStatusBarVisible() || []);
-  if (presetNames.length === 0) {
+  const status = readPresetStatus();
+  if (!status || status.presetNames.length === 0) {
     statusBarItem.hide();
     return;
   }
-  const envVars = readEnvVars(extensionContext).filter(
-      item => !isRuntimeEnvSource(resolveEnvVarSource(item)));
-  const selections = derivePresetSelections(envVars, presets);
-  const text = formatPresetStatusText(selections, presetNames);
-  statusBarItem.text = `$(chevron-down) ${text}`;
-  statusBarItem.tooltip = `Presets: ${text}\nClick to change`;
+  statusBarItem.text = `$(chevron-down) ${status.text}`;
+  statusBarItem.tooltip = `Presets: ${status.text}\nClick to change`;
   statusBarItem.show();
 }
 
 async function pickPreset(): Promise<void> {
-  if (!extensionContext || !environmentPanel) {
+  if (!environmentPanel) {
     return;
   }
-  const presets = readPresets(extensionContext);
-  const presetNames = visiblePresetStatusNames(
-      Object.keys(presets),
-      environmentPanel.getPresetStatusBarVisible());
-  if (presetNames.length === 0) {
+  const status = readPresetStatus();
+  if (!status || status.presetNames.length === 0) {
     vscode.window.showInformationMessage('No environment presets are loaded.');
     return;
   }
-  const envVars = readEnvVars(extensionContext).filter(
-      item => !isRuntimeEnvSource(resolveEnvVarSource(item)));
-  const selections = derivePresetSelections(envVars, presets);
   const items: Array<vscode.QuickPickItem & {presetName: string; envName: string}> =
       [];
-  for (const presetName of presetNames) {
-    const group = presets[presetName];
+  for (const presetName of status.presetNames) {
+    const group = status.presets[presetName];
     if (!group || typeof group !== 'object') {
       continue;
     }
     for (const envName of Object.keys(group)) {
       items.push({
         label: `${presetName}: ${envName}`,
-        description: selections[presetName] === envName ? 'current' : undefined,
+        description: status.selections[presetName] === envName ? 'current' :
+                                                                undefined,
         presetName,
         envName,
       });
@@ -82,18 +77,16 @@ async function pickPreset(): Promise<void> {
   }
   const pick = await vscode.window.showQuickPick(items, {
     title: 'Environment presets',
-    placeHolder: formatPresetStatusText(selections, presetNames),
+    placeHolder: status.text,
   });
   if (!pick) {
     return;
   }
   await environmentPanel.applyPreset(pick.presetName, pick.envName);
-  refreshPresetStatusBar();
 }
 
 export function registerPresetStatusBar(
     context: vscode.ExtensionContext, panel: EnvironmentPanel): void {
-  extensionContext = context;
   environmentPanel = panel;
   panel.onEnvironmentChanged = () => refreshPresetStatusBar();
   statusBarItem = vscode.window.createStatusBarItem(

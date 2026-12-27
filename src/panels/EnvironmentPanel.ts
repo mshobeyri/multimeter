@@ -265,8 +265,7 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
     const environmentVars = this.getWorkspaceEnvironmentVars();
     const presets = this.getWorkspaceEnvironmentPresets();
     const presetSelections = derivePresetSelections(
-        environmentVars.filter(v => !isRuntimeEnvSource(resolveEnvVarSource(v))),
-        presets);
+        this.environmentLayerVars(environmentVars), presets);
     this.view?.webview.postMessage({
       command: 'multimeter.environment.panel.refresh',
       data: environmentVars.map(envVar => {
@@ -282,6 +281,21 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
       presetStatusBarVisible: this.getPresetStatusBarVisible(),
     });
     this.onEnvironmentChanged?.();
+  }
+
+  getPresetStatusSnapshot(): {
+    presets: Record<string, any>;
+    selections: Record<string, string>;
+    visibleNames: string[];
+  } {
+    const presets = this.getWorkspaceEnvironmentPresets();
+    return {
+      presets,
+      selections: derivePresetSelections(
+          this.environmentLayerVars(this.getWorkspaceEnvironmentVars()),
+          presets),
+      visibleNames: this.getPresetStatusBarVisible(),
+    };
   }
 
   getPresetStatusBarVisible(): string[] {
@@ -308,6 +322,11 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
     const stamped = applyEnvVarLastUpdates(environmentVars, asEnvVarList(stored));
     await this.context.workspaceState.update(
         'multimeter.environment.storage', stamped);
+  }
+
+  private environmentLayerVars(environmentVars: EnvVariable[]): EnvVariable[] {
+    return environmentVars.filter(
+        v => !isRuntimeEnvSource(resolveEnvVarSource(v)));
   }
 
   private getWorkspaceEnvironmentVars(): EnvVariable[] {
