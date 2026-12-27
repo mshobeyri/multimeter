@@ -497,6 +497,12 @@
         "icon": "$(send)"
       },
       {
+        "command": "multimeter.runFile",
+        "title": "Run",
+        "category": "Multimeter",
+        "icon": "$(play)"
+      },
+      {
         "command": "multimeter.getStarted.reset",
         "title": "Reset Get Started",
         "category": "Multimeter"
@@ -877,6 +883,11 @@
       ],
       "explorer/context": [
         {
+          "command": "multimeter.runFile",
+          "when": "resourceExtname == .mmt || resourceExtname == .http || resourceExtname == .https || resourceExtname == .bru || resourceExtname == .bruno",
+          "group": "navigation@0"
+        },
+        {
           "command": "multimeter.convert.toMmt",
           "when": "resourceExtname =~ /\\.(json|yaml|yml|xml|wsdl|http|https|bru|bruno)$/i",
           "group": "navigation@50"
@@ -906,6 +917,10 @@
         },
         {
           "command": "multimeter.getStarted.reset"
+        },
+        {
+          "command": "multimeter.runFile",
+          "when": "resourceExtname == .mmt || resourceExtname == .http || resourceExtname == .https || resourceExtname == .bru || resourceExtname == .bruno"
         },
         {
           "command": "multimeter.convert.toMmt"

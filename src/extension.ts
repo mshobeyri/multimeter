@@ -23,6 +23,7 @@ import HistoryPanel from './panels/HistoryPanel';
 import MockServerPanel from './panels/MockServerPanel';
 import StartPanel, {openSimplePostRequest} from './panels/StartPanel';
 import {initOnboarding, OnboardingController, getOnboarding} from './onboarding';
+import {registerPresetStatusBar, refreshPresetStatusBar} from './presetStatusBar';
 import {registerRunFileDecoration} from './runFileDecoration';
 import {registerRunStatusBar} from './runStatusBar';
 import TempFilesPanel from './panels/TempFilesPanel';
@@ -64,6 +65,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   registerRunStatusBar(context);
   registerRunFileDecoration(context);
+  registerPresetStatusBar(context, environmentPanel);
 
   setupChatParticipants(context);
   registerMcpProvider(context);
@@ -155,6 +157,18 @@ function registerEditorProvider(
   context.subscriptions.push(
       vscode.commands.registerCommand('multimeter.sendRequest', () => {
         mmtviewPanel.postToActivePanel({command: 'sendRequest'});
+      }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.runFile', async (uri?: vscode.Uri) => {
+        const targetUri = resolveMmtTargetUri(uri);
+        if (!targetUri) {
+          vscode.window.showErrorMessage('Please select a Multimeter file to run');
+          return;
+        }
+        await vscode.commands.executeCommand(
+            'vscode.openWith', targetUri, mmtViewTypeForUri(targetUri),
+            {preview: false});
+        await mmtviewPanel.runOpenedDocument(targetUri);
       }));
 }
 
@@ -279,6 +293,7 @@ function registerEnvironmentCommands(
       vscode.commands.registerCommand('multimeter.environment.refresh', () => {
         environmentPanel.refreshEnvironmentVars();
         mmtviewPanel.refreshEnvironmentVars();
+        refreshPresetStatusBar();
       }));
 
   // Load workspace environment file on activation (after panels are registered)
@@ -286,6 +301,7 @@ function registerEnvironmentCommands(
     // Trigger refresh after loading to update panels
     environmentPanel.refreshEnvironmentVars();
     mmtviewPanel.refreshEnvironmentVars();
+    refreshPresetStatusBar();
   });
 
   context.subscriptions.push(vscode.commands.registerCommand(

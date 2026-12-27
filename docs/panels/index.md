@@ -29,7 +29,11 @@ Listed views: Temp Files, Get Started, Mock Server, Connections, Cache, Environm
 
 The Multimeter bottom panel defaults to **Environment Variables**, **History**, and a collapsed **Views** dock. Expand **Views** and drag other Multimeter views onto its header to park them here. Use **Multimeter: Group Environment & History in Panel** (or **Reset panels state**) if they end up elsewhere.
 
+Right-click a `.mmt`, `.http`, or Bruno file in the Explorer and choose **Multimeter: Run**. That opens the file and runs it.
+
 ## Status bar
+
+Presets stay off the status bar until you show them with the eye button after each preset title in the Environment panel. When any are visible, the **right** of the status bar shows the current selections, for example `env: dev, runner: staging`. Click it to pick another option.
 
 While a test, suite, API, or mock is running, a badge appears on the **left** of the status bar (near the end of that group), for example {{btn:sync~spin:Running my-test.mmt}} or {{btn:server:Mock server http://localhost:8081}}.
 
