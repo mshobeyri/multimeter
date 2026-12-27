@@ -1,6 +1,6 @@
 import {
+  enabledPresetStatusNames,
   formatPresetStatusText,
-  visiblePresetStatusNames,
 } from './presetStatusText';
 
 describe('formatPresetStatusText', () => {
@@ -16,13 +16,14 @@ describe('formatPresetStatusText', () => {
   });
 });
 
-describe('visiblePresetStatusNames', () => {
-  it('keeps only presets that are marked visible', () => {
-    expect(visiblePresetStatusNames(['env', 'runner'], ['runner']))
-        .toEqual(['runner']);
+describe('enabledPresetStatusNames', () => {
+  it('keeps presets that currently have a selection', () => {
+    expect(enabledPresetStatusNames(
+               ['env', 'runner'], {env: 'dev'}))
+        .toEqual(['env']);
   });
 
-  it('shows no presets until one is marked visible', () => {
-    expect(visiblePresetStatusNames(['env', 'runner'], [])).toEqual([]);
+  it('shows nothing when the panel has no selected preset', () => {
+    expect(enabledPresetStatusNames(['env', 'runner'], {})).toEqual([]);
   });
 });

@@ -33,7 +33,7 @@ Right-click a `.mmt`, `.http`, or Bruno file in the Explorer and choose **Multim
 
 ## Status bar
 
-Presets stay off the status bar until you show them with the eye button after each preset title in the Environment panel. When any are visible, the **right** of the status bar shows the current selections, for example `env: dev, runner: staging`. Click it to pick another option.
+The **right** of the status bar shows the presets that currently have a selection in the Environment panel, for example `env: dev, runner: staging`. Click it to pick another option.
 
 While a test, suite, API, or mock is running, a badge appears on the **left** of the status bar (near the end of that group), for example {{btn:sync~spin:Running my-test.mmt}} or {{btn:server:Mock server http://localhost:8081}}.
 

@@ -879,7 +879,7 @@ __THEME_ACCENT_JS__
                         getTypeIcon(item.type, item.status, item.protocol) +
                         getMethodOrProtocolBadge(item) +
                         '<span class="history-title"' + (errTone ? ' style="color:' + statusColor + ';"' : '') + '>' + escapeHtml(displayTitle(item)) + '</span>' +
-                        (item.type === 'send' && (!item.protocol || String(item.protocol).toLowerCase() === 'http')
+                        (((item.protocol === 'mock' && item.type === 'recv') || (item.protocol !== 'mock' && item.type === 'send'))
                             ? '<button type="button" class="history-replay" title="Create API in Temp Files" onclick="event.stopPropagation(); replayHistory(' + idx + ')"><span class="codicon codicon-debug-restart"></span></button>'
                             : '') +
                         '<span class="history-time">' +

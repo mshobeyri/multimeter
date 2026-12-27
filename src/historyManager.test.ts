@@ -55,7 +55,8 @@ describe('HistoryManager', () => {
     if (!raw) {
       return [];
     }
-    return JSON.parse(Buffer.from(raw).toString('utf8'));
+    const parsed = JSON.parse(Buffer.from(raw).toString('utf8'));
+    return Array.isArray(parsed) ? parsed : parsed.items;
   }
 
   it('prepends entries, stamps time, and refreshes the panel', async () => {
@@ -118,5 +119,24 @@ describe('HistoryManager', () => {
 
     expect(await readStored()).toEqual([]);
     expect(executeCommand).toHaveBeenCalledWith('multimeter.history.refresh');
+  });
+
+  it('loads a legacy history array and serves later reads from memory', async () => {
+    files.set(
+        '/storage/history.json',
+        Buffer.from(JSON.stringify([{
+          type: 'send',
+          method: 'GET',
+          protocol: 'http',
+          title: 'https://legacy',
+        }]), 'utf8'));
+    const manager = new HistoryManager({fsPath: '/storage'} as any);
+    expect(await manager.readHistory()).toEqual([
+      expect.objectContaining({title: 'https://legacy'}),
+    ]);
+    files.delete('/storage/history.json');
+    expect(await manager.readHistory()).toEqual([
+      expect.objectContaining({title: 'https://legacy'}),
+    ]);
   });
 });

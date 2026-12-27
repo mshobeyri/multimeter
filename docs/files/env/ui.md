@@ -15,7 +15,7 @@ Toolbar actions (top right of the view):
 
 When an environment file defines preset groups, they appear under **Presets**. Each row is a group name (for example `runner`) with a dropdown to pick a named option (for example `dev` or `prod`). Changing a preset applies that group's variable bindings (environment-layer only).
 
-Use the eye button after each preset title to show that preset in the status bar. Presets stay hidden there until you turn them on. When any are visible, the status bar shows the current selections, for example `env: dev, runner: staging`. Click it to pick another option.
+The status bar shows the presets that currently have a selection in this panel, for example `env: dev, runner: staging`. Click it to pick another option.
 
 ## Environment Variables table
 

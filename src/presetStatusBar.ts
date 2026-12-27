@@ -3,8 +3,8 @@ import * as vscode from 'vscode';
 
 import EnvironmentPanel from './panels/EnvironmentPanel';
 import {
+  enabledPresetStatusNames,
   formatPresetStatusText,
-  visiblePresetStatusNames,
 } from './presetStatusText';
 
 const COMMAND_ID = 'multimeter.environment.pickPreset';
@@ -25,8 +25,8 @@ function readPresetStatus(): {
   const presets = snapshot.presets && typeof snapshot.presets === 'object' ?
       snapshot.presets as EnvPresets :
       {};
-  const presetNames = visiblePresetStatusNames(
-      Object.keys(presets), snapshot.visibleNames);
+  const presetNames = enabledPresetStatusNames(
+      Object.keys(presets), snapshot.selections);
   return {
     presets,
     presetNames,

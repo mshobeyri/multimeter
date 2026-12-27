@@ -52,6 +52,8 @@ export function addHistoryFromApiNetworkReport(
       method.toUpperCase();
 
   if (scope === 'network-request') {
+    const dropBody = protocol === 'http' &&
+        (method.toLowerCase() === 'get' || method.toLowerCase() === 'head');
     const item: HistoryItem = {
       type: 'send',
       method: historyMethod,
@@ -60,11 +62,23 @@ export function addHistoryFromApiNetworkReport(
       headers: stringMap(req.headers || req.metadata),
       query: stringMap(req.query),
       cookies: stringMap(req.cookies),
-      content: method.toLowerCase() === 'get' ?
+      content: dropBody ?
           '' :
           bodyToHistoryContent(
               req.body !== undefined ? req.body : req.message),
     };
+    if (req.graphql && typeof req.graphql === 'object') {
+      item.graphql = req.graphql;
+    }
+    if (protocol === 'grpc') {
+      item.grpc = {
+        proto: typeof req.proto === 'string' ? req.proto : undefined,
+        service: typeof grpcService === 'string' ? grpcService : undefined,
+        method: typeof grpcMethod === 'string' ? grpcMethod : undefined,
+        message: req.message,
+        stream: typeof req.stream === 'string' ? req.stream : undefined,
+      };
+    }
     historyManager.add(item);
     return;
   }

@@ -9,8 +9,8 @@ export function formatPresetStatusText(
       .join(', ');
 }
 
-export function visiblePresetStatusNames(
-    presetNames: string[], visibleNames: string[]): string[] {
-  const visible = new Set(visibleNames);
-  return presetNames.filter(name => visible.has(name));
+/** Presets the Environment panel currently has selected. */
+export function enabledPresetStatusNames(
+    presetNames: string[], selections: Record<string, string>): string[] {
+  return presetNames.filter(name => !!selections[name]);
 }
