@@ -4,10 +4,10 @@ import { StepStatus } from '../../shared/types';
 import { openRelativeFile } from '../../vsAPI';
 import TreeRowActions from '../../components/TreeRowActions';
 import {
+    bindTreeBoxClick,
     handleSuiteFileLabelActivate,
-    isOpenFileModifier,
-    isTreeRowChromeTarget,
     suiteFileLabelTitle,
+    TREE_VIEW_BOX_ROW_CLASS,
 } from './suiteTreeLabelClick';
 import { areSuiteTreeRowPropsEqual } from './suiteTreeRowMemo';
 import { HIERARCHY_LOADING_META, StatusGlyph, SuiteKindIcon } from '../../components/StatusGlyph';
@@ -95,48 +95,31 @@ const SuiteSuiteFileItem: React.FC<SuiteSuiteFileItemProps> = ({
         rowRef.current?.scrollIntoView({ block: 'nearest' });
     }, [revealToken]);
 
-    const activateRow = (event: React.MouseEvent | React.KeyboardEvent, openFile: boolean) => {
-        handleSuiteFileLabelActivate({
-            event,
-            isMissing,
-            path: data.path,
-            openFile,
-            toggleExpanded: context?.toggleExpandedState,
-            openRelativeFile,
-        });
-    };
-
-    const containerProps = context?.itemContainerWithoutChildrenProps || {};
     const clickable = !isMissing;
+    const title = isMissing ? data.path : suiteFileLabelTitle(data.path);
+    const { boxProps, labelProps } = bindTreeBoxClick({
+        hostProps: context?.itemContainerWithoutChildrenProps,
+        className: TREE_VIEW_BOX_ROW_CLASS,
+        clickable,
+        title,
+        onActivate: (event, openFile) => {
+            handleSuiteFileLabelActivate({
+                event,
+                isMissing,
+                path: data.path,
+                openFile,
+                toggleExpanded: context?.toggleExpandedState,
+                openRelativeFile,
+            });
+        },
+    });
 
     return (
         <TreeDepthContainer context={context} depth={depth} baseDepth={0}>
-            <div
-                className={`tree-view-box tree-view-box-row${clickable ? ' is-clickable' : ''}`}
-                {...containerProps}
-                ref={rowRef}
-                title={isMissing ? data.path : suiteFileLabelTitle(data.path)}
-                onClick={(event) => {
-                    containerProps.onClick?.(event);
-                    if (!clickable || isTreeRowChromeTarget(event.target)) {
-                        return;
-                    }
-                    activateRow(event, isOpenFileModifier(event));
-                }}
-            >
+            <div {...boxProps} ref={rowRef}>
                 <div className="tree-view-box-row-arrow">{arrow}</div>
                 <div className="tree-view-box-row-main">
-                    <div
-                        className={`tree-view-box-row-label${clickable ? ' tree-view-box-row-label-link' : ''}`}
-                        title={isMissing ? data.path : suiteFileLabelTitle(data.path)}
-                        role={clickable ? 'button' : undefined}
-                        tabIndex={clickable ? 0 : undefined}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                                activateRow(e, isOpenFileModifier(e));
-                            }
-                        }}
-                    >
+                    <div {...labelProps}>
                         <StatusGlyph
                             icon={statusIcon.icon}
                             color={statusIcon.color}

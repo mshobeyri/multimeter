@@ -12,7 +12,7 @@ import {
     TreeFolderArrow,
     treeDragBetweenLineStyle,
 } from "../components/TreeChevron";
-import { isTreeRowChromeTarget } from "../shared/treeLabelClick";
+import { bindTreeBoxClick } from "../shared/treeLabelClick";
 
 // Transparent drag image to remove native ghost preview while preserving drop lines
 let dragPreviewEl: HTMLDivElement | null = null;
@@ -540,7 +540,16 @@ const TestFlow: React.FC<TestFlowProps> = ({ testData, update, importValidation 
                         );
                     }
 
-                    const boxProps = context.itemContainerWithoutChildrenProps || {};
+                    const { boxProps } = bindTreeBoxClick({
+                        hostProps: context.itemContainerWithoutChildrenProps,
+                        className: `tree-view-box${(expandable && isOpen && !isFlowDragging) ? ' active' : ''}`,
+                        clickable: expandable,
+                        onActivate: (event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            toggleOpen();
+                        },
+                    });
 
                     return (
                         <TreeDepthContainer
@@ -554,19 +563,7 @@ const TestFlow: React.FC<TestFlowProps> = ({ testData, update, importValidation 
                             }}
                             onDragEnd={endFlowDrag}
                         >
-                            <div
-                                className={`tree-view-box${(expandable && isOpen && !isFlowDragging) ? ' active' : ''}${expandable ? ' is-clickable' : ''}`}
-                                {...boxProps}
-                                onClick={(event) => {
-                                    boxProps.onClick?.(event);
-                                    if (!expandable || isTreeRowChromeTarget(event.target)) {
-                                        return;
-                                    }
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    toggleOpen();
-                                }}
-                            >
+                            <div {...boxProps}>
                                 {arrow}
                                 <NoTreeInterference>
                                     <div className="field-grow">
