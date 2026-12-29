@@ -12,6 +12,7 @@ import {
     TreeFolderArrow,
     treeDragBetweenLineStyle,
 } from "../components/TreeChevron";
+import { isTreeRowChromeTarget } from "../shared/treeLabelClick";
 
 // Transparent drag image to remove native ghost preview while preserving drop lines
 let dragPreviewEl: HTMLDivElement | null = null;
@@ -539,6 +540,8 @@ const TestFlow: React.FC<TestFlowProps> = ({ testData, update, importValidation 
                         );
                     }
 
+                    const boxProps = context.itemContainerWithoutChildrenProps || {};
+
                     return (
                         <TreeDepthContainer
                             context={context}
@@ -552,8 +555,17 @@ const TestFlow: React.FC<TestFlowProps> = ({ testData, update, importValidation 
                             onDragEnd={endFlowDrag}
                         >
                             <div
-                                className={`tree-view-box${(expandable && isOpen && !isFlowDragging) ? ' active' : ''}`}
-                                {...context.itemContainerWithoutChildrenProps}
+                                className={`tree-view-box${(expandable && isOpen && !isFlowDragging) ? ' active' : ''}${expandable ? ' is-clickable' : ''}`}
+                                {...boxProps}
+                                onClick={(event) => {
+                                    boxProps.onClick?.(event);
+                                    if (!expandable || isTreeRowChromeTarget(event.target)) {
+                                        return;
+                                    }
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    toggleOpen();
+                                }}
                             >
                                 {arrow}
                                 <NoTreeInterference>

@@ -117,6 +117,9 @@ export default function TreeRowActions({
       onMouseLeave={hideTip}
       onFocus={tipFromEvent}
       onBlur={hideTip}
+      onClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
     >
       {onRevealFailure ? (
         <button

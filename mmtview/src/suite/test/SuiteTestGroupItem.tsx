@@ -5,6 +5,7 @@ import TreeRowActions from '../../components/TreeRowActions';
 import { areSuiteTreeRowPropsEqual } from './suiteTreeRowMemo';
 import { StatusGlyph, SuiteKindIcon } from '../../components/StatusGlyph';
 import { TreeDepthContainer } from '../../components/TreeChevron';
+import { isTreeRowChromeTarget } from './suiteTreeLabelClick';
 
 export type SuiteTestGroupItemData = {
   type: 'group' | 'root' | 'import-group';
@@ -62,11 +63,26 @@ const SuiteTestGroupItem: React.FC<SuiteTestGroupItemProps> = ({
       ? statusIconFor(status)
       : null;
 
+  const containerProps = context?.itemContainerWithoutChildrenProps || {};
+  const activateRow = (event: { preventDefault: () => void; stopPropagation: () => void }) => {
+    event.preventDefault();
+    event.stopPropagation();
+    context?.toggleExpandedState?.();
+  };
+
   return (
     <TreeDepthContainer context={context} depth={depth} baseDepth={0}>
       <div
-        className="tree-view-box tree-view-box-row"
-        {...context.itemContainerWithoutChildrenProps}
+        className="tree-view-box tree-view-box-row is-clickable"
+        {...containerProps}
+        title="Click to expand"
+        onClick={(event) => {
+          containerProps.onClick?.(event);
+          if (isTreeRowChromeTarget(event.target)) {
+            return;
+          }
+          activateRow(event);
+        }}
       >
         <div className="tree-view-box-row-arrow">{arrow}</div>
         <div className="tree-view-box-row-main">
@@ -75,16 +91,9 @@ const SuiteTestGroupItem: React.FC<SuiteTestGroupItemProps> = ({
             title="Click to expand"
             role="button"
             tabIndex={0}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              context?.toggleExpandedState?.();
-            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                e.stopPropagation();
-                context?.toggleExpandedState?.();
+                activateRow(e);
               }
             }}
           >

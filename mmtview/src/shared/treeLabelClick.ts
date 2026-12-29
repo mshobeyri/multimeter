@@ -6,6 +6,28 @@ export function isOpenFileModifier(event: {
   return event.ctrlKey || event.metaKey;
 }
 
+const TREE_ROW_CHROME_SELECTOR = [
+  '.tree-row-actions',
+  '.tree-arrow',
+  '.tree-grip',
+  '.test-flow-box-actions',
+  '.test-flow-root-actions',
+  'button',
+  'input',
+  'textarea',
+  'select',
+  'a',
+  '[contenteditable="true"]',
+].join(', ');
+
+/** Right-side actions, chevron, grip, and form controls must not toggle the box. */
+export function isTreeRowChromeTarget(target: EventTarget | null): boolean {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) {
+    return false;
+  }
+  return Boolean(target.closest(TREE_ROW_CHROME_SELECTOR));
+}
+
 export function fileLabelTitle(path: string): string {
   return `${path}\nClick to expand · Ctrl/Cmd+click to open`;
 }

@@ -7,6 +7,7 @@ import TreeRowActions from '../../components/TreeRowActions';
 import {
     handleSuiteFileLabelActivate,
     isOpenFileModifier,
+    isTreeRowChromeTarget,
     suiteFileLabelTitle,
 } from './suiteTreeLabelClick';
 import { areSuiteTreeRowPropsEqual } from './suiteTreeRowMemo';
@@ -106,7 +107,7 @@ const SuiteTestFileItem: React.FC<SuiteTestFileItemProps> = ({
         }
     }, [shouldShowReports, reportSpilled, reportLoading, stepReports.length, onRequestReports]);
 
-    const activateLabel = (event: React.MouseEvent | React.KeyboardEvent, openFile: boolean) => {
+    const activateRow = (event: React.MouseEvent | React.KeyboardEvent, openFile: boolean) => {
         handleSuiteFileLabelActivate({
             event,
             isMissing,
@@ -117,24 +118,34 @@ const SuiteTestFileItem: React.FC<SuiteTestFileItemProps> = ({
         });
     };
 
+    const containerProps = context?.itemContainerWithoutChildrenProps || {};
+    const clickable = !isMissing;
+
     return (
         <TreeDepthContainer context={context} depth={depth} baseDepth={0}>
             <div
-                className="tree-view-box tree-view-box-row"
-                {...context.itemContainerWithoutChildrenProps}
+                className={`tree-view-box tree-view-box-row${clickable ? ' is-clickable' : ''}`}
+                {...containerProps}
                 ref={rowRef}
+                title={isMissing ? data.path : suiteFileLabelTitle(data.path)}
+                onClick={(event) => {
+                    containerProps.onClick?.(event);
+                    if (!clickable || isTreeRowChromeTarget(event.target)) {
+                        return;
+                    }
+                    activateRow(event, isOpenFileModifier(event));
+                }}
             >
                 <div className="tree-view-box-row-arrow">{arrow}</div>
                 <div className="tree-view-box-row-main">
                     <div
-                        className={`tree-view-box-row-label${isMissing ? '' : ' tree-view-box-row-label-link'}`}
+                        className={`tree-view-box-row-label${clickable ? ' tree-view-box-row-label-link' : ''}`}
                         title={isMissing ? data.path : suiteFileLabelTitle(data.path)}
-                        role={isMissing ? undefined : 'button'}
-                        tabIndex={isMissing ? undefined : 0}
-                        onClick={(e) => activateLabel(e, isOpenFileModifier(e))}
+                        role={clickable ? 'button' : undefined}
+                        tabIndex={clickable ? 0 : undefined}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
-                                activateLabel(e, isOpenFileModifier(e));
+                                activateRow(e, isOpenFileModifier(e));
                             }
                         }}
                     >

@@ -359,7 +359,11 @@ const TestFlowBox: React.FC<TestFlowBoxProps> = ({
       <div className="test-flow-box-body">
         {renderInner()}
       </div>
-      <div className="test-flow-box-actions">
+      <div
+        className="test-flow-box-actions"
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
         {expandable && (
           <button
             className={["action-button", "test-flow-expand", expanded ? "is-pressed" : undefined].filter(Boolean).join(" ")}
