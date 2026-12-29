@@ -13,7 +13,7 @@ Project file `.cursor/mcp.json` (this repo already includes one):
   "mcpServers": {
     "multimeter": {
       "command": "npx",
-      "args": ["-y", "mmt-mcp"]
+      "args": ["-y", "mmt-mcp@1.53.1"]
     }
   }
 }
