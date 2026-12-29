@@ -11,7 +11,7 @@ export const TESTLIGHT_HELP_AFTER = [
   '  -o, --out <file>           Write result JSON to file',
   '  -i, --input <k=v...>       Input variables (repeatable)',
   '  -e, --env <k=v...>         Environment variables (repeatable)',
-  '  -F, --env-file <path>      Environment file (.mmt/.yaml)',
+  '  -F, --environment-file <path>      Environment file (.mmt/.yaml)',
   '  -P, --preset <name>        Preset from env file (repeatable)',
   '  -x, --example <name|#n>    Named example or index (#1 is first)',
   '  -t, --tag <tag>            Only run tests/suites with this tag (repeatable)',

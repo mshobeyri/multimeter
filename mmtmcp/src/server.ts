@@ -1,3 +1,5 @@
+import {createRequire} from 'module';
+
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {z} from 'zod';
 
@@ -33,10 +35,30 @@ export const SERVER_INSTRUCTIONS = [
 
 const DO_NOT_SHELL = 'Do not use testlight, npx, npm, shell, or node dist/mcp/server.js.';
 
+const requireFromHere = createRequire(__filename);
+
+export function resolveMcpServerVersion(): string {
+  const injected = (globalThis as {__MMT_MCP_VERSION__?: string}).__MMT_MCP_VERSION__;
+  if (typeof injected === 'string' && injected) {
+    return injected;
+  }
+  for (const candidate of ['../package.json', '../../mmtmcp/package.json']) {
+    try {
+      const version = requireFromHere(candidate).version;
+      if (typeof version === 'string' && version) {
+        return version;
+      }
+    } catch {
+      // The copied runtime package.json has no version; try the next location.
+    }
+  }
+  return '0.0.0';
+}
+
 export function createMmtMcpServer(): McpServer {
   const server = new McpServer({
     name: 'multimeter',
-    version: '0.3.0',
+    version: resolveMcpServerVersion(),
     description: SERVER_INSTRUCTIONS,
   });
 
@@ -53,7 +75,7 @@ export function createMmtMcpServer(): McpServer {
         inputSchema: {
           topic: z.enum([
             'overview', 'workflow', 'test', 'api', 'loadtest', 'suite', 'env', 'doc', 'adoption',
-            'constraints', 'all',
+            'constraints', 'offline', 'all',
           ]).optional().describe(
               'Documentation topic. Use workflow for MCP-first edit/run steps; adoption for IDE/CI/migration/exitability fit. Defaults to overview.'),
           pack: z.enum(['min', 'full']).optional().describe('min (default, low token) or full'),
@@ -182,7 +204,7 @@ export function createMmtMcpServer(): McpServer {
           file: z.string().describe('Path to the .mmt file relative to workspaceRoot or absolute'),
           workspaceRoot: z.string().optional().describe('Workspace root for relative paths'),
           expectedType: z.enum([
-            'api', 'test', 'env', 'suite', 'doc', 'server', 'loadtest',
+            'api', 'test', 'env', 'suite', 'doc', 'server', 'loadtest', 'judge', 'report',
           ]).optional().describe('Optional expected document type'),
         },
         annotations: {readOnlyHint: true},
@@ -213,15 +235,27 @@ export function createMmtMcpServer(): McpServer {
       {
         title: 'Run .mmt file',
         description: [
-          'Execute a Multimeter test or API file and return structured pass/fail output, logs, and errors.',
+          'Execute a Multimeter test, API, or suite and return structured pass/fail output, logs, and errors.',
+          'Loads the nearest multimeter.mmt or env.mmt the same way the CLI does, including presets, suite environment, and certificate settings.',
           'ONLY supported way to run .mmt files from Copilot — call this directly when the user asks to run or execute.',
           'Do NOT use testlight CLI, npx, npm install, shell scripts, or node dist/mcp/server.js.',
         ].join(' '),
         inputSchema: {
           file: z.string().describe('Path to the .mmt file to run'),
           workspaceRoot: z.string().optional().describe('Workspace root for relative paths'),
-          env: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
+          env: z.record(z.union([z.string(), z.number(), z.boolean()])).optional()
+              .describe('Env overrides. These win over the env file, preset, and suite environment.'),
+          envFile: z.string().optional()
+              .describe('Env file path. When omitted, the nearest multimeter.mmt or env.mmt is used.'),
+          preset: z.string().optional()
+              .describe('Preset name from the env file. Comma-separated names are applied in order.'),
           inputs: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
+          example: z.string().optional()
+              .describe('API example name, or #n / n for the 1-based example index.'),
+          tag: z.union([z.string(), z.array(z.string())]).optional()
+              .describe('Only run suite items with this tag. Comma-separated names are allowed.'),
+          skipTag: z.union([z.string(), z.array(z.string())]).optional()
+              .describe('Skip suite items with this tag. Comma-separated names are allowed.'),
           quiet: z.boolean().optional().describe('Reduce run logs in the response'),
         },
       },

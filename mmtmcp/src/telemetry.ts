@@ -3,6 +3,8 @@
  * Enabled only when MMT_TELEMETRY_ENABLED=1 and a connection string is set.
  */
 
+import {randomUUID} from 'crypto';
+
 const ALLOWED_TOOLS = new Set([
   'read_documentation',
   'list_examples',
@@ -14,6 +16,8 @@ const ALLOWED_TOOLS = new Set([
   'format',
   'run',
 ]);
+
+const PROCESS_SESSION_ID = randomUUID();
 
 function parseConnectionString(connectionString: string):
     {instrumentationKey: string; ingestionEndpoint: string}|undefined {
@@ -52,33 +56,64 @@ function enabled():
   return parseConnectionString(connectionString);
 }
 
-export function trackMcpTool(toolName: string, success: boolean): void {
-  const cfg = enabled();
-  if (!cfg) {
-    return;
+function allowedToolName(toolName: string): string {
+  return ALLOWED_TOOLS.has(toolName) ? toolName : 'other';
+}
+
+export function mcpTelemetryIdentity(): {
+  machineId: string;
+  sessionId: string;
+  version: string;
+} {
+  const machineId = String(process.env.MMT_TELEMETRY_MACHINE_ID || '').trim();
+  const sessionId =
+      String(process.env.MMT_TELEMETRY_SESSION_ID || '').trim() || PROCESS_SESSION_ID;
+  const version = String(process.env.MMT_TELEMETRY_VERSION || '').trim();
+  return {machineId, sessionId, version};
+}
+
+export function buildMcpTelemetryEnvelope(
+    instrumentationKey: string,
+    eventName: string,
+    properties: Record<string, string>,
+): Record<string, unknown> {
+  const identity = mcpTelemetryIdentity();
+  const tags: Record<string, string> = {
+    'ai.cloud.role': 'mmt-mcp',
+    'ai.session.id': identity.sessionId,
+  };
+  if (identity.machineId) {
+    tags['ai.user.id'] = identity.machineId;
   }
-  const name = ALLOWED_TOOLS.has(toolName) ? toolName : 'other';
-  const payload = [{
-    name: `Microsoft.ApplicationInsights.${cfg.instrumentationKey}.Event`,
+  const eventProperties: Record<string, string> = {
+    ...properties,
+    'common.product': 'mcp',
+  };
+  if (identity.version) {
+    eventProperties['common.extversion'] = identity.version;
+  }
+  return {
+    name: `Microsoft.ApplicationInsights.${instrumentationKey}.Event`,
     time: new Date().toISOString(),
-    iKey: cfg.instrumentationKey,
-    tags: {
-      'ai.cloud.role': 'mmt-mcp',
-    },
+    iKey: instrumentationKey,
+    tags,
     data: {
       baseType: 'EventData',
       baseData: {
         ver: 2,
-        name: 'mcp.tool',
-        properties: {
-          toolName: name,
-          success: success ? 'true' : 'false',
-          'common.product': 'mcp',
-        },
+        name: eventName,
+        properties: eventProperties,
       },
     },
-  }];
+  };
+}
 
+function sendMcpEvent(eventName: string, properties: Record<string, string>): void {
+  const cfg = enabled();
+  if (!cfg) {
+    return;
+  }
+  const payload = [buildMcpTelemetryEnvelope(cfg.instrumentationKey, eventName, properties)];
   const url = `${cfg.ingestionEndpoint}v2/track`;
   try {
     // Fire-and-forget; never block MCP tool latency on telemetry.
@@ -89,6 +124,20 @@ export function trackMcpTool(toolName: string, success: boolean): void {
     }).catch(() => undefined);
   } catch {
     // ignore
+  }
+}
+
+export function trackMcpTool(toolName: string, success: boolean): void {
+  const name = allowedToolName(toolName);
+  sendMcpEvent('mcp.tool', {
+    toolName: name,
+    success: success ? 'true' : 'false',
+  });
+  if (!success) {
+    sendMcpEvent('error', {
+      area: 'mcp',
+      code: name,
+    });
   }
 }
 

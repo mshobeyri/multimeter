@@ -73,7 +73,7 @@ if (logLevel) {
 }
 args.push(command, file);
 if (envFile) {
-  args.push('--env-file', envFile);
+  args.push('--environment-file', envFile);
 }
 if (preset) {
   args.push('--preset', preset);

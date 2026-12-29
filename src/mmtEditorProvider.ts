@@ -17,7 +17,7 @@ import {buildThemeTokenMessage} from './themeTokenColors';
 import {getOnboarding, coachTargetForTask, OnboardingTaskId} from './onboarding';
 import {resolveSourceFormat} from './mmtSourceFormat';
 import {brunoWebviewExtras} from './brunoCollection';
-import {trackEditorOpen} from './telemetry/telemetry';
+import {sendError, trackEditorOpen} from './telemetry/telemetry';
 import {
   EDITOR_LAYOUT_CONTEXT,
   editorLayoutFromYamlPaneSize,
@@ -241,6 +241,17 @@ export class MmtEditorProvider implements vscode.CustomTextEditorProvider {
   public async resolveCustomTextEditor(
       document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel,
       _token: vscode.CancellationToken): Promise<void> {
+    try {
+      await this.resolveCustomTextEditorInner(document, webviewPanel);
+    } catch (err) {
+      sendError('editor', 'open_failed');
+      throw err;
+    }
+  }
+
+  private async resolveCustomTextEditorInner(
+      document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel):
+      Promise<void> {
     // Add this panel to the active panels set
     this.activeWebviewPanels.add(webviewPanel);
     this.setPanelLayout(webviewPanel, this.defaultLayoutFromConfig());

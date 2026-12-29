@@ -1,6 +1,7 @@
 import {
   handleSuiteFileLabelActivate,
   isOpenFileModifier,
+  isTreeRowChromeTarget,
   suiteFileLabelTitle,
 } from './suiteTreeLabelClick';
 
@@ -37,6 +38,10 @@ describe('suiteTreeLabelClick', () => {
     });
     expect(openRelativeFile).toHaveBeenCalledWith('a.mmt');
     expect(suiteFileLabelTitle('a.mmt')).toContain('Ctrl/Cmd+click');
+  });
+
+  it('does not treat missing targets as row chrome', () => {
+    expect(isTreeRowChromeTarget(null)).toBe(false);
   });
 
   it('ignores missing files', () => {

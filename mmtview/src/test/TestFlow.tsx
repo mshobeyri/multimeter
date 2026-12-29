@@ -12,6 +12,7 @@ import {
     TreeFolderArrow,
     treeDragBetweenLineStyle,
 } from "../components/TreeChevron";
+import { bindTreeBoxClick } from "../shared/treeLabelClick";
 
 // Transparent drag image to remove native ghost preview while preserving drop lines
 let dragPreviewEl: HTMLDivElement | null = null;
@@ -539,6 +540,17 @@ const TestFlow: React.FC<TestFlowProps> = ({ testData, update, importValidation 
                         );
                     }
 
+                    const { boxProps } = bindTreeBoxClick({
+                        hostProps: context.itemContainerWithoutChildrenProps,
+                        className: `tree-view-box${(expandable && isOpen && !isFlowDragging) ? ' active' : ''}`,
+                        clickable: expandable,
+                        onActivate: (event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            toggleOpen();
+                        },
+                    });
+
                     return (
                         <TreeDepthContainer
                             context={context}
@@ -551,10 +563,7 @@ const TestFlow: React.FC<TestFlowProps> = ({ testData, update, importValidation 
                             }}
                             onDragEnd={endFlowDrag}
                         >
-                            <div
-                                className={`tree-view-box${(expandable && isOpen && !isFlowDragging) ? ' active' : ''}`}
-                                {...context.itemContainerWithoutChildrenProps}
-                            >
+                            <div {...boxProps}>
                                 {arrow}
                                 <NoTreeInterference>
                                     <div className="field-grow">

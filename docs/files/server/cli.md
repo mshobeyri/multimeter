@@ -5,13 +5,13 @@ Mock server files (`type: server`) are not run directly. They start automaticall
 From a test (via `import` + `run` step):
 
 ```sh
-testlight run path/to/test-with-mock.mmt --env-file env.mmt
+testlight run path/to/test-with-mock.mmt --environment-file env.mmt
 ```
 
 From a suite (via `servers:` or a server item):
 
 ```sh
-testlight run path/to/suite.mmt --env-file env.mmt --preset dev
+testlight run path/to/suite.mmt --environment-file env.mmt --preset dev
 ```
 
 See [Mock servers in tests](./in-tests.md) · [Mock servers in suites](./in-suites.md) · [Testlight](../../features/testlight/index.md)

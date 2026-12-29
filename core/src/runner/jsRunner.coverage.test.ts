@@ -1,4 +1,5 @@
 import {runJSCode} from './jsRunner';
+import * as mmtHelper from './testHelper';
 import {
   AssertionFailedError,
   beginServerSession_,
@@ -258,6 +259,48 @@ describe('jsRunner extra runtime paths', () => {
         runId: `c${i}`,
         logger,
       });
+    }
+  });
+
+  it('does not inject private helper names into generated test JS', async () => {
+    expect(Object.keys(mmtHelper)).not.toEqual(expect.arrayContaining([
+      'displayValue',
+      'emitStep',
+      'ensurePayload',
+      'nextStepIndex',
+      '__mmtJsModuleCache',
+      '__mmtStartedServers',
+    ]));
+    const result = await runJSCode({
+      js: `const displayValue = 7; const emitStep = 8; return displayValue + emitStep;`,
+      title: 'helper-names',
+      runId: 'r-helper-names',
+      logger,
+    });
+    expect(result).toBe(15);
+  });
+
+  it('compiles helper inlining even if CJS interop adds a default key', async () => {
+    const original = Object.getOwnPropertyDescriptor(mmtHelper, 'default');
+    Object.defineProperty(mmtHelper, 'default', {
+      configurable: true,
+      enumerable: true,
+      value: mmtHelper,
+    });
+    try {
+      const result = await runJSCode({
+        js: 'return protocolFromUrl_("https://example.com");',
+        title: 'helper-default',
+        runId: 'r-helper-default',
+        logger,
+      });
+      expect(result).toBe('http');
+    } finally {
+      if (original) {
+        Object.defineProperty(mmtHelper, 'default', original);
+      } else {
+        delete (mmtHelper as {default?: unknown}).default;
+      }
     }
   });
 });

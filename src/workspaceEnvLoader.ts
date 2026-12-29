@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as fs from 'fs';
 import * as path from 'path';
 import * as YAML from 'yaml';
 import {CertificateSettings, DEFAULT_CERT_SETTINGS} from 'mmt-core/data/NetworkData';
@@ -27,7 +28,10 @@ export async function loadWorkspaceEnvFile(
 
   // Try each workspace folder
   for (const folder of workspaceFolders) {
-    const fullPath = path.join(folder.uri.fsPath, envFilePath);
+    const configuredPath = path.join(folder.uri.fsPath, envFilePath);
+    const fallbackPath = path.join(folder.uri.fsPath, 'env.mmt');
+    const fullPath = fs.existsSync(configuredPath) ? configuredPath :
+        (envFilePath !== 'env.mmt' && fs.existsSync(fallbackPath) ? fallbackPath : configuredPath);
     const fileUri = vscode.Uri.file(fullPath);
 
     try {
@@ -134,7 +138,10 @@ export async function refreshWorkspaceCertificatesFromEnvFile(
   const envFilePath = config.get<string>('workspaceEnvFile', 'multimeter.mmt');
 
   for (const folder of workspaceFolders) {
-    const fullPath = path.join(folder.uri.fsPath, envFilePath);
+    const configuredPath = path.join(folder.uri.fsPath, envFilePath);
+    const fallbackPath = path.join(folder.uri.fsPath, 'env.mmt');
+    const fullPath = fs.existsSync(configuredPath) ? configuredPath :
+        (envFilePath !== 'env.mmt' && fs.existsSync(fallbackPath) ? fallbackPath : configuredPath);
     const fileUri = vscode.Uri.file(fullPath);
 
     try {

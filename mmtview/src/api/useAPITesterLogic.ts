@@ -567,20 +567,32 @@ export function useAPITesterLogic({
     // body pane does not jump to the empty/sending state on every Send.
     setApiTestResults(null);
 
-    const protocol = protocolResolver.getEffectiveProtocol(
-      apiRef.current?.protocol as any, apiRef.current?.url);
+    try {
+      const protocol = protocolResolver.getEffectiveProtocol(
+        apiRef.current?.protocol as any, apiRef.current?.url);
 
-    // Remint + cache + wire snapshot (telescope on or off).
-    const req = await buildRequestForSend();
+      // Remint + cache + wire snapshot (telescope on or off).
+      const req = await buildRequestForSend();
 
-    if (protocol === "ws") {
-      const res = await network.send(req);
-      setResponseData(res);
+      if (protocol === "ws") {
+        const res = await network.send(req);
+        setResponseData(res);
+        setResponseRevision(prev => prev + 1);
+        return;
+      }
+
+      await runViaCore({ forSend: true, resolvedRequest: req });
+    } catch (err: any) {
+      setIsSending(false);
+      sendPendingRef.current = false;
+      const message = err?.message || String(err);
+      setResponseData({
+        status: -1,
+        statusText: message,
+        body: message,
+      } as Response);
       setResponseRevision(prev => prev + 1);
-      return;
     }
-
-    await runViaCore({ forSend: true, resolvedRequest: req });
   }, [network, buildRequestForSend, runViaCore]);
 
   const handleCancel = useCallback(async () => {

@@ -14,6 +14,7 @@ export type {EnvVarSource} from 'mmt-core/data/EnvData';
 
 export default class EnvironmentPanel implements vscode.WebviewViewProvider {
   public static readonly viewType = 'multimeter.environment';
+  public onEnvironmentChanged?: () => void;
   private view?: vscode.WebviewView;
 
   constructor(private readonly context: vscode.ExtensionContext) {}
@@ -251,8 +252,7 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
     const environmentVars = this.getWorkspaceEnvironmentVars();
     const presets = this.getWorkspaceEnvironmentPresets();
     const presetSelections = derivePresetSelections(
-        environmentVars.filter(v => !isRuntimeEnvSource(resolveEnvVarSource(v))),
-        presets);
+        this.environmentLayerVars(environmentVars), presets);
     this.view?.webview.postMessage({
       command: 'multimeter.environment.panel.refresh',
       data: environmentVars.map(envVar => {
@@ -266,6 +266,20 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
       presets,
       presetSelections,
     });
+    this.onEnvironmentChanged?.();
+  }
+
+  getPresetStatusSnapshot(): {
+    presets: Record<string, any>;
+    selections: Record<string, string>;
+  } {
+    const presets = this.getWorkspaceEnvironmentPresets();
+    return {
+      presets,
+      selections: derivePresetSelections(
+          this.environmentLayerVars(this.getWorkspaceEnvironmentVars()),
+          presets),
+    };
   }
 
   private async persistWorkspaceEnvironmentVars(environmentVars: EnvVariable[]) {
@@ -274,6 +288,11 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
     const stamped = applyEnvVarLastUpdates(environmentVars, asEnvVarList(stored));
     await this.context.workspaceState.update(
         'multimeter.environment.storage', stamped);
+  }
+
+  private environmentLayerVars(environmentVars: EnvVariable[]): EnvVariable[] {
+    return environmentVars.filter(
+        v => !isRuntimeEnvSource(resolveEnvVarSource(v)));
   }
 
   private getWorkspaceEnvironmentVars(): EnvVariable[] {
@@ -307,7 +326,7 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
     }
   }
 
-  private async applyPreset(presetName: string, envName: string) {
+  async applyPreset(presetName: string, envName: string) {
     const presets = this.getWorkspaceEnvironmentPresets();
     const presetGroup = presets?.[presetName];
     if (!presetGroup) {
@@ -380,7 +399,7 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
         }
 
         await this.context.workspaceState.update(
-            'multimeter.environment.storage', {});
+            'multimeter.environment.storage', []);
         await this.context.workspaceState.update(
             'multimeter.environment.presets', {});
 
@@ -453,6 +472,6 @@ function inferLegacyEnvVarSource(envVar: any): EnvVarSource {
   return 'file';
 }
 
-function resolveEnvVarSource(envVar: EnvVariable): EnvVarSource {
+export function resolveEnvVarSource(envVar: EnvVariable): EnvVarSource {
   return parseEnvVarSource(envVar.source) ?? inferLegacyEnvVarSource(envVar);
 }

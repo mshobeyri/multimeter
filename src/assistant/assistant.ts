@@ -2,6 +2,7 @@ import * as mmtcore from 'mmt-core';
 import {apiParsePack, docHtml, docParsePack, runner} from 'mmt-core';
 import {isBundledSamplePath, readBundledSample} from 'mmt-core/samples/bundledSamples';
 import {runJSCode, setRunnerNetworkConfig} from 'mmt-core/runner/jsRunner';
+import {isRunFailure} from 'mmt-core/runner/runFailure';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import YAML from 'yaml';
@@ -13,6 +14,7 @@ import {
   formatGenerationUnavailableNotice,
 } from './assistantPrompt';
 import {getPreparedConfigFromStorage} from '../mmtAPI/network';
+import {startMockServerFromPath, stopAll} from '../mmtAPI/mockRunner';
 
 export {
   buildAssistantBasePrompt,
@@ -79,7 +81,7 @@ async function handleChatRequest(
         `    **-o**, **--out <file>**         Write result JSON to file\n` +
         `    **-i**, **--input <values...>**  Input variables as key value pairs (repeatable)\n` +
         `    **-e**, **--env <values...>**    Environment variables as key value pairs or key=val (repeatable)\n` +
-        `    **-F**, **--env-file <path>**    Environment file (.mmt/.yaml) to read variables from\n` +
+        `    **-F**, **--environment-file <path>**    Environment file (.mmt/.yaml) to read variables from\n` +
         `    **-P**, **--preset <name>**      Preset from env file (repeatable; e.g. runner.dev or group.name)\n` +
         `    **-x**, **--example <name|#n>**  Run a named example (matches \`name\`) or numeric index (#1 = first)\n` +
         `    **--print-js**                   Print generated JS before executing\n\n` +
@@ -87,7 +89,7 @@ async function handleChatRequest(
         `    **-s**, **--stages**             Include stage headers as comments when stages exist\n` +
         `    **-i**, **--input <values...>**\n` +
         `    **-e**, **--env <values...>**\n` +
-        `    **-F**, **--env-file <path>**\n` +
+        `    **-F**, **--environment-file <path>**\n` +
         `    **-P**, **--preset <name>** (repeatable)\n` +
         `    **-x**, **--example <name|#n>**\n\n` +
         `  \`/doc <file>\`              Generate documentation from a doc .mmt\n` +
@@ -116,11 +118,17 @@ async function handleChatRequest(
       if (request.command === 'run') {
         const {runFileOptions, outFile, printJs} =
             await parseAssistantRunArgs(projectRoot, request.prompt || '', context);
-        runFileOptions.jsRunner = runJSCode;
-        
-        // Apply certificate settings from workspace storage
+        const envVars = runFileOptions.envvar || {};
+        const serverRunner = async (_alias: string, serverPath: string): Promise<() => void> => {
+          return startMockServerFromPath(serverPath, envVars);
+        };
+        runFileOptions.serverRunner = serverRunner;
+        runFileOptions.jsRunner = (ctx) => runJSCode({
+          ...ctx,
+          serverRunner: ctx.serverRunner || serverRunner,
+        });
+
         try {
-          const envVars = runFileOptions.envvar || {};
           const netConfig = getPreparedConfigFromStorage(
               context, envVars, runFileOptions.filePath);
           setRunnerNetworkConfig(netConfig);
@@ -128,7 +136,12 @@ async function handleChatRequest(
           // Continue without certificates if loading fails
         }
         
-        const runOutcome = await runner.runFile(runFileOptions as any);
+        let runOutcome;
+        try {
+          runOutcome = await runner.runFile(runFileOptions as any);
+        } finally {
+          stopAll();
+        }
         const {js, result, displayName, docType, exampleName, exampleIndex} =
             runOutcome as any;
 
@@ -156,8 +169,8 @@ async function handleChatRequest(
         // Separate assertion/check failures from actual errors.
         // Full run logs stay in the Multimeter Output channel, not chat.
         const allErrors: string[] = result.errors || [];
-        const failures = allErrors.filter((e: string) => /[\u00D7].*failed/.test(e));
-        const errors = allErrors.filter((e: string) => !/[\u00D7].*failed/.test(e));
+        const failures = allErrors.filter((e: string) => isRunFailure(e));
+        const errors = allErrors.filter((e: string) => !isRunFailure(e));
         const failuresBlock = failures.length ?
             ['Failures:', ...failures.map((e: any) => ` - ${e}`)].join('\n') :
             '';

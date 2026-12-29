@@ -3,6 +3,10 @@ import {TelemetryReporter} from '@vscode/extension-telemetry';
 
 import {TELEMETRY_CONNECTION_STRING} from './connectionString';
 import {
+  convertDirectionFromKind,
+  type ConvertDirection,
+} from './convertDirection';
+import {
   analyzeMmtFeatures,
   boolString,
   type FeatureFlags,
@@ -52,7 +56,9 @@ export function initTelemetry(context: vscode.ExtensionContext): void {
     reporter = undefined;
   }
 
-  sendEvent('extension.activate');
+  // Always pass a properties object. VS Code only attaches version/OS/machine
+  // fields when the event has a properties bag.
+  sendEvent('extension.activate', {});
 }
 
 export function sendEvent(
@@ -64,7 +70,7 @@ export function sendEvent(
     return;
   }
   try {
-    reporter.sendTelemetryEvent(eventName, properties, measurements);
+    reporter.sendTelemetryEvent(eventName, properties || {}, measurements);
   } catch {
     // Never let telemetry break the extension.
   }
@@ -166,13 +172,27 @@ export function trackRunSuite(params: {
   );
 }
 
+export type {ConvertDirection};
+export {convertDirectionFromKind};
+
 export function trackConvert(params: {
-  direction: 'from_postman'|'from_openapi'|'to_postman';
+  direction: ConvertDirection;
   success: boolean;
 }): void {
   sendEvent(`convert.${params.direction}`, {
     success: boolString(params.success),
   });
+}
+
+export function trackConvertFromKind(
+    sourceKind: string|undefined,
+    success: boolean,
+): void {
+  const direction = convertDirectionFromKind(sourceKind);
+  if (!direction) {
+    return;
+  }
+  trackConvert({direction, success});
 }
 
 export function trackMcpTool(toolName: string, success: boolean): void {

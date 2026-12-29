@@ -21,6 +21,7 @@ Use the History panel to review what was sent, what came back, and how long it t
 
 ## Panel controls
 - Filter/search (when available): narrow the list by method, status, or text
+- Replay: hover a request row to show the restart icon before the timestamp. Click it to create a `type: api` file in Temp Files from that HTTP, GraphQL, gRPC, WebSocket, or mock request
 - Delete: remove a single history entry
 - Clear History: remove all entries
 

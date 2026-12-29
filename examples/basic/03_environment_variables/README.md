@@ -21,7 +21,7 @@ A simple environment file with one plain variable. There are no presets in this 
 
 ```sh
 npx testlight run examples/basic/03_environment_variables/get_json.mmt \
-  --env-file examples/basic/03_environment_variables/multimeter.mmt
+  --environment-file examples/basic/03_environment_variables/multimeter.mmt
 ```
 
 Override the variable directly:

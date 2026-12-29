@@ -1,6 +1,6 @@
 # Environment variables on the CLI
 
-Use `-F` / `--env-file` and `-P` / `--preset` to load variables from an env file, then override with `-e`:
+Use `-F` / `--environment-file` and `-P` / `--preset` to load variables from an env file, then override with `-e`:
 
 ```sh
 testlight run tests/login.mmt -F env.mmt -P runner.dev

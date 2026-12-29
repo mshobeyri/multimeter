@@ -16,4 +16,4 @@ This example starts a local mock server with `protocol: https` and `connection.m
 npx testlight run examples/professional/05_tls_mock_server/test/secure_health_test.mmt
 ```
 
-The runner discovers the nearest `env.mmt` automatically. You can still pass `--env-file examples/professional/05_tls_mock_server/env.mmt` explicitly if you prefer.
+The runner discovers the nearest `env.mmt` automatically. You can still pass `--environment-file examples/professional/05_tls_mock_server/env.mmt` explicitly if you prefer.

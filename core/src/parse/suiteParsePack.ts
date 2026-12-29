@@ -192,6 +192,9 @@ export function splitSuiteGroups(items: string[], mode?: SuiteMode): string[][] 
   }
 
   if (current.length === 0) {
+    if (groups.length === 0) {
+      return [];
+    }
     throw new ValidationError('Suite.items cannot end with "then"');
   }
   groups.push(current);

@@ -23,6 +23,7 @@ import HistoryPanel from './panels/HistoryPanel';
 import MockServerPanel from './panels/MockServerPanel';
 import StartPanel, {openSimplePostRequest} from './panels/StartPanel';
 import {initOnboarding, OnboardingController, getOnboarding} from './onboarding';
+import {registerPresetStatusBar} from './presetStatusBar';
 import {registerRunFileDecoration} from './runFileDecoration';
 import {registerRunStatusBar} from './runStatusBar';
 import TempFilesPanel from './panels/TempFilesPanel';
@@ -64,6 +65,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   registerRunStatusBar(context);
   registerRunFileDecoration(context);
+  registerPresetStatusBar(context, environmentPanel);
 
   setupChatParticipants(context);
   registerMcpProvider(context);
@@ -156,6 +158,18 @@ function registerEditorProvider(
       vscode.commands.registerCommand('multimeter.sendRequest', () => {
         mmtviewPanel.postToActivePanel({command: 'sendRequest'});
       }));
+  context.subscriptions.push(vscode.commands.registerCommand(
+      'multimeter.runFile', async (uri?: vscode.Uri) => {
+        const targetUri = resolveMmtTargetUri(uri);
+        if (!targetUri) {
+          vscode.window.showErrorMessage('Please select a Multimeter file to run');
+          return;
+        }
+        await vscode.commands.executeCommand(
+            'vscode.openWith', targetUri, mmtViewTypeForUri(targetUri),
+            {preview: false});
+        await mmtviewPanel.runOpenedDocument(targetUri);
+      }));
 }
 
 function registerSidePanels(
@@ -186,7 +200,7 @@ function registerSidePanels(
       'multimeter.environment', environmentPanel,
       {webviewOptions: {retainContextWhenHidden: true}}));
 
-  const historyPanel = new HistoryPanel(context);
+  const historyPanel = new HistoryPanel(context, historyManager);
   context.subscriptions.push(vscode.window.registerWebviewViewProvider(
       'multimeter.history', historyPanel,
       {webviewOptions: {retainContextWhenHidden: true}}));

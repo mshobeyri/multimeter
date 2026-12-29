@@ -1,57 +1,58 @@
-import React, { useCallback, useRef } from 'react';
-import type {ReportFormat} from 'mmt-core/data/CommonData';
-import { PrimaryButtonFace } from '../components/PrimaryButton';
+import React from 'react';
+import type { ReportFormat } from 'mmt-core/data/CommonData';
+import PopupMenu, { usePopupMenu } from '../components/PopupMenu';
+import PrimaryButton from '../components/PrimaryButton';
+import { REPORT_EXPORT_FORMATS } from './reportRunMenu';
 
-export type {ReportFormat};
+export type { ReportFormat };
 
 interface ExportReportButtonProps {
   disabled?: boolean;
   onExport: (format: ReportFormat) => void;
 }
 
-const ExportReportButton: React.FC<ExportReportButtonProps> = ({ disabled, onExport }) => {
-  const selectRef = useRef<HTMLSelectElement>(null);
+const EXPORT_MENU_WIDTH = 200;
 
-  const handleChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-    const format = e.target.value as ReportFormat;
-    if (format) {
-      onExport(format);
-    }
-    if (selectRef.current) {
-      selectRef.current.value = '';
-    }
-  }, [onExport]);
+const ExportReportButton: React.FC<ExportReportButtonProps> = ({ disabled, onExport }) => {
+  const menu = usePopupMenu({ width: EXPORT_MENU_WIDTH });
 
   return (
     <div
       className={`export-report-button${disabled ? ' is-disabled' : ''}`}
       style={{ position: 'relative', display: 'inline-flex' }}
     >
-      <PrimaryButtonFace icon="export" disabled={disabled}>
-        Export
-      </PrimaryButtonFace>
-      <select
-        ref={selectRef}
+      <PrimaryButton
+        ref={menu.triggerRef}
+        icon="export"
         disabled={disabled}
-        onChange={handleChange}
-        defaultValue=""
         title="Export test report"
         aria-label="Export test report"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          opacity: 0,
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          width: '100%',
-          height: '100%',
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={() => {
+          if (disabled) {
+            return;
+          }
+          menu.toggle();
         }}
       >
-        <option value="junit">JUnit XML</option>
-        <option value="mmt">MMT Report</option>
-        <option value="html">HTML</option>
-        <option value="md">Markdown</option>
-        <option value="md-detailed">Markdown (detailed)</option>
-      </select>
+        Export
+      </PrimaryButton>
+      {menu.open && menu.position ? (
+        <PopupMenu
+          position={menu.position}
+          items={REPORT_EXPORT_FORMATS.map(({ value, label }) => ({
+            label,
+            onClick: () => onExport(value),
+          }))}
+          menuRef={menu.menuRef}
+          portal
+          onClose={menu.close}
+          className="popup-menu report-status-filter-menu"
+          itemClassName="menu-item"
+        />
+      ) : null}
     </div>
   );
 };

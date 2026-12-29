@@ -5,6 +5,7 @@ import TreeRowActions from '../../components/TreeRowActions';
 import { areSuiteTreeRowPropsEqual } from './suiteTreeRowMemo';
 import { StatusGlyph, SuiteKindIcon } from '../../components/StatusGlyph';
 import { TreeDepthContainer } from '../../components/TreeChevron';
+import { bindTreeBoxClick, TREE_VIEW_BOX_ROW_CLASS } from './suiteTreeLabelClick';
 
 export type SuiteTestGroupItemData = {
   type: 'group' | 'root' | 'import-group';
@@ -62,32 +63,24 @@ const SuiteTestGroupItem: React.FC<SuiteTestGroupItemProps> = ({
       ? statusIconFor(status)
       : null;
 
+  const { boxProps, labelProps } = bindTreeBoxClick({
+    hostProps: context?.itemContainerWithoutChildrenProps,
+    className: TREE_VIEW_BOX_ROW_CLASS,
+    clickable: true,
+    title: 'Click to expand',
+    onActivate: (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      context?.toggleExpandedState?.();
+    },
+  });
+
   return (
     <TreeDepthContainer context={context} depth={depth} baseDepth={0}>
-      <div
-        className="tree-view-box tree-view-box-row"
-        {...context.itemContainerWithoutChildrenProps}
-      >
+      <div {...boxProps}>
         <div className="tree-view-box-row-arrow">{arrow}</div>
         <div className="tree-view-box-row-main">
-          <div
-            className="tree-view-box-row-label tree-view-box-row-label-link"
-            title="Click to expand"
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              context?.toggleExpandedState?.();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                e.stopPropagation();
-                context?.toggleExpandedState?.();
-              }
-            }}
-          >
+          <div {...labelProps}>
             {statusIcon && (
               <StatusGlyph
                 icon={statusIcon.icon}

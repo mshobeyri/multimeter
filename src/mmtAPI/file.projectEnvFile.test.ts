@@ -54,6 +54,18 @@ describe('resolveProjectRootEnvFilePath', () => {
     expect(resolveProjectRootEnvFilePath(currentFile)).toBe(envFile);
   });
 
+  it('returns env.mmt when that is the nearest project env file', () => {
+    const projectRoot = path.join(tmpRoot, 'project');
+    const testsDir = path.join(projectRoot, 'test');
+    fs.mkdirSync(testsDir, {recursive: true});
+    const envFile = path.join(projectRoot, 'env.mmt');
+    fs.writeFileSync(envFile, 'type: env\n');
+    const currentFile = path.join(testsDir, 'login.mmt');
+    fs.writeFileSync(currentFile, 'type: test\n');
+
+    expect(resolveProjectRootEnvFilePath(currentFile)).toBe(envFile);
+  });
+
   it('uses the configured workspace env file when no multimeter.mmt is found', () => {
     const projectRoot = path.join(tmpRoot, 'examples');
     const testsDir = path.join(projectRoot, 'tests');

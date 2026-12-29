@@ -159,6 +159,114 @@ describe('runner suite', () => {
 
     expect(res.result.success).toBe(false);
   });
+
+  it('keeps parallel setenv values on each child and merges them for the next stage', async () => {
+    const {runJSCode} = await import('./jsRunner.js');
+    const files: Record<string, string> = {
+      '/tmp/iso/suite.mmt': 'type: suite\nitems:\n  - a.mmt\n  - b.mmt\n  - then\n  - c.mmt\n',
+      '/tmp/iso/a.mmt': [
+        'type: test',
+        'title: A',
+        'steps:',
+        '  - setenv:',
+        '      token: alpha',
+        '  - delay: 40',
+        '  - check: e:token == alpha',
+        '',
+      ].join('\n'),
+      '/tmp/iso/b.mmt': [
+        'type: test',
+        'title: B',
+        'steps:',
+        '  - setenv:',
+        '      token: beta',
+        '  - delay: 40',
+        '  - check: e:token == beta',
+        '',
+      ].join('\n'),
+      '/tmp/iso/c.mmt': [
+        'type: test',
+        'title: C',
+        'steps:',
+        '  - check: e:token == beta',
+        '',
+      ].join('\n'),
+    };
+
+    const res = await runFile({
+      fileType: 'path',
+      file: '/tmp/iso/suite.mmt',
+      filePath: '/tmp/iso/suite.mmt',
+      fileLoader: async (p: string) => files[p] || '',
+      jsRunner: (ctx: any) => runJSCode(ctx),
+      logger: () => {},
+    } as any);
+
+    expect(res.result.success).toBe(true);
+  });
+
+  it('lets a sequential suite item read setenv from the previous item', async () => {
+    const {runJSCode} = await import('./jsRunner.js');
+    const files: Record<string, string> = {
+      '/tmp/seq/suite.mmt': 'type: suite\nmode: sequential\nitems:\n  - a.mmt\n  - b.mmt\n',
+      '/tmp/seq/a.mmt': 'type: test\ntitle: A\nsteps:\n  - setenv:\n      token: from-a\n',
+      '/tmp/seq/b.mmt': 'type: test\ntitle: B\nsteps:\n  - check: e:token == from-a\n',
+    };
+
+    const res = await runFile({
+      fileType: 'path',
+      file: '/tmp/seq/suite.mmt',
+      filePath: '/tmp/seq/suite.mmt',
+      fileLoader: async (p: string) => files[p] || '',
+      jsRunner: (ctx: any) => runJSCode(ctx),
+      logger: () => {},
+    } as any);
+
+    expect(res.result.success).toBe(true);
+  });
+
+  it('generates each parallel test from its own imports', async () => {
+    const {runJSCode} = await import('./jsRunner.js');
+    const files: Record<string, string> = {
+      '/tmp/imp/suite.mmt': 'type: suite\nitems:\n  - a.mmt\n  - b.mmt\n',
+      '/tmp/imp/a.mmt': [
+        'type: test',
+        'title: A',
+        'import:',
+        '  rows: a.csv',
+        'steps:',
+        '  - delay: 20',
+        '  - check: ${rows[0].name} == alpha',
+        '',
+      ].join('\n'),
+      '/tmp/imp/b.mmt': [
+        'type: test',
+        'title: B',
+        'import:',
+        '  rows: b.csv',
+        'steps:',
+        '  - delay: 20',
+        '  - check: ${rows[0].name} == beta',
+        '',
+      ].join('\n'),
+      '/tmp/imp/a.csv': 'name\nalpha\n',
+      '/tmp/imp/b.csv': 'name\nbeta\n',
+    };
+
+    const res = await runFile({
+      fileType: 'path',
+      file: '/tmp/imp/suite.mmt',
+      filePath: '/tmp/imp/suite.mmt',
+      fileLoader: async (p: string) => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        return files[p] || '';
+      },
+      jsRunner: (ctx: any) => runJSCode(ctx),
+      logger: () => {},
+    } as any);
+
+    expect(res.result.success).toBe(true);
+  });
 });
 
 describe('suite bundle runner nested suite', () => {

@@ -132,8 +132,8 @@ const PrimaryButton = forwardRef<HTMLButtonElement, PrimaryButtonProps>(
 export default PrimaryButton;
 
 /**
- * Non-interactive face that matches PrimaryButton look (e.g. under an
- * invisible `<select>` overlay for format pickers).
+ * Non-interactive face that matches PrimaryButton look (e.g. under a
+ * custom popup trigger).
  */
 export function PrimaryButtonFace({
   children,

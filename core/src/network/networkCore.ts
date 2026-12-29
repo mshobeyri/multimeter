@@ -8,6 +8,7 @@
 //   httpAgents.ts           — keep-alive agents + Connections panel tracking
 //   httpErrors.ts           — TLS/network error classification & formatting
 //   httpSend.ts             — axios / HTTP2 / native HTTPS send
+//   tlsHttpSend.ts          — HTTPS over tls.connect for debug-host hangs
 //   localMmtDevTransport.ts — in-process local.mmt.dev (HTTP + WS echo)
 //   wsCore.ts               — WebSocket one-shot + live connection registry
 //   localTestServer.ts      — shared local.mmt.dev / test.mmt.dev handlers

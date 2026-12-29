@@ -3,7 +3,7 @@
   "publisher": "mshobeyri",
   "displayName": "Multimeter – REST Client & API Testing",
   "description": "AI-powered REST Client and API testing in VS Code. Git-native alternative to Postman.",
-  "version": "1.53.1",
+  "version": "1.54.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/mshobeyri/multimeter.git"
@@ -401,49 +401,29 @@
       },
       {
         "command": "multimeter.mmt.show.yaml",
-        "title": "YAML only",
-        "category": "Multimeter",
-        "icon": {
-          "light": "res/layout-yaml-light.svg",
-          "dark": "res/layout-yaml-dark.svg"
-        }
+        "title": "◧ YAML only",
+        "category": "Multimeter"
       },
       {
         "command": "multimeter.mmt.show.ui",
-        "title": "UI only",
-        "category": "Multimeter",
-        "icon": {
-          "light": "res/layout-ui-light.svg",
-          "dark": "res/layout-ui-dark.svg"
-        }
+        "title": "◨ UI only",
+        "category": "Multimeter"
       },
 
       {
         "command": "multimeter.mmt.layout.global.full",
-        "title": "Global YAML and UI",
-        "category": "Multimeter",
-        "icon": {
-          "light": "res/layout-split-light.svg",
-          "dark": "res/layout-split-dark.svg"
-        }
+        "title": "◫ Global YAML and UI",
+        "category": "Multimeter"
       },
       {
         "command": "multimeter.mmt.layout.global.yaml",
-        "title": "Global YAML only",
-        "category": "Multimeter",
-        "icon": {
-          "light": "res/layout-yaml-light.svg",
-          "dark": "res/layout-yaml-dark.svg"
-        }
+        "title": "◧ Global YAML only",
+        "category": "Multimeter"
       },
       {
         "command": "multimeter.mmt.layout.global.ui",
-        "title": "Global UI only",
-        "category": "Multimeter",
-        "icon": {
-          "light": "res/layout-ui-light.svg",
-          "dark": "res/layout-ui-dark.svg"
-        }
+        "title": "◨ Global UI only",
+        "category": "Multimeter"
       },
       {
         "command": "multimeter.mmt.layout.settings",
@@ -453,12 +433,8 @@
       },
       {
         "command": "multimeter.mmt.show.full",
-        "title": "YAML and UI",
-        "category": "Multimeter",
-        "icon": {
-          "light": "res/layout-split-light.svg",
-          "dark": "res/layout-split-dark.svg"
-        }
+        "title": "◫ YAML and UI",
+        "category": "Multimeter"
       },
       {
         "command": "multimeter.mmt.show.as.text",
@@ -495,6 +471,12 @@
         "title": "Send Request",
         "category": "Multimeter",
         "icon": "$(send)"
+      },
+      {
+        "command": "multimeter.runFile",
+        "title": "Run",
+        "category": "Multimeter",
+        "icon": "$(play)"
       },
       {
         "command": "multimeter.getStarted.reset",
@@ -877,6 +859,11 @@
       ],
       "explorer/context": [
         {
+          "command": "multimeter.runFile",
+          "when": "resourceExtname == .mmt || resourceExtname == .http || resourceExtname == .https || resourceExtname == .bru || resourceExtname == .bruno",
+          "group": "navigation@0"
+        },
+        {
           "command": "multimeter.convert.toMmt",
           "when": "resourceExtname =~ /\\.(json|yaml|yml|xml|wsdl|http|https|bru|bruno)$/i",
           "group": "navigation@50"
@@ -906,6 +893,10 @@
         },
         {
           "command": "multimeter.getStarted.reset"
+        },
+        {
+          "command": "multimeter.runFile",
+          "when": "resourceExtname == .mmt || resourceExtname == .http || resourceExtname == .https || resourceExtname == .bru || resourceExtname == .bruno"
         },
         {
           "command": "multimeter.convert.toMmt"

@@ -20,6 +20,12 @@ import {
   type SuiteParallelGate,
 } from './suiteParallel';
 import {beginServerSession_, clearTestCallCache_, endServerSession_, ensureServerStarted_} from '../runner/testHelper';
+import {
+  cloneEnvStore,
+  mergeEnvStoreChanges,
+  plainEnvValuesForClone,
+  type EnvStore,
+} from '../env/envStore';
 
 function resolveSuitePath(targetPath: string, baseFilePath: string, options: RunFileOptions): string {
   return resolveRelativeTo(targetPath, baseFilePath, options.projectRoot);
@@ -289,9 +295,8 @@ async function runSuiteBundleNode(params: {
       id,
     });
 
-    // Children share the parent process EnvStore (same object). setenv mutates
-    // that store so later items in this run see updates; other top-level runs
-    // keep separate stores.
+    // Sequential children share the parent EnvStore so a later item sees
+    // setenv. Parallel children receive their own store from the caller.
     const childRunOptions: RunFileOptions = {
       ...options,
       file: childRawText,
@@ -494,16 +499,29 @@ async function runSuiteGroup(params: {
     }
   }
 
-  const results = await Promise.all(otherChildren.map(async (child) => {
+  const parentStore = options.envStore;
+  const envSnapshot = isParallel && parentStore ?
+      plainEnvValuesForClone(parentStore.values) :
+      undefined;
+  const childStores: Array<EnvStore|undefined> = [];
+
+  const results = await Promise.all(otherChildren.map(async (child, childIndex) => {
     if (options.abortSignal?.aborted) {
       return {success: false, threw: false, cancelled: true, status: 'failed' as SuiteStepStatus};
+    }
+
+    let childOptions = options;
+    if (isParallel && parentStore) {
+      const childStore = cloneEnvStore(parentStore);
+      childStores[childIndex] = childStore;
+      childOptions = {...options, envStore: childStore};
     }
 
     if (child.kind === 'test' || child.kind === 'api' || child.kind === 'suite') {
       return await runSuiteBundleNode({
         node: child,
         bundle,
-        options,
+        options: childOptions,
         runFile,
         suiteLogger,
         baseFileLoader,
@@ -516,7 +534,7 @@ async function runSuiteGroup(params: {
       const childGroup = await runSuiteGroup({
         node: child,
         bundle,
-        options,
+        options: childOptions,
         runFile,
         suiteLogger,
         baseFileLoader,
@@ -545,6 +563,14 @@ async function runSuiteGroup(params: {
 
     return {success: true, threw: false, cancelled: false, status: 'passed' as SuiteStepStatus};
   }));
+
+  if (isParallel && parentStore && envSnapshot) {
+    for (const childStore of childStores) {
+      if (childStore) {
+        mergeEnvStoreChanges(parentStore, envSnapshot, childStore);
+      }
+    }
+  }
 
   const groupHadAnyFailure = serverStatuses.includes('invalid') || results.some(r => !r || !r.success);
   const groupThrew = results.some(r => !!r && r.threw === true);
@@ -652,24 +678,6 @@ export async function executeSuiteBundle(params: {
 
   const resolvedFilter = activeTagFilter(effectiveOptions, bundle);
   effectiveOptions = {...effectiveOptions, tagFilter: resolvedFilter};
-
-  // Mirror setenv into the shared process store (belt-and-suspenders with
-  // setenv_ mutating envVariables in-process). Nested suites inherit the store.
-  if (shouldEmitSuiteRunEvents && effectiveOptions.envStore) {
-    const processEnv = effectiveOptions.envStore.values;
-    const downstreamReporter = effectiveOptions.reporter;
-    effectiveOptions = {
-      ...effectiveOptions,
-      reporter: (message: RunReporterMessage): void => {
-        const event = message as any;
-        if (event && event.scope === 'setenv' && event.variables &&
-            typeof event.variables === 'object') {
-          Object.assign(processEnv, event.variables);
-        }
-        downstreamReporter && downstreamReporter(message);
-      },
-    };
-  }
 
   const suiteDisplayName =
       (typeof bundle.rootTitle === 'string' && bundle.rootTitle.trim()) ?

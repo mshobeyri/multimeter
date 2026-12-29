@@ -3,7 +3,7 @@
 Use `testlight run` to run a load test from the command line or CI:
 
 ```sh
-testlight run path/to/loadtest.mmt --env-file env.mmt --preset perf
+testlight run path/to/loadtest.mmt --environment-file env.mmt --preset perf
 ```
 
 Generate a report explicitly:

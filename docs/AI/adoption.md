@@ -56,7 +56,7 @@ For dynamic tokens and transforms:
 
 - API / test `setenv` from response fields
 - Test step chains with `call`, plus `js` helpers (`setenv_`, crypto, custom transforms)
-- Env presets and CLI `-e` / `--env-file` / `$NAME` OS secrets
+- Env presets and CLI `-e` / `--environment-file` / `$NAME` OS secrets
 
 ### CI/CD, secrets, and reporting
 
@@ -66,7 +66,7 @@ Multimeter is Git-native and CI-first:
 - GitHub Action: `mshobeyri/testlight-action` (pin a version in production CI)
 - Azure Pipelines: `Testlight@1`
 - Reports: **JUnit XML**, HTML, Markdown, MMT (`--report` / suite `export:`)
-- Secrets: pipeline env vars, `--env-file`, `-e KEY=VALUE`, env `$NAME` passthrough
+- Secrets: pipeline env vars, `--environment-file`, `-e KEY=VALUE`, env `$NAME` passthrough
 
 Example: `examples/professional/09_ci_pipelines/`. JUnit: `docs/files/report/junit.md`.
 

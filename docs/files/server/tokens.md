@@ -29,7 +29,7 @@ In the YAML editor, type `${` to get autocomplete for `url.`, `body.`, `header.`
 
 ### Environment, random, and current tokens
 
-Mock responses use the same dynamic tokens as APIs and tests. Values are resolved when the mock handles a request, using the active environment (VS Code Environment panel, suite `environment`, or CLI `--env-file` / `-e`):
+Mock responses use the same dynamic tokens as APIs and tests. Values are resolved when the mock handles a request, using the active environment (VS Code Environment panel, suite `environment`, or CLI `--environment-file` / `-e`):
 
 | Token | Example | Description |
 |-------|---------|-------------|
@@ -57,7 +57,7 @@ endpoints:
       greeting: "Hello from <<e:env_name>>"
 ```
 
-Set `mock_port` / `mock_protocol` (and other vars) in the Environment panel, a suite `environment`, or via CLI `--env-file` / `-e`.
+Set `mock_port` / `mock_protocol` (and other vars) in the Environment panel, a suite `environment`, or via CLI `--environment-file` / `-e`.
 
 While typing an incomplete token such as `protocol: e:`, YAML may temporarily parse it as a nested map — Multimeter treats that as a validation error instead of crashing the editor.
 

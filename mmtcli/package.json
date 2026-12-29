@@ -1,6 +1,6 @@
 {
   "name": "mmt-testlight",
-  "version": "1.53.1",
+  "version": "1.54.1-pre",
   "description": "AI-powered REST Client and Git-native API testing CLI for YAML .mmt files. Same tests in VS Code and CI. Alternative to Postman.",
   "license": "Apache-2.0",
   "private": false,
@@ -37,7 +37,7 @@
     "dev": "tsx src/cli.ts --help",
     "clean": "rimraf dist",
     "pkg": "rimraf dist-cjs && npm run build:pkg-bundle && bash ../scripts/build-binaries.sh",
-    "test": "echo \"(no tests yet)\""
+    "test": "npm test --prefix .. -- mmtcli/src"
   },
   "pkg": {
     "compress": "Brotli",

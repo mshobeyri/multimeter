@@ -5,7 +5,7 @@
 No API key. Custom User-Agent. See [`multimeter/README.md`](./multimeter/README.md) for run instructions, coverage, and layout.
 
 ```sh
-npx testlight run multimeter/suite.mmt --env-file multimeter/multimeter.mmt
+npx testlight run multimeter/suite.mmt --environment-file multimeter/multimeter.mmt
 ```
 
 ## License

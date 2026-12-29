@@ -59,18 +59,21 @@ export function prepareTestRun(
 
 export async function generateTestJs(opts: GenerateJsOptions): Promise<string> {
   const {rawText, name, inputs, envVars, fileLoader, filePath, projectRoot, isExternal} = opts;
-  JSer.setFileLoader(async (p: string) => {
+  const generationLoader = async (p: string) => {
     try {
       const t = await fileLoader(p);
       return typeof t === 'string' ? t : '';
     } catch {
       return '';
     }
-  });
+  };
   // Use strict parsing for the root test file to surface YAML/validation errors.
   const sourceFilePath = filePath || '';
   const test = parseTestForRun(rawText, sourceFilePath, true);
-  let js = await JSer.rootTestToJsfunc({test, name, inputs, envVars, filePath, projectRoot, isExternal});
+  let js = await JSer.rootTestToJsfunc({
+    test, name, inputs, envVars, filePath, projectRoot, isExternal,
+    fileLoader: generationLoader,
+  });
   const anyJSer: any = JSer as any;
   if (anyJSer.variableReplacer &&
       typeof anyJSer.variableReplacer === 'function') {

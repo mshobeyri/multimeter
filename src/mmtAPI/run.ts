@@ -1,9 +1,9 @@
-import {runner, suiteBundle, runConfig, runFileCache} from 'mmt-core';
+import {runner, suiteBundle, runFileCache} from 'mmt-core';
 import {createRunPauseGate, type FileLoader, type RunPauseGate} from 'mmt-core/runner/runConfig';
+import {resolveHostRunEnv} from 'mmt-core/runner/hostRunSetup';
 import type {SuiteEnvironment} from 'mmt-core/data/SuiteData';
 import {buildApiTesterResponse} from 'mmt-core/runner/apiRunResult';
 import {LogLevel} from 'mmt-core/data/CommonData';
-import {findProjectRootSync} from 'mmt-core/util/fileHelper';
 import {isBundledSamplePath} from 'mmt-core/samples/bundledSamples';
 import {generateJunitXml} from 'mmt-core/report/junitXml';
 import {generateMmtReport} from 'mmt-core/report/mmtReport';
@@ -17,7 +17,12 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-import {readRelativeFileContent, readRelativeFileBinary} from './file';
+import {
+  findProjectRoot,
+  readRelativeFileContent,
+  readRelativeFileBinary,
+  resolveProjectRootEnvFilePath,
+} from './file';
 import {getCachedSuiteHierarchy, stampFile} from './suiteHierarchyCache';
 import {
   acquireSuiteSession,
@@ -26,7 +31,7 @@ import {
 } from './suiteFileStore';
 import {getPanelId} from './panelId';
 import {startMockServerFromPath} from './mockRunner';
-import {prepareNetworkConfigForFile, parseEnvFileForRun, resolveWorkspaceEnvFilePath} from './network';
+import {prepareNetworkConfigForFile} from './network';
 import {onRunStarted, onRunFinished, setRunPaused} from '../runStatusBar';
 import {keepMmtEditor} from '../keepEditor';
 import {getOnboarding} from '../onboarding';
@@ -52,37 +57,6 @@ const logOutputChannel =
 
 function hostSuiteParallel(): number {
   return resolveHostSuiteParallel(() => os.cpus().length);
-}
-
-function findWorkspaceProjectRoot(): string|undefined {
-  const folders = vscode.workspace.workspaceFolders;
-  if (!folders || folders.length === 0) {
-    return undefined;
-  }
-  const wsRoot = folders[0].uri.fsPath;
-  const markerPath = path.join(wsRoot, 'multimeter.mmt');
-  if (fs.existsSync(markerPath)) {
-    return wsRoot;
-  }
-  return undefined;
-}
-
-/**
- * Find the project root by walking up from startPath looking for multimeter.mmt.
- * Returns the directory containing multimeter.mmt, or undefined if not found.
- */
-function findProjectRoot(startPath: string): string | undefined {
-  return findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join) ?? findWorkspaceProjectRoot();
-}
-
-function workspaceEnvFilePath(projectRoot?: string): string|undefined {
-  if (!projectRoot) {
-    return undefined;
-  }
-  const envRel = vscode.workspace.getConfiguration('multimeter')
-                     .get<string>('workspaceEnvFile', 'multimeter.mmt') ||
-      'multimeter.mmt';
-  return path.isAbsolute(envRel) ? envRel : path.join(projectRoot, envRel);
 }
 
 type ActiveRunUi = {
@@ -245,16 +219,18 @@ async function resolveSuiteEnvVars(params: {
   if (!suiteEnv) {
     return baseEnvVars;
   }
-  return await runConfig.resolveDocumentEnvVars({
-    documentEnv: suiteEnv,
+  const resolved = await resolveHostRunEnv({
+    rawText: '',
     filePath: suiteFilePath,
     projectRoot,
     baseEnvVars,
     manualEnvvars: {},
     fileLoader: params.fileLoader,
-    logger: logToOutput,
+    logger: (level, message) => logToOutput(level as LogLevel, message),
     cliOverridesSuiteEnv: false,
+    documentEnv: suiteEnv,
   });
+  return resolved.envvar;
 }
 
 /** Extract envVars dict from workspace state storage (runtime overlays win). */
@@ -321,7 +297,7 @@ export async function handleRunCurrentDocument(
 
   const envVars = extractEnvVars(mmtProvider);
   const projectRoot = findProjectRoot(document.uri.fsPath);
-  const envvarFilePath = workspaceEnvFilePath(projectRoot);
+  const envvarFilePath = resolveProjectRootEnvFilePath(document.uri.fsPath);
   applyNetworkConfig(document.uri.fsPath, envVars, mmtProvider.context);
 
   const panelId = getPanelId(webviewPanel);
@@ -467,6 +443,17 @@ export async function handleRunCurrentDocument(
         trackRunTest({rawFile, success, durationMs, manualInputs});
       } else if (docType === 'suite') {
         trackRunSuite({rawFile, success, durationMs, partial: false});
+      }
+      if (result.syntaxError) {
+        sendError('parse', 'syntax_error');
+      } else if (result.executionError) {
+        sendError('run', 'execution_error');
+      }
+      if (docType === 'api') {
+        const apiRes = buildApiTesterResponse(result.outputs);
+        if (apiRes && typeof apiRes.status === 'number' && apiRes.status < 0) {
+          sendError('network', 'unreachable');
+        }
       }
     }
 
@@ -654,7 +641,7 @@ export async function handleRunSuite(
         exampleIndex: message?.inputs?.exampleIndex,
         manualInputs: {},
         envvar: envVars,
-        envvarFilePath: workspaceEnvFilePath(projectRootLoadTest),
+        envvarFilePath: resolveProjectRootEnvFilePath(runFilePath),
         processEnv: process.env,
         manualEnvvars: {},
         fileStamp: stampFile,
@@ -787,7 +774,7 @@ export async function handleRunSuite(
              path.isAbsolute(suiteEnvFile) ?
              suiteEnvFile :
              path.resolve(path.dirname(runFilePath), suiteEnvFile)) :
-        workspaceEnvFilePath(projectRootSuite);
+        resolveProjectRootEnvFilePath(runFilePath);
 
     const runOutcome = await runner.runFile({
       file: rawSuite,

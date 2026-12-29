@@ -53,25 +53,34 @@ function findConfiguredProjectRoot(baseFilePath?: string): string|undefined {
   return undefined;
 }
 
-function findWorkspaceProjectRoot(): string|undefined {
+function envFileAtRoot(root: string): string|undefined {
+  const multimeterFile = path.join(root, 'multimeter.mmt');
+  if (fs.existsSync(multimeterFile)) {
+    return multimeterFile;
+  }
+  const envFile = path.join(root, 'env.mmt');
+  if (fs.existsSync(envFile)) {
+    return envFile;
+  }
+  return undefined;
+}
+
+export function findWorkspaceProjectRoot(): string|undefined {
   const folders = vscode.workspace.workspaceFolders;
   if (!folders || folders.length === 0) {
     return undefined;
   }
   // Prefer the first workspace folder; multi-root support could be added later.
   const wsRoot = folders[0].uri.fsPath;
-  const markerPath = path.join(wsRoot, 'multimeter.mmt');
-  if (fs.existsSync(markerPath)) {
-    return wsRoot;
-  }
-  return undefined;
+  return envFileAtRoot(wsRoot) ? wsRoot : undefined;
 }
 
 /**
- * Find the project root by walking up from startPath looking for multimeter.mmt.
- * Returns the directory containing multimeter.mmt, or undefined if not found.
+ * Project root for editor hosts: walk for `multimeter.mmt` / `env.mmt`, then
+ * the configured workspace env file, then the first workspace folder that
+ * has an env file.
  */
-function findProjectRoot(startPath: string): string | undefined {
+export function findProjectRoot(startPath: string): string | undefined {
   return findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join)
       ?? findConfiguredProjectRoot(startPath)
       ?? findWorkspaceProjectRoot();
@@ -89,17 +98,17 @@ export function resolveProjectRootEnvFilePath(startPath: string): string | undef
   const walkedRoot =
       findProjectRootSync(startPath, fs.existsSync, path.dirname, path.join);
   if (walkedRoot) {
-    return path.join(walkedRoot, 'multimeter.mmt');
+    const walkedFile = envFileAtRoot(walkedRoot);
+    if (walkedFile) {
+      return walkedFile;
+    }
   }
   const configuredFile = resolveWorkspaceEnvFilePath(startPath);
   if (configuredFile && fs.existsSync(configuredFile)) {
     return configuredFile;
   }
   const workspaceRoot = findWorkspaceProjectRoot();
-  if (workspaceRoot) {
-    return path.join(workspaceRoot, 'multimeter.mmt');
-  }
-  return undefined;
+  return workspaceRoot ? envFileAtRoot(workspaceRoot) : undefined;
 }
 
 export async function openProjectRootEnvFile(startPath?: string): Promise<void> {
@@ -456,92 +465,6 @@ export async function handleValidateImports(
     missing,
     apiInputsByAlias: includeInputs ? apiInputsByAlias : undefined,
     apiOutputsByAlias: includeInputs ? apiOutputsByAlias : undefined,
-  });
-}
-
-type SuiteTreeNodeInfo = {
-  path: string;
-  absPath?: string;
-  docType: 'suite' | 'test' | 'api' | 'env' | 'doc' | 'unknown' | 'missing';
-  items?: string[];
-  mode?: string;
-  cycle?: boolean;
-  error?: string;
-};
-
-export async function handleGetSuiteImportTree(
-    message: any, webviewPanel: vscode.WebviewPanel,
-    document: vscode.TextDocument) {
-  const entries = Array.isArray(message?.entries) ? message.entries : [];
-  const maxDepth = typeof message?.maxDepth === 'number' ? message.maxDepth : 10;
-  const rootAbs = document.uri.fsPath;
-  const projectRoot = findProjectRoot(rootAbs);
-
-  const visited = new Set<string>();
-
-  const resolveAbs = (rel: string): string => {
-    return resolveImportPath(rootAbs, rel, projectRoot);
-  };
-
-  const detectType = (text: string, filePath = ''): SuiteTreeNodeInfo['docType'] => {
-    if (isHttpFilePath(filePath) || isBrunoFilePath(filePath)) {
-      return 'test';
-    }
-    try {
-      const js: any = parseYaml(text);
-      const t = js?.type;
-      if (t === 'suite' || t === 'test' || t === 'api' || t === 'env' || t === 'doc') {
-        return t;
-      }
-      return 'unknown';
-    } catch {
-      return 'unknown';
-    }
-  };
-
-  const readAndExtract = async (relPath: string, depth: number): Promise<SuiteTreeNodeInfo> => {
-    const abs = resolveAbs(relPath);
-    if (!fs.existsSync(abs)) {
-      return { path: relPath, absPath: abs, docType: 'missing' };
-    }
-    if (visited.has(abs)) {
-      return { path: relPath, absPath: abs, docType: 'unknown', cycle: true };
-    }
-    if (depth > maxDepth) {
-      return { path: relPath, absPath: abs, docType: 'unknown', error: 'maxDepth' };
-    }
-    visited.add(abs);
-    try {
-      const raw = await vscode.workspace.fs.readFile(vscode.Uri.file(abs));
-      const text = Buffer.from(raw).toString('utf8');
-      const docType = detectType(text, abs);
-      if (docType === 'suite') {
-        const js: any = parseYaml(text);
-        const items: any[] = Array.isArray(js?.items)
-          ? js.items
-          : (Array.isArray(js?.tests) ? js.tests : []);
-        const strings = items.filter(t => typeof t === 'string').map(t => String(t));
-        const mode = js?.mode === 'sequential' || js?.mode === 'parallel' ? js.mode : undefined;
-        return { path: relPath, absPath: abs, docType, items: strings, mode };
-      }
-      return { path: relPath, absPath: abs, docType };
-    } catch (err: any) {
-      return { path: relPath, absPath: abs, docType: 'unknown', error: err?.message || String(err) };
-    }
-  };
-
-  const results: Record<string, SuiteTreeNodeInfo> = {};
-  for (const rel of entries) {
-    if (typeof rel !== 'string' || !rel.trim()) {
-      continue;
-    }
-    results[rel] = await readAndExtract(rel, 0);
-  }
-
-  webviewPanel.webview.postMessage({
-    command: 'suiteImportTreeResult',
-    requestId: message?.requestId,
-    results,
   });
 }
 

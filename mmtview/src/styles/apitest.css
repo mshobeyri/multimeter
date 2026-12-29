@@ -1696,6 +1696,28 @@
   padding: 8px;
 }
 
+.tree-view-box.is-clickable {
+  cursor: pointer;
+}
+
+.tree-view-box.is-clickable input,
+.tree-view-box.is-clickable textarea,
+.tree-view-box.is-clickable select,
+.tree-view-box.is-clickable [contenteditable="true"] {
+  cursor: text;
+}
+
+.tree-view-box.is-clickable .tree-row-actions,
+.tree-view-box.is-clickable .tree-arrow,
+.tree-view-box.is-clickable .tree-grip {
+  cursor: default;
+}
+
+.tree-view-box.is-clickable button,
+.tree-view-box.is-clickable .tree-run-button {
+  cursor: pointer;
+}
+
 .tree-view-box-row-arrow {
   width: 24px;
   min-width: 24px;
@@ -1730,8 +1752,15 @@
   cursor: pointer;
 }
 
-.tree-view-box-row-label-link:hover {
+.tree-view-box-row-label-link:hover,
+.tree-view-box.is-clickable:hover .tree-view-box-row-label-link {
   opacity: 0.8;
+}
+
+.tree-view-box.is-clickable:hover:has(.tree-row-actions:hover) .tree-view-box-row-label-link,
+.tree-view-box.is-clickable:hover:has(.tree-arrow:hover) .tree-view-box-row-label-link,
+.tree-view-box.is-clickable:hover:has(.test-flow-box-actions:hover) .tree-view-box-row-label-link {
+  opacity: 1;
 }
 
 .tree-group-label {
@@ -1924,24 +1953,36 @@
   align-items: center;
   justify-content: center;
   margin: 0;
-  overflow: hidden;
+  overflow: visible;
   flex-shrink: 0;
 }
 
-.report-status-filter select {
-  position: absolute;
-  inset: 0;
+.action-button.report-status-filter-btn {
+  box-sizing: border-box;
   width: 20px;
-  max-width: 20px;
-  min-width: 0;
   height: 20px;
-  margin: 0;
   padding: 0;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 12px;
-  appearance: none;
-  -webkit-appearance: none;
+  min-width: 20px;
+  max-width: 20px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.report-status-filter-menu {
+  min-width: 180px;
+  padding: 4px;
+}
+
+.report-status-filter-menu .action-button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  text-align: left;
 }
 
 .report-status-filter-icon {
@@ -1949,6 +1990,10 @@
   line-height: 1;
   color: var(--vscode-foreground, #ccc);
   opacity: 0.75;
+}
+
+.report-status-filter-btn:hover .report-status-filter-icon {
+  opacity: 1;
 }
 
 .report-status-filter-icon.is-active {

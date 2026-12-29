@@ -26,7 +26,7 @@ Consumers still use Multimeter tokens (`e:path_from_os`, `<<e:path_from_os>>`). 
 
 ```sh
 npx testlight run examples/intermediate/10_environment_variables/os_variables/path_test.mmt \
-  --env-file examples/intermediate/10_environment_variables/multimeter.mmt \
+  --environment-file examples/intermediate/10_environment_variables/multimeter.mmt \
   --preset runner.dev
 ```
 

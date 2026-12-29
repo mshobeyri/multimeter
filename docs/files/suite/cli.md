@@ -3,7 +3,7 @@
 Use `testlight run` to run a suite from the command line or CI:
 
 ```sh
-testlight run path/to/suite.mmt --env-file env.mmt --preset dev
+testlight run path/to/suite.mmt --environment-file env.mmt --preset dev
 ```
 
 Select tests by tag (replaces the suite file’s `filter:`):

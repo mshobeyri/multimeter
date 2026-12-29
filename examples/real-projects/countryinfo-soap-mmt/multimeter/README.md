@@ -11,13 +11,13 @@ For Multimeter vs SoapUI positioning, see the [repo README](../README.md).
 From this folder:
 
 ```sh
-npx testlight run suite.mmt --env-file multimeter.mmt
+npx testlight run suite.mmt --environment-file multimeter.mmt
 ```
 
 From the parent folder (`countryinfo-soap-mmt/`):
 
 ```sh
-npx testlight run multimeter/suite.mmt --env-file multimeter/multimeter.mmt
+npx testlight run multimeter/suite.mmt --environment-file multimeter/multimeter.mmt
 ```
 
 Or open `multimeter.mmt` in the Multimeter extension (project root marker), then open `suite.mmt` and Run.
@@ -25,7 +25,7 @@ Or open `multimeter.mmt` in the Multimeter extension (project root marker), then
 One area only:
 
 ```sh
-npx testlight run test/lookup/suite.mmt --env-file multimeter.mmt
+npx testlight run test/lookup/suite.mmt --environment-file multimeter.mmt
 ```
 
 ## What’s covered
@@ -44,7 +44,7 @@ Tests pass catalog values from `countries.json` and assert exact field expects (
 
 ## Environment
 
-Edit `multimeter.mmt` (or pass `-e` / `--env-file` overrides):
+Edit `multimeter.mmt` (or pass `-e` / `--environment-file` overrides):
 
 | Variables | Use |
 |---|---|

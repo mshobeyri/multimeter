@@ -6,13 +6,14 @@ import {createFileImporter, FileImportError} from '../convert/fileImporter';
 import {ImportTracker} from '../util/importTracker';
 import {apiToJSfunc} from './JSerAPI';
 import {brunoToTest, brunoToTestStrict, isBrunoFilePath} from '../parse/brunoParsePack';
-import {readFile} from './JSerFileLoader';
+import {readFile, type FileLoader} from './JSerFileLoader';
 import {fileType, indentLines, toLowerUnderscore} from './JSerHelper';
 import {testToJsfunc} from './JSerTest';
 import {httpToTest, httpToTestStrict, isHttpFilePath} from '../parse/httpParsePack';
 import {yamlToJudgeStrict} from '../parse/judgeParsePack';
 import {DEFAULT_OUTPUT_KEYS} from '../extract/outputExtractor';
-import {yamlToTest, yamlToTestStrict} from '../parse/testParsePack';
+import {quoteExpectOperators, yamlToTest, yamlToTestStrict} from '../parse/testParsePack';
+import {parseYamlStrict} from '../parse/markupConvertor';
 import {toTemplateValueJs} from '../tokens/variableReplacer';
 import {bindCachedImportFn, CACHED_IMPORT_FN, getRunFileCache} from '../runner/runFileCache';
 
@@ -71,22 +72,28 @@ const parseTestContentStrict = (content: string, resolvedPath: string): any => {
 };
 
 const extractImportsFromTestContent = (content: string, resolvedPath = ''): Record<string, string> => {
-  try {
-    const obj: any = parseTestContent(content, resolvedPath) as any;
-    const imp = obj?.import;
-    if (!imp || typeof imp !== 'object' || Array.isArray(imp)) {
-      return {};
-    }
-    const out: Record<string, string> = {};
-    for (const [k, v] of Object.entries(imp)) {
-      if (typeof v === 'string' && v.trim()) {
-        out[k] = v;
-      }
-    }
-    return out;
-  } catch {
+  if (isDataImportPath(resolvedPath) || /\.(m?js|cjs)$/i.test(resolvedPath)) {
     return {};
   }
+  const obj: any = isHttpFilePath(resolvedPath) ?
+      httpToTestStrict(content, resolvedPath) :
+      isBrunoFilePath(resolvedPath) ?
+      brunoToTestStrict(content, resolvedPath) :
+      parseYamlStrict(quoteExpectOperators(content));
+  if (!obj || typeof obj !== 'object') {
+    throw new Error(`Invalid import file: YAML content is empty or not an object`);
+  }
+  const imp = obj?.import;
+  if (!imp || typeof imp !== 'object' || Array.isArray(imp)) {
+    return {};
+  }
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(imp)) {
+    if (typeof v === 'string' && v.trim()) {
+      out[k] = v;
+    }
+  }
+  return out;
 };
 
 export interface ImportGenerationResult {
@@ -95,12 +102,20 @@ export interface ImportGenerationResult {
 }
 
 const resolveImports =
-    async (imports: Record<string, string>, rootPath?: string, projectRoot?: string) => {
+    async (
+        imports: Record<string, string>, rootPath?: string, projectRoot?: string,
+        fileLoader: FileLoader = readFile) => {
   const importer = createFileImporter({
-    fileLoader: readFile,
+    fileLoader,
     rootPath: rootPath,
     projectRoot: projectRoot,
-    getImportsFromContent: (content: string, resolvedPath?: string) => extractImportsFromTestContent(content, resolvedPath),
+    getImportsFromContent: (content: string, resolvedPath?: string) => {
+      try {
+        return extractImportsFromTestContent(content, resolvedPath);
+      } catch (error) {
+        throw toImportCodeError(error, resolvedPath);
+      }
+    },
   });
   return await importer.resolveAll(imports);
 };
@@ -177,7 +192,8 @@ const buildAliasMaps =
 
 const emitResolved = async(
     resolved: any[], publicNameForPath: Map<string, string>,
-    tracker: ImportTracker, projectRoot?: string): Promise<string[]> => {
+    tracker: ImportTracker, projectRoot?: string,
+    fileLoader: FileLoader = readFile): Promise<string[]> => {
   const results: string[] = [];
 
   for (const imp of [...resolved].reverse()) {
@@ -197,7 +213,7 @@ const emitResolved = async(
         rawText: content,
         filePath: resolvedPath,
         projectRoot,
-        fileLoader: readFile,
+        fileLoader,
         keepDataImports: true,
       });
       const test = parseTestContentStrict(processedContent, resolvedPath) as any;
@@ -227,7 +243,7 @@ const emitResolved = async(
         rawText: content,
         filePath: resolvedPath,
         projectRoot,
-        fileLoader: readFile,
+        fileLoader,
       });
       const cache = getRunFileCache();
       const cached = cache.getImportJs(resolvedPath, processedContent);
@@ -335,16 +351,18 @@ export const importsToJsfuncDetailed = async(
     imports: Record<string, string>,
     tracker: ImportTracker = new ImportTracker(),
     rootPath?: string,
-    projectRoot?: string): Promise<ImportGenerationResult> => {
+    projectRoot?: string,
+    fileLoader: FileLoader = readFile): Promise<ImportGenerationResult> => {
   try {
     if (!imports || Object.keys(imports).length === 0) {
       return {js: '', functionNameByResolvedPath: {}};
     }
 
-    const resolved = await resolveImports(imports, rootPath, projectRoot);
+    const resolved = await resolveImports(imports, rootPath, projectRoot, fileLoader);
     const publicNameForPath = computePublicNames(resolved);
     buildAliasMaps(resolved, publicNameForPath, tracker, projectRoot);
-    const results = await emitResolved(resolved, publicNameForPath, tracker, projectRoot);
+    const results = await emitResolved(
+        resolved, publicNameForPath, tracker, projectRoot, fileLoader);
     const functionNameByResolvedPath = toFunctionNameMap(publicNameForPath);
 
     return {js: results.join('\n'), functionNameByResolvedPath};
@@ -357,7 +375,9 @@ export const importsToJsfunc = async(
     imports: Record<string, string>,
     tracker: ImportTracker = new ImportTracker(),
     rootPath?: string,
-    projectRoot?: string): Promise<string> => {
-  const detailed = await importsToJsfuncDetailed(imports, tracker, rootPath, projectRoot);
+    projectRoot?: string,
+    fileLoader: FileLoader = readFile): Promise<string> => {
+  const detailed = await importsToJsfuncDetailed(
+      imports, tracker, rootPath, projectRoot, fileLoader);
   return detailed.js;
 };

@@ -1,8 +1,8 @@
-import React, { useCallback, useRef } from 'react';
+import React from 'react';
+import PopupMenu, { usePopupMenu } from '../components/PopupMenu';
 import {
   REPORT_STATUS_FILTER_OPTIONS,
   ReportStatusFilter,
-  parseReportStatusFilter,
 } from './reportStatusFilter';
 
 interface ReportStatusFilterButtonProps {
@@ -11,45 +11,71 @@ interface ReportStatusFilterButtonProps {
   disabled?: boolean;
 }
 
-/** Ghost filter icon (no background) with an invisible select overlay. */
+const FILTER_MENU_WIDTH = 180;
+
+/** Ghost filter icon with a themed popup — not a native `<select>` list. */
 const ReportStatusFilterButton: React.FC<ReportStatusFilterButtonProps> = ({
   value,
   onChange,
   disabled,
 }) => {
-  const selectRef = useRef<HTMLSelectElement>(null);
+  const menu = usePopupMenu({ width: FILTER_MENU_WIDTH });
   const active = value !== 'all';
   const label = REPORT_STATUS_FILTER_OPTIONS.find((opt) => opt.value === value)?.label || 'All';
-
-  const handleChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-    onChange(parseReportStatusFilter(e.target.value));
-  }, [onChange]);
 
   return (
     <div
       className="report-status-filter"
       title={`Filter: ${label}`}
     >
-      <span
-        className={`codicon ${active ? 'codicon-filter-filled' : 'codicon-filter'} report-status-filter-icon${active ? ' is-active' : ''}${disabled ? ' is-disabled' : ''}`}
-        aria-hidden
-      />
-      <select
-        ref={selectRef}
+      <button
+        ref={menu.triggerRef}
+        type="button"
+        className="action-button report-status-filter-btn"
         disabled={disabled}
-        value={value}
-        onChange={handleChange}
         title={`Filter: ${label}`}
         aria-label="Filter by status"
-        className="report-status-filter-select"
-        style={{
-          cursor: disabled ? 'not-allowed' : 'pointer',
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        onPointerDown={(event) => event.stopPropagation()}
+        onPointerUp={(event) => {
+          event.stopPropagation();
+          if (disabled) {
+            return;
+          }
+          menu.toggle();
+        }}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (disabled) {
+            return;
+          }
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            menu.toggle();
+          }
         }}
       >
-        {REPORT_STATUS_FILTER_OPTIONS.map((opt) => (
-          <option key={opt.value} value={opt.value}>{opt.label}</option>
-        ))}
-      </select>
+        <span
+          className={`codicon ${active ? 'codicon-filter-filled' : 'codicon-filter'} report-status-filter-icon${active ? ' is-active' : ''}${disabled ? ' is-disabled' : ''}`}
+          aria-hidden
+        />
+      </button>
+      {menu.open && menu.position ? (
+        <PopupMenu
+          position={menu.position}
+          items={REPORT_STATUS_FILTER_OPTIONS.map((opt) => ({
+            label: opt.label,
+            selected: opt.value === value,
+            onClick: () => onChange(opt.value),
+          }))}
+          menuRef={menu.menuRef}
+          portal
+          onClose={menu.close}
+          className="popup-menu report-status-filter-menu"
+          itemClassName="menu-item"
+        />
+      ) : null}
     </div>
   );
 };

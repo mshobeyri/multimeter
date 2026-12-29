@@ -6,7 +6,7 @@ import {
 } from './agentDocs';
 
 describe('agentDocs', () => {
-  it('lists the same topics for CLI and MCP (MCP omits offline)', () => {
+  it('lists the same topics for CLI and MCP', () => {
     expect(listAgentDocTopics()).toEqual([
       'overview',
       'workflow',

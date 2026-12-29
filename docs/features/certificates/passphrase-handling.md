@@ -15,5 +15,5 @@ Then set the environment variable before running:
 
 ```sh
 export MY_CERT_PASSPHRASE="secret123"
-testlight run test.mmt --env-file env.mmt
+testlight run test.mmt --environment-file env.mmt
 ```

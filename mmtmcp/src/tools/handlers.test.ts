@@ -1,15 +1,19 @@
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 import {formatMmtYaml} from 'mmt-core/parse/mmtFormat';
 import {
   handleApiCard,
   handleDiscoverApi,
+  handleFormat,
   handleListExamples,
   handleReadDocumentation,
   handleScaffoldTest,
   handleSuggestAssertions,
   handleValidate,
   handleRun,
+  isRunFailure,
 } from './handlers';
 
 describe('MCP handlers', () => {
@@ -29,6 +33,15 @@ describe('MCP handlers', () => {
         .toBe(payload.goldenSmoke.api);
     expect(formatMmtYaml(payload.goldenSmoke.test, 'echo-smoke.mmt').formatted)
         .toBe(payload.goldenSmoke.test);
+  });
+
+  it('read_documentation returns the offline guide', async () => {
+    process.env.MMT_GUIDES_DIR = path.resolve(repoRoot, 'docs', 'AI');
+    const result = await handleReadDocumentation({topic: 'offline', pack: 'min'});
+    const payload = JSON.parse(result.content[0].text);
+    expect(payload.topic).toBe('offline');
+    expect(payload.sections[0].fileName).toBe('offline-agent.md');
+    expect(payload.sections[0].content).toContain('Offline');
   });
 
   it('read_documentation defaults to min pack', async () => {
@@ -113,6 +126,146 @@ describe('MCP handlers', () => {
     });
     const payload = JSON.parse(result.content[0].text);
     expect(payload.valid).toBe(true);
+  });
+
+  it('validates, formats, and describes a built-in gallery sample', async () => {
+    const validated = JSON.parse((await handleValidate({
+      file: 'mmt-gallery:simple_get_test.mmt',
+      workspaceRoot: '/tmp',
+      expectedType: 'test',
+    })).content[0].text);
+    expect(validated.valid).toBe(true);
+    expect(validated.file).toBe('mmt-gallery:simple_get_test.mmt');
+
+    const formatted = JSON.parse((await handleFormat({
+      file: 'mmt-gallery:simple_get_api.mmt',
+      workspaceRoot: '/tmp',
+    })).content[0].text);
+    expect(formatted.file).toBe('mmt-gallery:simple_get_api.mmt');
+    expect(formatted.formatted).toContain('type: api');
+
+    const card = JSON.parse((await handleApiCard({
+      workspaceRoot: '/tmp',
+      apiPath: 'mmt-gallery:simple_get_api.mmt',
+    })).content[0].text);
+    expect(card.filePath).toBe('mmt-gallery:simple_get_api.mmt');
+    expect(card.url).toBe('https://test.mmt.dev/json');
+
+    const missing = await handleValidate({
+      file: 'mmt-gallery:missing.mmt',
+      workspaceRoot: '/tmp',
+    });
+    expect(missing.content[0].text).toContain('File not found');
+  });
+
+  it('runs a built-in gallery sample via MCP handler', async () => {
+    const result = await handleRun({
+      file: 'mmt-gallery:simple_get_test.mmt',
+      workspaceRoot: '/tmp',
+      quiet: true,
+    });
+    const payload = JSON.parse(result.content[0].text);
+    expect(payload.file).toBe('mmt-gallery:simple_get_test.mmt');
+    expect(payload.success).toBe(true);
+    expect(payload.errors).toEqual([]);
+  });
+
+  it('writes suite export files after an MCP run', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmt-mcp-export-'));
+    try {
+      fs.cpSync(
+          path.join(workspaceRoot, 'examples/professional/01_report_generation'),
+          root,
+          {recursive: true});
+      fs.rmSync(path.join(root, 'reports'), {recursive: true, force: true});
+      const result = await handleRun({
+        file: 'suite.mmt',
+        workspaceRoot: root,
+        quiet: true,
+      });
+      const payload = JSON.parse(result.content[0].text);
+      expect(payload.exports).toEqual(expect.arrayContaining([
+        'reports/results.xml',
+        'reports/results.html',
+        'reports/results.mmt',
+      ]));
+      expect(fs.existsSync(path.join(root, 'reports', 'results.xml'))).toBe(true);
+      expect(fs.existsSync(path.join(root, 'reports', 'results.html'))).toBe(true);
+      expect(fs.existsSync(path.join(root, 'reports', 'results.mmt'))).toBe(true);
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true});
+    }
+  });
+
+  it('puts a failed check in failures', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmt-mcp-fail-'));
+    try {
+      fs.writeFileSync(path.join(root, 'fail.mmt'), [
+        'type: test',
+        'steps:',
+        '  - check: 1 == 2',
+        '    report: all',
+        '',
+      ].join('\n'));
+      const result = await handleRun({
+        file: 'fail.mmt',
+        workspaceRoot: root,
+        quiet: true,
+      });
+      const payload = JSON.parse(result.content[0].text);
+      expect(payload.success).toBe(false);
+      expect(payload.failures.some((entry: string) => entry.includes('\u00D7'))).toBe(true);
+      expect(payload.errors.some((entry: string) => entry.includes('\u00D7'))).toBe(false);
+      expect(isRunFailure('Error running test: pm is not defined')).toBe(false);
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true});
+    }
+  });
+
+  it('skips suite items by tag and runs a named API example', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mmt-mcp-tag-'));
+    try {
+      fs.writeFileSync(path.join(root, 'pass.mmt'), [
+        'type: test',
+        'steps:',
+        '  - check: 1 == 1',
+        '    report: all',
+        '',
+      ].join('\n'));
+      fs.writeFileSync(path.join(root, 'fail.mmt'), [
+        'type: test',
+        'tags:',
+        '  - skipme',
+        'steps:',
+        '  - check: 1 == 2',
+        '    report: all',
+        '',
+      ].join('\n'));
+      fs.writeFileSync(path.join(root, 'suite.mmt'), [
+        'type: suite',
+        'items:',
+        '  - pass.mmt',
+        '  - fail.mmt',
+        '',
+      ].join('\n'));
+      const skipped = JSON.parse((await handleRun({
+        file: 'suite.mmt',
+        workspaceRoot: root,
+        skipTag: 'skipme',
+        quiet: true,
+      })).content[0].text);
+      expect(skipped.success).toBe(true);
+
+      const example = JSON.parse((await handleRun({
+        file: 'examples/professional/04_convert_to_mmt/openapi/converted/api/get-sample-json.mmt',
+        workspaceRoot,
+        example: '200',
+        quiet: true,
+      })).content[0].text);
+      expect(example.success).toBe(true);
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true});
+    }
   });
 
   it('runs a local .mmt test via MCP handler', async () => {

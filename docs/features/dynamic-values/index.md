@@ -39,7 +39,7 @@ See also: [Environment](../../files/env/index.md) · [Inputs](../../files/api/in
 
 ## Environment tokens (`e:`)
 
-Reference variables from a `type: env` file, suite `environment`, VS Code Environment panel, or CLI `--env-file` / `-e`.
+Reference variables from a `type: env` file, suite `environment`, VS Code Environment panel, or CLI `--environment-file` / `-e`.
 
 | Token | Meaning | Example value |
 |-------|---------|---------------|

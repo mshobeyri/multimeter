@@ -118,20 +118,11 @@ export async function generateApiJs(options: GenerateApiJsOptions):
     api,
     name,
     inputs,
-    fileLoader,
     exampleName,
     exampleIndex,
     exampleOutputs,
     checkTitle,
   } = options;
-  JSer.setFileLoader(async (p: string) => {
-    try {
-      const t = await fileLoader(p);
-      return typeof t === 'string' ? t : '';
-    } catch {
-      return '';
-    }
-  });
   const apiClone: APIData = {
     ...api,
     inputs: isPlainObject(api.inputs) ? {...api.inputs as Record<string, any>} :

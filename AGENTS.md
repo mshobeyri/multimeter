@@ -52,7 +52,7 @@
 - Entrypoint: `mmtcli/src/cli.ts` wraps `core` and exposes the `testlight` binary.
 - Typical usage (see `mmtcli/README.md` and `docs/features/testlight/index.md`):
   - `npx testlight run path/to/test.mmt`
-  - Pass env via `--env-file`, `--preset`, and `-e KEY=VALUE` flags; types are coerced by `coerceCliValue`/`parsePairs` in `cli.ts` (unquoted numbers/bools → numbers/bools, quoted → strings).
+  - Pass env via `--environment-file`, `--preset`, and `-e KEY=VALUE` flags; types are coerced by `coerceCliValue`/`parsePairs` in `cli.ts` (unquoted numbers/bools → numbers/bools, quoted → strings).
 - If you add new CLI flags, wire them through to `runner.runFile` rather than duplicating parsing/execution.
 
 ## `.mmt` data model and docs
@@ -77,6 +77,7 @@
 
 - **Start a Multimeter project.** When the user (or you) is starting/scaffolding a project with several APIs + tests and no other layout is requested, follow `docs/AI/project-layout.md` and the mother guide `docs/tasks/start-a-project.md` (especially **Where values live**: env = user knobs / API Send defaults; JSON = fixed shared catalogs; direct in the test = scenario values like date windows). Defaults: root `multimeter.mmt`, `api/`, `test/<area>/{suite.mmt,test_*.mmt}`, `+/…` imports, unquoted operator expects, `expect`+`report: all` over single-output `check`. Sample repos under `examples/real-projects/` illustrate the same rules; they are not the only use of this layout.
 - **Compile on every finished coding task.** Whenever you finish a coding task with the user (task complete, “done”, wrapping up a multi-step change, or handing work back), run `npm run compile` at the repo root, fix any compile errors, and only then treat the work as finished. Do this even if tests already passed. Skip only when no source files were changed (docs-only / SDD-only / config-only with no code).
+- **Do not use the Gmail MCP.** Multimeter mail is SMTP/IMAP in the private `multimeter-growth` repo (`emails/send.mjs`, `emails/inbox.py`, secrets in `emails/.env`). Never copy that env file into this repo.
 - Do **NOT** create, stage, or push git commits unless the user explicitly asks you to do so. Always ask for confirmation before running any `git add`, `git commit`, or `git push` operations. You may edit files in the workspace to make suggested changes, but do not record those changes in version control until the user gives explicit permission. When edits are made without committing, clearly list the modified files and the intended commit message so the user can approve.
 - Do **NOT** add a VS Code `preLaunchTask` (or similar) that rebuilds webview/extension on every Extension Development Host F5/restart — compile explicitly via `npm run compile` / watch instead. Reloading the target while a heavy preLaunch rebuild runs is a common cause of the debug host stopping.
 - Do **NOT** touch `CHANGELOG.md` for regular fixes or features. It is written only as part of the release workflow, from the commits included in that release.
@@ -85,8 +86,8 @@
 
 Ask for the exact version. Do not invent one.
 
-- **"release X.Y.Z"** → stable. `package.json`, `mmtcli/package.json`, and `mmtmcp/package.json` are all `X.Y.Z`. Tag `vX.Y.Z`.
-- **"pre-release X.Y.Z"** → extension `package.json` is `X.Y.Z` (Marketplace cannot have `-pre`). CLI and MCP are `X.Y.Z-pre`. Tag `vX.Y.Z-pre`.
+- **"release X.Y.Z"** → stable. `package.json`, `.cursor-plugin/plugin.json`, `mmtcli/package.json`, and `mmtmcp/package.json` are all `X.Y.Z`. Tag `vX.Y.Z`.
+- **"pre-release X.Y.Z"** → extension `package.json` and `.cursor-plugin/plugin.json` are `X.Y.Z` (Marketplace / Cursor cannot have `-pre`). CLI and MCP are `X.Y.Z-pre`. Tag `vX.Y.Z-pre`.
 
 CLI (`mmt-testlight`) and MCP (`mmt-mcp`) share one npm version and dist-tag: stable → `@latest`, pre → `@pre`. `mmtmcp/server.json` must match that same MCP version (CI `--check` enforces it). Then CHANGELOG, always pack a local VSIX (`npm run pack` or `npm run pack-pre-release`), commit `Release version …`, push the tag.
 

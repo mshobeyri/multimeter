@@ -53,29 +53,29 @@ Presets, OS process-env refs (`$VAR`), and live file-backed values (`./….mmt`)
 ```sh
 # Full suite
 npx testlight run examples/intermediate/10_environment_variables/suite.mmt \
-  --env-file examples/intermediate/10_environment_variables/multimeter.mmt \
+  --environment-file examples/intermediate/10_environment_variables/multimeter.mmt \
   --preset runner.dev
 
 # Presets only (local.mmt.dev in-process twin)
 npx testlight run examples/intermediate/10_environment_variables/presets/test/preset_test.mmt \
-  --env-file examples/intermediate/10_environment_variables/multimeter.mmt \
+  --environment-file examples/intermediate/10_environment_variables/multimeter.mmt \
   --preset runner.dev
 
 # OS PATH in the request body
 npx testlight run examples/intermediate/10_environment_variables/os_variables/path_test.mmt \
-  --env-file examples/intermediate/10_environment_variables/multimeter.mmt \
+  --environment-file examples/intermediate/10_environment_variables/multimeter.mmt \
   --preset runner.dev
 
 # Live variables
 npx testlight run examples/intermediate/10_environment_variables/live_variables/consume_session_test.mmt \
-  --env-file examples/intermediate/10_environment_variables/multimeter.mmt
+  --environment-file examples/intermediate/10_environment_variables/multimeter.mmt
 ```
 
 Override a preset value:
 
 ```sh
 npx testlight run examples/intermediate/10_environment_variables/presets/test/preset_test.mmt \
-  --env-file examples/intermediate/10_environment_variables/multimeter.mmt \
+  --environment-file examples/intermediate/10_environment_variables/multimeter.mmt \
   --preset runner.dev \
   -e mode=release
 ```

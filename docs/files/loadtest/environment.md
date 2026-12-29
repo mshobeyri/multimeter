@@ -30,7 +30,7 @@ Environment variables are resolved with different priority depending on the entr
 2. Load test `environment.variables`
 3. Load test `environment.preset`
 4. Variables from load test `environment.file`
-5. CLI `--env-file` + `--preset`
+5. CLI `--environment-file` + `--preset`
 6. Project defaults (lowest)
 
 **VS Code UI:**

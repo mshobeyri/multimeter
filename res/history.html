@@ -142,6 +142,38 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .history-replay {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            margin-left: 8px;
+            padding: 0;
+            border: none;
+            border-radius: 3px;
+            background: transparent;
+            color: var(--vscode-foreground, #ccc);
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .history-row:hover .history-replay,
+        .history-row:focus-within .history-replay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .history-replay:hover {
+            background: var(--vscode-toolbar-hoverBackground, #2a2d2e);
+        }
+
+        .history-replay .codicon {
+            font-size: 14px;
+        }
+
         .drawer-content {
             border-radius: 0 0 var(--history-radius) var(--history-radius);
             margin: 0 4px 6px 20px;
@@ -847,6 +879,9 @@ __THEME_ACCENT_JS__
                         getTypeIcon(item.type, item.status, item.protocol) +
                         getMethodOrProtocolBadge(item) +
                         '<span class="history-title"' + (errTone ? ' style="color:' + statusColor + ';"' : '') + '>' + escapeHtml(displayTitle(item)) + '</span>' +
+                        (((item.protocol === 'mock' && item.type === 'recv') || (item.protocol !== 'mock' && item.type === 'send'))
+                            ? '<button type="button" class="history-replay" title="Create API in Temp Files" onclick="event.stopPropagation(); replayHistory(' + idx + ')"><span class="codicon codicon-debug-restart"></span></button>'
+                            : '') +
                         '<span class="history-time">' +
                         (item.duration >= 0
                             ? '<span style="color:' + statusColor + ';">(' + item.duration + 'ms)</span> '
@@ -913,6 +948,10 @@ __THEME_ACCENT_JS__
         window.toggleBodyFormat = function (idx) {
             formattedBodyByIdx[idx] = !formattedBodyByIdx[idx];
             renderHistory();
+        };
+
+        window.replayHistory = function (idx) {
+            vscode.postMessage({command: 'historyReplay', idx: idx});
         };
 
         window.copyHistoryBody = function (idx) {

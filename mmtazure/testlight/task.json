@@ -44,7 +44,7 @@
       "type": "filePath",
       "label": "Environment file",
       "required": false,
-      "helpMarkDown": "Path to an environment file (.mmt / .yaml). Maps to --env-file."
+      "helpMarkDown": "Path to an environment file (.mmt / .yaml). Maps to --environment-file."
     },
     {
       "name": "preset",

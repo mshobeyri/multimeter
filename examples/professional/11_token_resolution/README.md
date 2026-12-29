@@ -71,8 +71,8 @@ Open any file in `api/` and click **Send**, or run the `defaults` example glyph 
 
 ```sh
 npx testlight run examples/professional/11_token_resolution/test/env_json_body_test.mmt \
-  --env-file examples/professional/11_token_resolution/multimeter.mmt
+  --environment-file examples/professional/11_token_resolution/multimeter.mmt
 npx testlight run examples/professional/11_token_resolution/test/input_json_body_test.mmt
 npx testlight run examples/professional/11_token_resolution/suite.mmt \
-  --env-file examples/professional/11_token_resolution/multimeter.mmt
+  --environment-file examples/professional/11_token_resolution/multimeter.mmt
 ```

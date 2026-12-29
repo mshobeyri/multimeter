@@ -313,7 +313,7 @@ program.command('run')
         '-e, --env <values...>',
         'Environment variables as key value pairs or key=val (repeatable)')
     .option(
-        '-F, --env-file <path>',
+        '-F, --environment-file <path>',
         'Environment file (.mmt/.yaml) to read variables from')
     .option(
         '-P, --preset <name>',
@@ -581,7 +581,7 @@ program.command('print-js')
         '-e, --env <values...>',
         'Environment variables as key value pairs or key=val (repeatable)')
     .option(
-        '-F, --env-file <path>',
+        '-F, --environment-file <path>',
         'Environment file (.mmt/.yaml) to read variables from')
     .option(
         '-P, --preset <name>',
@@ -789,17 +789,21 @@ program.command('validate')
     .argument('<file>', 'Path to .mmt file')
     .option(
         '-t, --type <name>',
-        'Expected type: api|test')
+        'Expected type: api|test|suite|env|doc|server|loadtest')
     .action((file: string, opts: {type?: string}) => {
       try {
-        const full = resolveValidatePath(file);
-        if (!fs.existsSync(full)) {
+        const sampleText = readBundledSample(file);
+        const full = sampleText !== undefined ? String(file).trim() : resolveValidatePath(file);
+        if (sampleText === undefined && !fs.existsSync(full)) {
           console.error(`File not found: ${full}`);
           process.exit(2);
         }
         const expected = opts.type ? String(opts.type).toLowerCase() : undefined;
-        if (expected && expected !== 'api' && expected !== 'test') {
-          console.error(`Unsupported --type (use api or test): ${opts.type}`);
+        const supportedTypes = new Set([
+          'api', 'test', 'suite', 'env', 'doc', 'server', 'loadtest', 'judge', 'report',
+        ]);
+        if (expected && !supportedTypes.has(expected)) {
+          console.error(`Unsupported --type: ${opts.type}`);
           process.exit(2);
         }
         const result = validateMmtFile(full, expected);

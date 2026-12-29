@@ -346,6 +346,30 @@ export function cloneEnvStore(store?: EnvStore, fallback?: Record<string, any>):
   return cloned;
 }
 
+/** Copy keys a child store changed since `before` onto the parent store. */
+export function mergeEnvStoreChanges(
+    target: EnvStore, before: Record<string, any>, source: EnvStore): void {
+  const after = plainEnvValuesForClone(source.values);
+  for (const name of Object.keys(after)) {
+    const hadBefore = Object.prototype.hasOwnProperty.call(before, name);
+    if (hadBefore && samePlainEnvValue(before[name], after[name])) {
+      continue;
+    }
+    target.values[name] = source.values[name];
+  }
+}
+
+function samePlainEnvValue(left: any, right: any): boolean {
+  if (left === right) {
+    return true;
+  }
+  try {
+    return JSON.stringify(left) === JSON.stringify(right);
+  } catch {
+    return false;
+  }
+}
+
 /** Read one process-store value (await file-backed getters). */
 export async function readEnvStoreValue(
     store: EnvStore|undefined, name: string, accessor?: string): Promise<any> {

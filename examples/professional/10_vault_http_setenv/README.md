@@ -26,7 +26,7 @@ From the repo root:
 
 ```sh
 npx testlight run examples/professional/10_vault_http_setenv/vault_to_api_test.mmt \
-  --env-file examples/professional/10_vault_http_setenv/env.mmt \
+  --environment-file examples/professional/10_vault_http_setenv/env.mmt \
   --preset runner.mock
 ```
 

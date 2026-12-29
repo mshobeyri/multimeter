@@ -68,8 +68,15 @@
         }
 
         .preset-name {
+            display: flex;
+            align-items: center;
+            gap: 4px;
             font-weight: 600;
             flex: 0 0 150px;
+            min-width: 0;
+        }
+
+        .preset-name-text {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;

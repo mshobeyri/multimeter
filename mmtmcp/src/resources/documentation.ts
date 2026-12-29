@@ -5,11 +5,11 @@ import * as agentDocs from 'mmt-core/util/agentDocs';
 
 import {GUIDE_RESOURCES, readGuideContent} from '../resources/guides';
 
-export type DocumentationTopic = Exclude<agentDocs.AgentDocTopic, 'offline'>;
+export type DocumentationTopic = agentDocs.AgentDocTopic;
 export type DocumentationPack = agentDocs.AgentDocPack;
 
 export function listDocumentationTopics(): Array<Exclude<DocumentationTopic, 'all'>> {
-  return agentDocs.AGENT_DOC_FILE_TOPICS;
+  return [...agentDocs.AGENT_DOC_FILE_TOPICS, 'offline'];
 }
 
 export function readDocumentation(

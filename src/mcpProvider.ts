@@ -54,6 +54,9 @@ export function registerMcpProvider(context: vscode.ExtensionContext): void {
                    .get<boolean>('telemetry.enabled', true)) ?
               '1' :
               '0',
+          MMT_TELEMETRY_MACHINE_ID: vscode.env.machineId || '',
+          MMT_TELEMETRY_SESSION_ID: vscode.env.sessionId || '',
+          MMT_TELEMETRY_VERSION: version,
         },
         version,
       );

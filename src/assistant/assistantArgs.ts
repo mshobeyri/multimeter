@@ -1,21 +1,19 @@
 import {RunJSCodeContext} from 'mmt-core/runner/jsRunner';
 import * as runConfig from 'mmt-core/runner/runConfig';
-const {normalizePresetNames, resolveEnvFromDoc, mergeEnv} = runConfig;
+const {normalizePresetNames, mergeEnv} = runConfig;
 import {findProjectRootSync, isProjectRootImport, resolveProjectRootImport} from 'mmt-core/util/fileHelper';
 import {resolveHostSuiteParallel} from 'mmt-core/suite/suiteParallel';
+import {resolveHostRunEnv} from 'mmt-core/runner/hostRunSetup';
 
-import type {FileLoader, RunFileOptions} from 'mmt-core/runner/runConfig';
+import type {BinaryFileLoader, FileLoader, RunFileOptions} from 'mmt-core/runner/runConfig';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as vscode from 'vscode';
-import YAML from 'yaml';
 import {logToOutput} from '../mmtAPI/run';
 import {stampFile} from '../mmtAPI/suiteHierarchyCache';
 import {resolveWorkspaceEnvMap} from 'mmt-core/env/workspaceEnvVars';
 import {readBundledSample} from 'mmt-core/samples/bundledSamples';
-
-type AnyOpts = Record<string, any>;
 
 export interface ParsedAssistantRun {
   runFileOptions: RunFileOptions&{
@@ -160,7 +158,7 @@ export async function parseAssistantRunArgs(
   const relPath = unquote(argFile);
   if (!relPath) {
     throw new Error(
-        'Usage: /run <file> [-i key=val ...] [-e key=val ...] [-F env-file] [-P preset ...] [-x name|#index] [--print-js]');
+        'Usage: /run <file> [-i key=val ...] [-e key=val ...] [-F environment-file] [-P preset ...] [-x name|#index] [--print-js]');
   }
   const fileUri = vscode.Uri.file(
       path.isAbsolute(relPath) ? relPath : path.join(projectRoot, relPath));
@@ -185,9 +183,9 @@ export async function parseAssistantRunArgs(
     }
   }
 
-  const envFile = findOpt('env-file', 'F');
+  const envFile = findOpt('environment-file', 'F');
   const presetNames = normalizePresetNames(collectSingleValueList('preset', 'P'));
-  let envvar: Record<string, any>|undefined = undefined;
+  let envFilePath: string|undefined;
   if (envFile) {
     let p =
         path.isAbsolute(envFile) ? envFile : path.join(projectRoot, envFile);
@@ -197,28 +195,69 @@ export async function parseAssistantRunArgs(
         p = alt;
       }
     }
-    try {
-      const envData = await vscode.workspace.fs.readFile(vscode.Uri.file(p));
-      const doc = YAML.parse(Buffer.from(envData).toString('utf8')) as any;
-      const variables = doc?.variables || {};
-      const presets = doc?.presets || {};
-      envvar = resolveEnvFromDoc({
-        doc: {variables, presets},
-        presetName: presetNames.length ? presetNames : undefined,
-        manualEnvvars,
-      });
-    } catch {
+    if (!fs.existsSync(p)) {
+      throw new Error(`Env file not found: ${p}`);
     }
-  } else {
-    envvar = mergeEnv({envvar: undefined, manualEnvvars});
+    envFilePath = p;
   }
+
+  const resolveRequestedPath = (requested: string): string => {
+    if (isProjectRootImport(requested) && detectedProjectRoot) {
+      return resolveProjectRootImport(requested, detectedProjectRoot);
+    }
+    return path.isAbsolute(requested) ? requested : path.join(dir, requested);
+  };
+
+  const fileLoader: FileLoader = async (requested: string) => {
+    const sample = readBundledSample(requested);
+    if (sample !== undefined) {
+      return sample;
+    }
+    const abs = resolveRequestedPath(requested);
+    const resolvedSample = readBundledSample(abs);
+    if (resolvedSample !== undefined) {
+      return resolvedSample;
+    }
+    try {
+      const buf = await vscode.workspace.fs.readFile(vscode.Uri.file(abs));
+      return Buffer.from(buf).toString('utf8');
+    } catch {
+      return '';
+    }
+  };
+  const binaryFileLoader: BinaryFileLoader = async (requested: string) => {
+    const sample = readBundledSample(requested);
+    if (sample !== undefined) {
+      return Buffer.from(sample, 'utf8');
+    }
+    const abs = resolveRequestedPath(requested);
+    const resolvedSample = readBundledSample(abs);
+    if (resolvedSample !== undefined) {
+      return Buffer.from(resolvedSample, 'utf8');
+    }
+    const buf = await vscode.workspace.fs.readFile(vscode.Uri.file(abs));
+    return Buffer.from(buf);
+  };
 
   const vscodeEnvState =
       context.workspaceState.get<any>('multimeter.environment.storage', []);
   const vscodeEnv = resolveWorkspaceEnvMap(
       Array.isArray(vscodeEnvState) ? vscodeEnvState : []);
 
-  const mergedBaseEnv = mergeEnv({baseEnv: vscodeEnv, envvar});
+  const hostEnv = await resolveHostRunEnv({
+    rawText,
+    filePath: fileUri.fsPath,
+    projectRoot: detectedProjectRoot,
+    envFilePath,
+    envFileRequired: Boolean(envFile),
+    preset: presetNames,
+    manualEnvvars,
+    fileLoader,
+    processEnv: process.env,
+    logger: (level, message) => logToOutput(level as any, message),
+    cliOverridesSuiteEnv: false,
+  });
+  const envvar = mergeEnv({baseEnv: vscodeEnv, envvar: hostEnv.envvar});
 
   const runFileOptions: ParsedAssistantRun['runFileOptions'] = {
     file: rawText,
@@ -227,62 +266,19 @@ export async function parseAssistantRunArgs(
     exampleIndex: exampleIndexOpt,
     exampleName: exampleNameOpt,
     manualInputs,
-    envvar: mergedBaseEnv,
+    envvar,
+    envvarFilePath: hostEnv.envvarFilePath,
     processEnv: process.env,
     manualEnvvars,
-    fileLoader: async (p: string) => {
-      const sample = readBundledSample(p);
+    fileLoader,
+    fileStamp: async (requested: string) => {
+      const sample = readBundledSample(requested);
       if (sample !== undefined) {
-        return sample;
+        return `${requested}:sample:${sample.length}`;
       }
-      let abs: string;
-      if (isProjectRootImport(p) && detectedProjectRoot) {
-        abs = resolveProjectRootImport(p, detectedProjectRoot);
-      } else {
-        abs = path.isAbsolute(p) ? p : path.join(dir, p);
-      }
-      const resolvedSample = readBundledSample(abs);
-      if (resolvedSample !== undefined) {
-        return resolvedSample;
-      }
-      try {
-        const buf = await vscode.workspace.fs.readFile(vscode.Uri.file(abs));
-        return Buffer.from(buf).toString('utf8');
-      } catch {
-        return '';
-      }
+      return stampFile(resolveRequestedPath(requested));
     },
-    fileStamp: async (p: string) => {
-      const sample = readBundledSample(p);
-      if (sample !== undefined) {
-        return `${p}:sample:${sample.length}`;
-      }
-      let abs: string;
-      if (isProjectRootImport(p) && detectedProjectRoot) {
-        abs = resolveProjectRootImport(p, detectedProjectRoot);
-      } else {
-        abs = path.isAbsolute(p) ? p : path.join(dir, p);
-      }
-      return stampFile(abs);
-    },
-    binaryFileLoader: async (p: string) => {
-      const sample = readBundledSample(p);
-      if (sample !== undefined) {
-        return Buffer.from(sample, 'utf8');
-      }
-      let abs: string;
-      if (isProjectRootImport(p) && detectedProjectRoot) {
-        abs = resolveProjectRootImport(p, detectedProjectRoot);
-      } else {
-        abs = path.isAbsolute(p) ? p : path.join(dir, p);
-      }
-      const resolvedSample = readBundledSample(abs);
-      if (resolvedSample !== undefined) {
-        return Buffer.from(resolvedSample, 'utf8');
-      }
-      const buf = await vscode.workspace.fs.readFile(vscode.Uri.file(abs));
-      return Buffer.from(buf);
-    },
+    binaryFileLoader,
     projectRoot: detectedProjectRoot,
     jsRunner: async () => {},
     logger: logToOutput,

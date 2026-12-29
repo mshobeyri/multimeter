@@ -255,10 +255,6 @@ export const findProjectRoot = async (
   return null;
 };
 
-/**
- * Synchronous variant of findProjectRoot for environments with sync file access.
- * Returns the directory containing multimeter.mmt, or null if not found.
- */
 export interface ResolveCertFilePathOptions {
   /** File used to determine fallback directory (e.g. env file or running document). */
   baseFilePath?: string;
@@ -296,6 +292,10 @@ export const resolveCertFilePath = (
   return resolveDotSegments(joinPath(baseDir, requested));
 };
 
+/**
+ * Walk up from startPath looking for `multimeter.mmt`, then `env.mmt`.
+ * Returns that directory, or null if neither marker is found.
+ */
 export const findProjectRootSync = (
   startPath: string,
   fileExistsSync: (filePath: string) => boolean,
@@ -307,14 +307,15 @@ export const findProjectRootSync = (
 
   while (currentDir && !visited.has(currentDir)) {
     visited.add(currentDir);
-    const markerPath = joinFunc(currentDir, 'multimeter.mmt');
-
-    try {
-      if (fileExistsSync(markerPath)) {
-        return currentDir;
+    for (const marker of ['multimeter.mmt', 'env.mmt']) {
+      const markerPath = joinFunc(currentDir, marker);
+      try {
+        if (fileExistsSync(markerPath)) {
+          return currentDir;
+        }
+      } catch {
+        // File doesn't exist or can't be read, continue
       }
-    } catch {
-      // File doesn't exist or can't be read, continue
     }
 
     const parentDir = dirnameFunc(currentDir);
@@ -327,6 +328,44 @@ export const findProjectRootSync = (
   return null;
 };
 
+/** Nearest `multimeter.mmt`, else `env.mmt`, walking up from a file or directory. */
+export const findNearestEnvFileSync = (
+  startPath: string,
+  fileExistsSync: (filePath: string) => boolean,
+  dirnameFunc: (p: string) => string,
+  joinFunc: (...parts: string[]) => string,
+  isDirectorySync?: (filePath: string) => boolean,
+): string | undefined => {
+  let currentDir = startPath;
+  try {
+    if (!isDirectorySync || !isDirectorySync(startPath)) {
+      currentDir = dirnameFunc(startPath);
+    }
+  } catch {
+    currentDir = dirnameFunc(startPath);
+  }
+  const visited = new Set<string>();
+  while (currentDir && !visited.has(currentDir)) {
+    visited.add(currentDir);
+    for (const fileName of ['multimeter.mmt', 'env.mmt']) {
+      const candidate = joinFunc(currentDir, fileName);
+      try {
+        if (fileExistsSync(candidate)) {
+          return candidate;
+        }
+      } catch {
+        // Keep walking when the candidate cannot be checked.
+      }
+    }
+    const parentDir = dirnameFunc(currentDir);
+    if (parentDir === currentDir || !parentDir || parentDir === '.') {
+      break;
+    }
+    currentDir = parentDir;
+  }
+  return undefined;
+};
+
 export default {
   computeRelative,
   resolveRequestedAgainst,
@@ -335,4 +374,5 @@ export default {
   resolveProjectRootImport,
   findProjectRoot,
   findProjectRootSync,
+  findNearestEnvFileSync,
 };

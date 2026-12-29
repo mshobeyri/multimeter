@@ -212,6 +212,25 @@ describe('CSV import parsing', () => {
     expect(users).toEqual([{name: 'mehrdad', family: 'shobeyri', age: 35}]);
   });
 
+  it('keeps overlapping import generation on each call loader', async () => {
+    const loaderFor = (file: string, body: string) => async (p: string) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return p.endsWith(file) ? body : '';
+    };
+    const [jsA, jsB] = await Promise.all([
+      importsToJsfunc(
+          {rows: '/root/a.csv'}, undefined, '/root/a.mmt', undefined,
+          loaderFor('a.csv', 'name\nalpha\n')),
+      importsToJsfunc(
+          {rows: '/root/b.csv'}, undefined, '/root/b.mmt', undefined,
+          loaderFor('b.csv', 'name\nbeta\n')),
+    ]);
+    expect(jsA).toContain('alpha');
+    expect(jsA).not.toContain('beta');
+    expect(jsB).toContain('beta');
+    expect(jsB).not.toContain('alpha');
+  });
+
   it('maps csv import keys to generated names in root imports', async () => {
     const csv = `name,age\nmehrdad,35\n`;
     setFileLoader(async (p: string) => {
@@ -315,6 +334,29 @@ describe('CSV import parsing', () => {
     });
     await expect(importsToJsfunc({a: 'a.mmt'}))
         .rejects.toThrow(/Import error.*Imported file not found/);
+  });
+
+  it('fails the import walk when a nested test has invalid YAML', async () => {
+    setFileLoader(async (p: string) => {
+      if (p === '/root/outer.mmt') {
+        return 'type: test\nimport:\n  nested: /root/nested.mmt\n';
+      }
+      if (p === '/root/nested.mmt') {
+        return 'type: test\nimport:\n  leaf: /root/leaf.mmt\nurl: http://example.com\n  bad: indent\n';
+      }
+      if (p === '/root/leaf.mmt') {
+        return 'type: test\nsteps:\n  - print: leaf\n';
+      }
+      return '';
+    });
+    try {
+      await importsToJsfunc({outer: '/root/outer.mmt'}, undefined, '/root/main.mmt');
+      throw new Error('expected import to fail');
+    } catch (error: any) {
+      expect(error.name).toBe('ImportCodeError');
+      expect(error.path).toBe('/root/nested.mmt');
+      expect(String(error.message)).toMatch(/Import error in \/root\/nested\.mmt/);
+    }
   });
 
   it('attaches the imported file path to YAML parse errors', async () => {
@@ -1115,7 +1157,11 @@ describe('check/assert details templating', () => {
       },
     });
 
-    const checkStep = events.find((event) => event.scope === 'test-step' && event.stepType === 'check');
+    const checkStep = events.find((event) =>
+      event.scope === 'test-step' &&
+      event.stepType === 'check' &&
+      Array.isArray(event.expects) &&
+      event.expects.length > 0);
     expect(checkStep).toBeDefined();
     expect(checkStep?.status).toBe('passed');
     expect(checkStep?.expects?.[0]).toMatchObject({
@@ -1181,7 +1227,11 @@ describe('check/assert details templating', () => {
       },
     });
 
-    const checkSteps = events.filter((event) => event.scope === 'test-step' && event.stepType === 'check');
+    const checkSteps = events.filter((event) =>
+      event.scope === 'test-step' &&
+      event.stepType === 'check' &&
+      Array.isArray(event.expects) &&
+      event.expects.length > 0);
     expect(checkSteps).toHaveLength(2);
     expect(checkSteps.every((step) => step.status === 'passed')).toBe(true);
   });
@@ -1863,7 +1913,7 @@ describe('expect on call steps', () => {
     expect(js).toContain('{"message":"hello worlds"}');
   });
 
-  it('generates deep array equality for call expect values', async () => {
+  it('generates one comparison per scalar array expect value', async () => {
     const ctx: TestContext = {
       name: 'arrayExpect',
       test: {
@@ -1875,7 +1925,10 @@ describe('expect on call steps', () => {
       envVars: {},
     };
     const js = await testToJsfunc(ctx, true);
-    expect(js).toContain('equals_(result.items, ["a","b"])');
+    expect(js).toContain('equals_(result.items, `a`)');
+    expect(js).toContain('equals_(result.items, `b`)');
+    expect(js).toContain('items == a');
+    expect(js).toContain('items == b');
   });
 
   it('reports failed object expect comparisons at execution time', async () => {
