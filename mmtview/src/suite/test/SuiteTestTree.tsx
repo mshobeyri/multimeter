@@ -563,15 +563,11 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
   const runStateByIdRef = useRef(runStateById);
   const spilledReportIdsRef = useRef(spilledReportIds);
   const loadingReportIdsRef = useRef(loadingReportIds);
-  const loadingHierarchyIdsRef = useRef(loadingHierarchyIds);
-  const deepeningHierarchyIdsRef = useRef(deepeningHierarchyIds);
   const onRequestReportsRef = useRef(onRequestReports);
   reportsByIdRef.current = reportsById;
   runStateByIdRef.current = runStateById;
   spilledReportIdsRef.current = spilledReportIds;
   loadingReportIdsRef.current = loadingReportIds;
-  loadingHierarchyIdsRef.current = loadingHierarchyIds;
-  deepeningHierarchyIdsRef.current = deepeningHierarchyIds;
   onRequestReportsRef.current = onRequestReports;
 
   const visibleItems = useMemo(() => {
@@ -719,8 +715,6 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
     const runStateById = runStateByIdRef.current;
     const spilledReportIds = spilledReportIdsRef.current;
     const loadingReportIds = loadingReportIdsRef.current;
-    const loadingHierarchyIds = loadingHierarchyIdsRef.current;
-    const deepeningHierarchyIds = deepeningHierarchyIdsRef.current;
     const onRequestReports = onRequestReportsRef.current;
     const data = item.data as SuiteTestTreeItemData;
 
@@ -863,7 +857,6 @@ const SuiteTestTree = forwardRef<SuiteTestTreeHandle, SuiteTestTreeProps>(functi
     topLevelEntryIds,
     requestRevealFailure,
     revealedItem,
-    // Force row re-render when hierarchy load spinners change (values read via refs).
     loadingHierarchyIds,
     deepeningHierarchyIds,
   ]);
