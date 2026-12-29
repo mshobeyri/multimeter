@@ -444,6 +444,17 @@ export async function handleRunCurrentDocument(
       } else if (docType === 'suite') {
         trackRunSuite({rawFile, success, durationMs, partial: false});
       }
+      if (result.syntaxError) {
+        sendError('parse', 'syntax_error');
+      } else if (result.executionError) {
+        sendError('run', 'execution_error');
+      }
+      if (docType === 'api') {
+        const apiRes = buildApiTesterResponse(result.outputs);
+        if (apiRes && typeof apiRes.status === 'number' && apiRes.status < 0) {
+          sendError('network', 'unreachable');
+        }
+      }
     }
 
     if (uiReporter.notifyHost && !cancelled) {

@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 
 import {importConvertor} from 'mmt-core';
 
-import {sendError, trackConvert} from '../telemetry/telemetry';
+import {sendError, trackConvertFromKind} from '../telemetry/telemetry';
 
 type ConvertedMmtFile = importConvertor.ConvertedMmtFile;
 type CollisionPolicy = 'skip' | 'overwrite' | 'rename';
@@ -192,14 +192,3 @@ function formatError(error: unknown): string {
   return message.startsWith('Unsupported import file') ? message : `Failed to convert file: ${message}`;
 }
 
-function trackConvertFromKind(
-    sourceKind: importConvertor.ImportSourceKind|undefined,
-    success: boolean): void {
-  if (sourceKind === 'postman') {
-    trackConvert({direction: 'from_postman', success});
-    return;
-  }
-  if (sourceKind === 'openapi') {
-    trackConvert({direction: 'from_openapi', success});
-  }
-}

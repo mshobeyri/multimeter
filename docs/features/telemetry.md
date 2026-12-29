@@ -10,12 +10,12 @@ Feature and run counters only, for example:
 - Runs: `run.api`, `run.test`, `run.suite` (success, duration, protocol)
 - Feature flags: whether the file uses inputs, outputs, env tokens, asserts, imports, etc.
 - Complexity: `basic` or `standard`
-- Convert / MCP tool usage (success only)
+- Convert / MCP tool usage (success only), including Postman, OpenAPI, WSDL, HTTP, Bruno, and Convert to Postman
 - Error area codes (no stack traces with paths or payloads)
 
 Events are listed in the repo root [`telemetry.json`](https://github.com/mshobeyri/multimeter/blob/dev/telemetry.json).
 
-VS Code also attaches standard extension fields (extension version, OS, VS Code version, machine/session ids). Machine ids approximate unique installs — not accounts or teams.
+VS Code also attaches standard extension fields (extension version, OS, VS Code version, machine/session ids). Machine ids approximate unique installs — not accounts or teams. MCP launched from the extension reuses that machine id.
 
 ## What is never collected
 

@@ -85,8 +85,29 @@
       }
     },
     {
+      "name": "convert.from_wsdl",
+      "description": "Convert WSDL to MMT",
+      "properties": {
+        "success": "true | false"
+      }
+    },
+    {
+      "name": "convert.from_http",
+      "description": "Convert .http/.https to MMT",
+      "properties": {
+        "success": "true | false"
+      }
+    },
+    {
+      "name": "convert.from_bruno",
+      "description": "Convert Bruno files to MMT",
+      "properties": {
+        "success": "true | false"
+      }
+    },
+    {
       "name": "convert.to_postman",
-      "description": "Convert MMT to Postman (when available)",
+      "description": "Convert MMT to Postman",
       "properties": {
         "success": "true | false"
       }
@@ -110,6 +131,7 @@
   ],
   "notes": [
     "Never send URLs, headers, bodies, env/input/output names or values, file paths, or stack traces.",
-    "Unique users are approximated via VS Code machine id attached by @vscode/extension-telemetry."
+    "Unique users are approximated via VS Code machine id attached by @vscode/extension-telemetry.",
+    "MCP events launched from the extension reuse that same machine id. Standalone MCP has a process session id only."
   ]
 }

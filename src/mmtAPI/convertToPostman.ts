@@ -5,6 +5,8 @@ import * as vscode from 'vscode';
 import {mmtToPostmanConvertor} from 'mmt-core';
 import {findProjectRootSync} from 'mmt-core/util/fileHelper';
 
+import {sendError, trackConvert} from '../telemetry/telemetry';
+
 type ConvertedPostmanFile = mmtToPostmanConvertor.ConvertedPostmanFile;
 type CollisionPolicy = 'skip' | 'overwrite' | 'rename';
 
@@ -43,14 +45,19 @@ export async function convertUriToPostman(uri?: vscode.Uri): Promise<void> {
       fileLoader,
     });
   } catch (error) {
+    trackConvert({direction: 'to_postman', success: false});
+    sendError('convert', 'convert_failed');
     vscode.window.showErrorMessage(formatError(error));
     return;
   }
 
   if (result.files.length === 0) {
+    trackConvert({direction: 'to_postman', success: false});
     vscode.window.showWarningMessage('No Postman files were generated from the selected .mmt file.');
     return;
   }
+
+  trackConvert({direction: 'to_postman', success: true});
 
   if (result.warnings.length > 0) {
     vscode.window.showWarningMessage(
