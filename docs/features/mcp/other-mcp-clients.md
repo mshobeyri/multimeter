@@ -21,6 +21,8 @@ Project file `.cursor/mcp.json` (this repo already includes one):
 
 Or install the [Multimeter VS Code / Cursor extension](https://marketplace.visualstudio.com/items?itemName=mshobeyri.multimeter) and enable the bundled **Multimeter** MCP server.
 
+The Cursor / Grok Build plugin is the small public repo [`mshobeyri/multimeter-plugin`](https://github.com/mshobeyri/multimeter-plugin) (MCP, rules, commands, starter examples). It is mirrored from this monorepo on `main`.
+
 When the user asks to create or edit `.mmt` files, call `scaffold_test`, then `validate` and `format`. See [Copilot workflow](./copilot-workflow.md) and [MCP tools](./mcp-tools.md).
 
 ## GitHub Copilot (VS Code)
