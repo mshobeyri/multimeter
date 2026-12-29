@@ -290,11 +290,8 @@ span.vertical.disabled:active {
   background: var(--vscode-button-hoverBackground, #1177bb);
 }
 
-/* Export uses an invisible <select> over PrimaryButtonFace — hover the
-   wrapper so the face gets the same primary hover fill as Run. */
-.export-report-button:hover:not(.is-disabled) .primary-button,
-.export-report-button:focus-within:not(.is-disabled) .primary-button {
-  background: var(--vscode-button-hoverBackground, #1177bb);
+.export-report-button.is-disabled {
+  pointer-events: none;
 }
 
 .primary-button:disabled,
@@ -2093,6 +2090,20 @@ button.field-button:focus-visible,
   border-radius: 4px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   min-width: 200px;
+}
+
+.popup-menu .action-button.is-selected {
+  opacity: 1;
+  background: var(--vscode-list-hoverBackground, rgba(90, 93, 94, 0.31)) !important;
+}
+
+.popup-menu-leading {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .popup-menu.is-wide {

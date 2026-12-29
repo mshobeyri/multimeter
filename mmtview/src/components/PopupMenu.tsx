@@ -8,6 +8,8 @@ export type PopupMenuItem = {
   onClick: () => void;
   disabled?: boolean;
   title?: string;
+  /** Marks the current choice in a radio-style picker. */
+  selected?: boolean;
 };
 
 export type PopupMenuPosition = { left: number; top: number };
@@ -48,10 +50,13 @@ const PopupMenu: React.FC<PopupMenuProps> = ({
         <button
           key={item.label}
           type="button"
-          role="menuitem"
-          className={["action-button", itemClassName].filter(Boolean).join(" ")}
+          role={item.selected !== undefined ? "menuitemradio" : "menuitem"}
+          className={["action-button", itemClassName, item.selected ? "is-selected" : ""]
+            .filter(Boolean)
+            .join(" ")}
           disabled={item.disabled}
           title={item.title}
+          aria-checked={item.selected !== undefined ? item.selected : undefined}
           onPointerDown={e => e.stopPropagation()}
           onPointerUp={e => {
             e.stopPropagation();
@@ -69,12 +74,16 @@ const PopupMenu: React.FC<PopupMenuProps> = ({
             }
           }}
         >
-          {item.icon && (
+          {item.selected !== undefined ? (
+            <span className="popup-menu-leading" aria-hidden>
+              {item.selected ? <span className="codicon codicon-check" /> : null}
+            </span>
+          ) : item.icon ? (
             <span
               className={["codicon", item.icon, item.iconClass].filter(Boolean).join(" ")}
               aria-hidden
             />
-          )}
+          ) : null}
           <span>{item.label}</span>
         </button>
       ))}
@@ -154,11 +163,18 @@ export function usePopupMenu(options?: UsePopupMenuOptions) {
       }
       close();
     };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        close();
+      }
+    };
     document.addEventListener("mousedown", onDown, true);
+    document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("mousedown", onDown, true);
+      document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", close);
     };
