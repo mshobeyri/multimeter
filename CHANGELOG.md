@@ -2,6 +2,19 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.54.1-pre]
+
+Pre-release. VS Code extension `1.54.1`; Testlight CLI and MCP `1.54.1-pre` on `@pre`.
+
+### Editor / UI
+
+- Use a themed popup for the suite item status filter so Windows matches other platforms
+- Open suite and test boxes from the whole row, not only the filename
+
+### Telemetry
+
+- Always attach common properties, and record convert-to-Postman, MCP identity, parse, network, and editor errors
+
 ## [1.54.0-pre]
 
 Pre-release. VS Code extension `1.54.0`; Testlight CLI and MCP `1.54.0-pre` on `@pre`.
