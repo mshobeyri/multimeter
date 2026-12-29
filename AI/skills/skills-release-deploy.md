@@ -7,6 +7,7 @@ Only these files are bumped:
 | File | Stable `release X.Y.Z` | Pre-release |
 |---|---|---|
 | `package.json` (VS Code extension) | `X.Y.Z` | `X.Y.Z` (Marketplace forbids `-pre`) |
+| `.cursor-plugin/plugin.json` | `X.Y.Z` | `X.Y.Z` (same as the extension; Cursor forbids `-pre`) |
 | `mmtcli/package.json` | `X.Y.Z` | `X.Y.Z-pre` |
 | `mmtmcp/package.json` | `X.Y.Z` | `X.Y.Z-pre` |
 | `mmtmcp/server.json` | same as MCP `package.json` | same as MCP `package.json` |
@@ -38,7 +39,7 @@ CI (`.github/workflows/release-testlight.yml`) publishes from the tag: **build �
 
 Secrets: `NPM_TOKEN`, `DOCKERHUB_*`, `TESTLIGHT_ACTION_TOKEN`, `HOMEBREW_TAP_TOKEN` (stable Homebrew; Action token is a fallback). Marketplace PAT `VSCE_PAT` lives on the Azure DevOps pipeline (org `mehrdadshobeyri`, project `multimeter`), not in GitHub. Open VSX stays manual (`OVSX_PAT` from [open-vsx.org tokens](https://open-vsx.org/user-settings/tokens)).
 
-Do not put versions in comments, READMEs, the GitHub Action default, or website copy. Do not bump lockfiles or `.cursor-plugin/plugin.json` as part of a release. `mmtmcp/server.json` is set by `scripts/sync-versions.mjs` to the MCP npm version.
+Do not put versions in comments, READMEs, the GitHub Action default, or website copy. Do not bump lockfiles as part of a release. `scripts/sync-versions.mjs` sets the extension, Cursor plugin, CLI, MCP, and `mmtmcp/server.json` versions.
 
 ## Pack (always, local)
 
@@ -106,4 +107,4 @@ Namespace stays `io.github.mshobeyri/multimeter`. Do not create a second name.
 - **Action**: `mmtaction/` ↔ `mshobeyri/testlight-action`. Default install is `mmt-testlight@latest`. This repo’s workflows do not consume that Action; customers do (`uses: mshobeyri/testlight-action@v1`).
 - **Azure task**: `mmtazure/` packs an Azure Pipelines task (`Testlight@1`) with the same YAML inputs. Not published from CI yet.
 - **MCP Registry**: `server.json` version tracks npm `mmt-mcp`. After a **stable** npm publish, run `mcp-publisher publish` from `mmtmcp/` (see above). Not published from CI.
-- **Cursor plugin**: set `.cursor-plugin/plugin.json` when publishing that plugin.
+- **Cursor plugin**: `.cursor-plugin/plugin.json` version tracks the extension (`X.Y.Z`, no hyphen). Listing on the Cursor Marketplace is still a manual submit at cursor.com/marketplace/publish after the tag; each update is re-reviewed.

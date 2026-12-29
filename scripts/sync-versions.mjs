@@ -10,6 +10,7 @@ const FILES = {
   cli: 'mmtcli/package.json',
   mcp: 'mmtmcp/package.json',
   mcpRegistry: 'mmtmcp/server.json',
+  cursorPlugin: '.cursor-plugin/plugin.json',
 };
 
 function read(rel) {
@@ -60,6 +61,7 @@ function applyVersion(version) {
   setVersion(FILES.extension, extension);
   setVersion(FILES.cli, version);
   setVersion(FILES.mcp, version);
+  setVersion(FILES.cursorPlugin, extension);
   setServerJson(version);
 }
 
@@ -73,6 +75,7 @@ function current() {
     mcp: readJson(FILES.mcp).version,
     mcpRegistry: server.version,
     mcpRegistryNpm: npmPkg ? npmPkg.version : undefined,
+    cursorPlugin: readJson(FILES.cursorPlugin).version,
   };
 }
 
@@ -83,6 +86,7 @@ function assertMatch(product) {
     mcp: product,
     mcpRegistry: product,
     mcpRegistryNpm: product,
+    cursorPlugin: marketplaceVersion(product),
   };
   const got = current();
   const mismatches = Object.keys(wanted).filter((k) => got[k] !== wanted[k]);
@@ -104,7 +108,8 @@ if (setValue) {
 const product = expectValue || readJson(FILES.cli).version;
 if (check || expectValue) {
   assertMatch(product);
-  console.log(`ok  extension ${marketplaceVersion(product)}  cli/mcp ${product}`);
+  console.log(
+      `ok  extension/cursor ${marketplaceVersion(product)}  cli/mcp ${product}`);
   process.exit(0);
 }
 
@@ -113,4 +118,5 @@ if (!setValue) {
 }
 
 assertMatch(product);
-console.log(`synced  extension ${marketplaceVersion(product)}  cli/mcp ${product}`);
+console.log(
+    `synced  extension/cursor ${marketplaceVersion(product)}  cli/mcp ${product}`);

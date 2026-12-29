@@ -1,6 +1,7 @@
 {
   "mcpServers": {
     "multimeter": {
+      "type": "stdio",
       "command": "npx",
       "args": ["-y", "mmt-mcp"]
     }
