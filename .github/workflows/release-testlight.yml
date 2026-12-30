@@ -382,3 +382,21 @@ jobs:
 
       - name: Publish official MCP Registry
         run: bash scripts/publish-mcp-registry.sh
+
+  check-published:
+    runs-on: ubuntu-latest
+    needs: [channel, release, docker, npm, homebrew, github-action, mcp-registry]
+    if: always() && needs.release.result == 'success'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+
+      - name: Check published versions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-published.mjs --ci
