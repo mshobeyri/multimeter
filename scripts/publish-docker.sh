@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Publish mshobeyri/mmt-testlight for an existing release tag.
-# Used by .github/workflows/publish-docker.yml when a tag's Docker job
-# failed, or when the image has to be pushed again.
+# Used by the docker job in release-testlight.yml, and by
+# .github/workflows/publish-docker.yml when a tag's Docker job failed
+# or the image has to be pushed again.
 #
 # Usage:
 #   VERSION=1.53.1 DOCKERHUB_USERNAME=mshobeyri ./scripts/publish-docker.sh

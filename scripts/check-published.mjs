@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Check live published versions and release pipelines.
 // Exit 0 only when every required check is OK.
-import {execFile} from 'node:child_process';
+import {execFile, execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -10,6 +10,7 @@ import {promisify} from 'node:util';
 const execFileAsync = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rows = [];
+let cachedGithubToken;
 
 function add(level, name, detail) {
   rows.push({level, name, detail});
@@ -30,8 +31,32 @@ function amsterdam(iso) {
   }).format(new Date(iso)) + ' Europe/Amsterdam';
 }
 
+function githubToken() {
+  if (cachedGithubToken !== undefined) {
+    return cachedGithubToken;
+  }
+  const fromEnv = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  if (fromEnv) {
+    cachedGithubToken = fromEnv;
+    return cachedGithubToken;
+  }
+  try {
+    const out = execFileSync('git', ['credential', 'fill'], {
+      input: 'protocol=https\nhost=github.com\n\n',
+      encoding: 'utf8',
+      timeout: 5000,
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    const match = out.match(/^password=(.*)$/m);
+    cachedGithubToken = match ? match[1] : '';
+  } catch {
+    cachedGithubToken = '';
+  }
+  return cachedGithubToken;
+}
+
 function githubHeaders(url) {
-  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  const token = githubToken();
   if (!token || !String(url).startsWith('https://api.github.com/')) {
     return {};
   }
@@ -158,18 +183,69 @@ function checkRun(name, run) {
   add('FAIL', name, `${run.conclusion || run.status} ${when} ${link}`);
 }
 
-async function checkReleaseRun(tag) {
+function rowOk(name) {
+  return rows.some((row) => row.name === name && row.level === 'OK');
+}
+
+function releaseLiveOk(tag, stable, pre) {
+  if (tag === `v${stable}`) {
+    return rowOk('GitHub stable release') &&
+        rowOk('npm mmt-testlight latest') &&
+        rowOk('npm mmt-mcp latest') &&
+        rowOk('Docker stable tag') &&
+        rowOk('Docker latest') &&
+        rowOk('Homebrew tap') &&
+        rowOk('GitHub Action tag') &&
+        rowOk('GitHub Action float tag') &&
+        rowOk('Official MCP Registry');
+  }
+  if (tag === `v${pre}`) {
+    return rowOk('GitHub pre-release') &&
+        rowOk('npm mmt-testlight pre') &&
+        rowOk('npm mmt-mcp pre') &&
+        rowOk('Docker pre tag') &&
+        rowOk('Docker pre alias');
+  }
+  return false;
+}
+
+function publishJobName(name) {
+  return name === 'npm' || name === 'docker' || name === 'homebrew' ||
+      name === 'github-action' || name === 'mcp-registry' ||
+      name === 'check-published';
+}
+
+async function checkReleaseRun(tag, liveOk) {
   const runs = await githubRuns('release-testlight.yml');
   const run = runs.find((row) => row.head_branch === tag);
   const name = `Release testlight ${tag}`;
-  checkRun(name, run);
-  if (run && run.conclusion && run.conclusion !== 'success') {
-    const jobs = await githubJobs(run.id);
-    const failed = jobs.filter((job) => job.conclusion && job.conclusion !== 'success')
-        .map((job) => job.name);
-    if (failed.length > 0) {
-      add('FAIL', `${name} failed jobs`, failed.join(', '));
-    }
+  if (!run) {
+    add('FAIL', name, 'no run found');
+    return;
+  }
+  const when = amsterdam(run.updated_at || run.created_at);
+  const link = run.html_url;
+  if (run.status !== 'completed') {
+    add('FAIL', name, `${run.status} ${when} ${link}`);
+    return;
+  }
+  if (run.conclusion === 'success') {
+    add('OK', name, `${run.conclusion} ${when} ${link}`);
+    return;
+  }
+  const jobs = await githubJobs(run.id);
+  const failed = jobs.filter((job) =>
+    job.conclusion && job.conclusion !== 'success' && job.conclusion !== 'skipped')
+      .map((job) => job.name);
+  const publishOnly = failed.length > 0 && failed.every(publishJobName);
+  if (liveOk && publishOnly) {
+    add('OK', name,
+        `live versions match after ${run.conclusion} ${when}; failed jobs: ${failed.join(', ')} ${link}`);
+    return;
+  }
+  add('FAIL', name, `${run.conclusion || run.status} ${when} ${link}`);
+  if (failed.length > 0) {
+    add('FAIL', `${name} failed jobs`, failed.join(', '));
   }
 }
 
@@ -360,8 +436,8 @@ async function main() {
           `${azureExt.version} (want ${stable}; not published from CI)`);
     }
 
-    await checkReleaseRun(`v${stable}`);
-    await checkReleaseRun(`v${pre}`);
+    await checkReleaseRun(`v${stable}`, releaseLiveOk(`v${stable}`, stable, pre));
+    await checkReleaseRun(`v${pre}`, releaseLiveOk(`v${pre}`, stable, pre));
 
     const testRuns = await githubRuns('test.yml');
     checkRun('Test dev', testRuns.find((row) => row.head_branch === 'dev'));

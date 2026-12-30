@@ -29,7 +29,7 @@ Required matches:
 
 Pipelines:
 
-- GitHub **Release testlight** for `vX.Y.Z` and `vX.Y.Z-pre`. A failed run must list the failed jobs.
+- GitHub **Release testlight** for `vX.Y.Z` and `vX.Y.Z-pre`. A failed run is still OK when the failed jobs are only publish jobs and the live versions those jobs publish now match. Otherwise a failed run must list the failed jobs.
 - GitHub **Test** on `dev` and `main`
 - GitHub **Publish MCP Registry**
 - GitHub **Publish Cursor plugin**. No run is a warning; the live plugin version is still checked.
