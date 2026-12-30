@@ -84,9 +84,9 @@ If the version is stale, re-publish the same VSIX. Do not create a second Open V
 
 ## Official MCP Registry (CI on stable)
 
-Stable tags publish `mmtmcp/server.json` from `.github/workflows/release-testlight.yml` (`mcp-registry` job) after npm. PulseMCP, Glama, and GitHub MCP gallery sync from this record. **Skip pre-releases** — do not publish `X.Y.Z-pre` here.
+Stable tags publish `mmtmcp/server.json` from `.github/workflows/release-testlight.yml` (`mcp-registry` job) after npm. `.github/workflows/publish-mcp-registry.yml` publishes the same registry with GitHub OIDC, including a catch-up of npm `@latest` while the tree is a pre-release. PulseMCP, Glama, and GitHub MCP gallery sync from this record. **Skip pre-release versions** — do not publish `X.Y.Z-pre` here.
 
-If the CI job failed, publish by hand after npm `mmt-mcp@X.Y.Z` is on `@latest`:
+If the CI job failed, rerun **Publish MCP Registry** (`workflow_dispatch`). Manual fallback after npm `mmt-mcp@X.Y.Z` is on `@latest`:
 
 ```bash
 # once per machine if needed
@@ -110,5 +110,5 @@ GitHub MCP gallery (`https://github.com/mcp`, VS Code `@mcp` search) is a separa
 - **Homebrew**: CI updates tap `mshobeyri/homebrew-multimeter` after a **stable** GitHub Release (`scripts/publish-homebrew.sh`).
 - **Action**: `mmtaction/` ↔ `mshobeyri/testlight-action`. Default install is `mmt-testlight@latest`. This repo’s workflows do not consume that Action; customers do (`uses: mshobeyri/testlight-action@v1`).
 - **Azure task**: `mmtazure/` packs an Azure Pipelines task (`Testlight@1`) with the same YAML inputs. Not published from CI yet.
-- **MCP Registry**: `server.json` version tracks npm `mmt-mcp`. Stable tags publish it from CI (`scripts/publish-mcp-registry.sh`, GitHub OIDC). Manual fallback if that job fails.
+- **MCP Registry**: `server.json` version tracks npm `mmt-mcp`. Stable tags publish it from CI (`scripts/publish-mcp-registry.sh`, GitHub OIDC). `.github/workflows/publish-mcp-registry.yml` catches the registry up to npm `@latest` and can be rerun by hand.
 - **Cursor plugin**: `.cursor-plugin/plugin.json` version tracks the extension (`X.Y.Z`, no hyphen). Pushes to `main` that change plugin files mirror to `mshobeyri/multimeter-plugin` (`.github/workflows/publish-cursor-plugin.yml`, `scripts/publish-cursor-plugin.sh`, secret `TESTLIGHT_ACTION_TOKEN`). Submit **that** repo to Cursor Marketplace (`cursor.com/marketplace/publish`), not this monorepo. Listing updates are still a manual re-submit after review.
