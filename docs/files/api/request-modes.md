@@ -31,7 +31,7 @@ Switch to Sandbox from Edit or Telescope. Multimeter clones the current YAML buf
 
 ### While active
 
-- The tester dims slightly (about 85% opacity) with a thin sand-yellow frame so the mode is obvious.
+- The Sandbox mode control expands to show the **SANDBOX** title, and a circular **Reset** button sits beside it.
 - Params, Headers, Body, Cookies, URL, method, and runtime Inputs edit the **clone only**.
 - Declaration pencils (Title, Tags, Description, Inputs, Outputs, Setenv) are hidden.
 - Auth and Settings are not editable (read-only tooltip).
@@ -40,7 +40,7 @@ Switch to Sandbox from Edit or Telescope. Multimeter clones the current YAML buf
 
 ### Reset / YAML wins
 
-While Sandbox is active, a **Reset** control ({{btn:discard}}) sits left of the mode dropdown. It re-clones from the current YAML and resets runtime inputs to the file defaults — same as editing the YAML on the left. UI sandbox edits are discarded; there is no merge.
+While Sandbox is active, a circular **Reset** control ({{btn:discard}}) sits beside the expanded Sandbox mode control. It re-clones from the current YAML and resets runtime inputs to the file defaults — same as editing the YAML on the left. UI sandbox edits are discarded; there is no merge.
 
 ### Leave
 

@@ -108,11 +108,6 @@ html.mmt-reduce-motion .codicon-loading {
   animation: none !important;
 }
 
-html.mmt-reduce-motion .apitest-root--sandbox::before {
-  animation: none !important;
-  --sandbox-neon-angle: 320deg;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -126,10 +121,5 @@ html.mmt-reduce-motion .apitest-root--sandbox::before {
   .codicon-modifier-spin,
   .codicon-loading {
     animation: none !important;
-  }
-
-  .apitest-root--sandbox::before {
-    animation: none !important;
-    --sandbox-neon-angle: 320deg;
   }
 }

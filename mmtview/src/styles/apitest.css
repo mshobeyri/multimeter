@@ -1029,23 +1029,25 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border-radius: 4px;
-  color: var(--vscode-descriptionForeground, #9d9d9d);
-  background: transparent !important;
+  border-radius: 50%;
+  border: 0.5px solid color-mix(in srgb, #c2a35a 42%, transparent) !important;
+  color: color-mix(in srgb, #c2a35a 78%, var(--vscode-foreground, #cccccc));
+  background: color-mix(in srgb, #c2a35a 16%, transparent) !important;
+  transition:
+    opacity var(--mmt-motion-base) var(--mmt-ease),
+    background var(--mmt-motion-fast) var(--mmt-ease),
+    color var(--mmt-motion-fast) var(--mmt-ease),
+    border-color var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .apitest-mode-reset-btn.section-edit-toggle.apitest-header-tool-btn .codicon {
-  font-size: 18px;
+  font-size: 14px;
 }
 
 .apitest-mode-reset-btn.section-edit-toggle:hover,
 .apitest-mode-reset-btn.section-edit-toggle:focus-visible {
-  color: var(--vscode-foreground, #cccccc);
-  background: color-mix(
-    in srgb,
-    var(--vscode-foreground, #cccccc) 6%,
-    transparent
-  ) !important;
+  color: color-mix(in srgb, #c2a35a 88%, var(--vscode-foreground, #cccccc));
+  background: color-mix(in srgb, #c2a35a 28%, transparent) !important;
 }
 
 /* Edit / Telescope / Sandbox — expanded icon row when space allows; else menu. */
@@ -1084,6 +1086,9 @@
   color: var(--vscode-descriptionForeground, #9d9d9d);
   background: transparent !important;
   box-shadow: none !important;
+  transition:
+    background var(--mmt-motion-fast) var(--mmt-ease),
+    color var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn .codicon {
@@ -1141,15 +1146,15 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 220px;
-  max-width: min(320px, 70vw);
+  min-width: 240px;
+  max-width: min(340px, 72vw);
   padding: 8px 10px;
   border-radius: 6px;
   background: var(--vscode-editorHoverWidget-background, #252526);
   color: var(--vscode-editorHoverWidget-foreground, #cccccc);
   border: 1px solid var(--vscode-editorHoverWidget-border, #454545);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.35;
   text-align: left;
   pointer-events: none;
@@ -1194,6 +1199,10 @@
   font-size: 14px;
 }
 
+.apitest-mode-group-tip-icon .codicon-edit-code {
+  font-size: 12px;
+}
+
 .apitest-mode-group-tip-custom-icon {
   display: block;
   width: 14px;
@@ -1208,7 +1217,8 @@
 }
 
 .apitest-mode-group-tip-label {
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--vscode-foreground, #cccccc);
 }
 
@@ -1218,6 +1228,8 @@
 }
 
 .apitest-mode-group-tip-blurb {
+  font-size: 10px;
+  line-height: 1.35;
   color: var(--vscode-descriptionForeground, #9d9d9d);
 }
 
@@ -1291,6 +1303,10 @@
   font-size: 19.2px;
 }
 
+.apitest-mode-menu-option-icon .codicon-edit-code {
+  font-size: 16px;
+}
+
 .apitest-mode-menu-option-icon .apitest-mode-custom-icon {
   width: 19.2px;
   height: 19.2px;
@@ -1308,68 +1324,92 @@
   flex-shrink: 0;
 }
 
-/* Sandbox: frame the API tester only (no opacity dim). */
-@property --sandbox-neon-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
+.apitest-mode-sandbox-title {
+  display: inline-block;
+  max-width: 0;
+  margin-left: 0;
+  overflow: hidden;
+  opacity: 0;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    max-width var(--mmt-motion-base) var(--mmt-ease),
+    margin-left var(--mmt-motion-base) var(--mmt-ease),
+    opacity var(--mmt-motion-base) var(--mmt-ease);
 }
 
-.apitest-root--sandbox {
-  position: relative;
-  /* soft base frame; neon beam rides on top via ::before */
-  box-shadow: inset 0 0 0 1px rgba(194, 163, 90, 0.35);
-  border-radius: 10px;
+.apitest-mode-sandbox-title.is-open {
+  max-width: 64px;
+  margin-left: 4px;
+  opacity: 1;
 }
 
-.apitest-root--sandbox::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
+.apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn.is-sandbox-btn,
+.apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn.is-sandbox,
+.apitest-mode-menu-trigger.section-edit-toggle.apitest-header-tool-btn.is-sandbox {
+  width: auto !important;
+  min-width: 20px;
+  padding: 0 !important;
+  gap: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition:
+    background var(--mmt-motion-fast) var(--mmt-ease),
+    color var(--mmt-motion-fast) var(--mmt-ease),
+    padding var(--mmt-motion-base) var(--mmt-ease);
+}
+
+.apitest-mode-inline-btn.section-edit-toggle.apitest-header-tool-btn.is-sandbox,
+.apitest-mode-menu-trigger.section-edit-toggle.apitest-header-tool-btn.is-sandbox {
+  padding: 0 6px !important;
+}
+
+.apitest-mode-inline-btn.section-edit-toggle.is-active.is-sandbox,
+.apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active.is-sandbox,
+.apitest-mode-menu-trigger.section-edit-toggle.is-active.is-sandbox,
+.apitest-mode-menu-trigger.section-edit-toggle.button-icon.is-active.is-sandbox {
+  color: color-mix(in srgb, #c2a35a 78%, var(--vscode-foreground, #cccccc));
+  background: color-mix(
+    in srgb,
+    #c2a35a 16%,
+    var(--vscode-editor-background, #1e1e1e)
+  ) !important;
+  border: 0.5px solid color-mix(in srgb, #c2a35a 42%, transparent) !important;
   box-sizing: border-box;
-  pointer-events: none;
-  z-index: 6;
-  background: conic-gradient(
-    from var(--sandbox-neon-angle),
-    transparent 0deg,
-    rgba(194, 163, 90, 0.15) 20deg,
-    rgba(255, 233, 168, 0.55) 40deg,
-    #ffe9a8 50deg,
-    #c2a35a 58deg,
-    transparent 70deg,
-    transparent 180deg,
-    rgba(194, 163, 90, 0.15) 200deg,
-    rgba(255, 233, 168, 0.55) 220deg,
-    #ffe9a8 230deg,
-    #c2a35a 238deg,
-    transparent 250deg,
-    transparent 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  filter: drop-shadow(0 0 4px rgba(194, 163, 90, 0.55));
-  animation: sandbox-neon-spin 28s linear infinite;
 }
 
-@keyframes sandbox-neon-spin {
-  to {
-    --sandbox-neon-angle: 360deg;
-  }
+.apitest-mode-inline-btn.section-edit-toggle.is-active.is-sandbox:hover,
+.apitest-mode-inline-btn.section-edit-toggle.is-active.is-sandbox:focus-visible,
+.apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active.is-sandbox:hover,
+.apitest-mode-inline-btn.section-edit-toggle.button-icon.is-active.is-sandbox:focus-visible,
+.apitest-mode-menu-trigger.section-edit-toggle.is-active.is-sandbox:hover,
+.apitest-mode-menu-trigger.section-edit-toggle.is-active.is-sandbox:focus-visible,
+.apitest-mode-menu-trigger.section-edit-toggle.button-icon.is-active.is-sandbox:hover,
+.apitest-mode-menu-trigger.section-edit-toggle.button-icon.is-active.is-sandbox:focus-visible {
+  color: color-mix(in srgb, #c2a35a 88%, var(--vscode-foreground, #cccccc));
+  background: color-mix(
+    in srgb,
+    #c2a35a 28%,
+    var(--vscode-editor-background, #1e1e1e)
+  ) !important;
+  border-color: color-mix(in srgb, #c2a35a 42%, transparent) !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .apitest-root--sandbox::before {
-    animation: none;
-    --sandbox-neon-angle: 320deg;
-  }
+.apitest-mode-menu-option.is-selected.is-sandbox {
+  background: color-mix(in srgb, #c2a35a 16%, var(--vscode-editor-background, #1e1e1e));
+  color: var(--vscode-foreground, #cccccc);
+}
+
+.apitest-mode-menu-trigger.section-edit-toggle.apitest-header-tool-btn,
+.apitest-mode-menu-option {
+  transition:
+    background var(--mmt-motion-fast) var(--mmt-ease),
+    color var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .section-edit-toggle.apitest-header-tool-btn .codicon {

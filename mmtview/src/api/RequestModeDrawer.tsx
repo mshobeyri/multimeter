@@ -1,7 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import SandboxIcon from "../icons/SandboxIcon";
-import { shouldUseCompactRequestModes } from "./requestModeLayout";
+import {
+  EXPANDED_REQUEST_MODE_WIDTH,
+  EXPANDED_SANDBOX_REQUEST_MODE_WIDTH,
+  shouldUseCompactRequestModes,
+} from "./requestModeLayout";
 import Presence from "../components/Presence";
 
 export type RequestViewMode = "edit" | "telescope" | "sandbox";
@@ -20,22 +24,22 @@ const MODE_OPTIONS: Array<{
     mode: "sandbox",
     customIcon: "sandbox",
     label: "Sandbox",
-    blurb: "Edit resolved values; YAML is not changed",
-    title: "Sandbox — edit resolved values; YAML is not changed",
+    blurb: "Edit a copy of the request with resolved values. Changes stay in this session and are never written to YAML.",
+    title: "Sandbox — edit a session copy; YAML is not changed",
   },
   {
     mode: "telescope",
     icon: "codicon-telescope",
     label: "Telescope",
-    blurb: "Show resolved values; editing switches to Edit",
-    title: "Telescope — show resolved values; editing switches to Edit",
+    blurb: "Preview resolved input and environment values. If you edit a field, Multimeter writes the token form back to YAML.",
+    title: "Telescope — preview resolved values; edits still write YAML",
   },
   {
     mode: "edit",
     icon: "codicon-edit-code",
     label: "Edit",
-    blurb: "Edit tokens; changes write to YAML",
-    title: "Edit — edit tokens; changes write to YAML",
+    blurb: "Author the request as tokens and literals. What you type is saved to the YAML file.",
+    title: "Edit — author tokens; changes write to YAML",
   },
 ];
 
@@ -99,7 +103,21 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
       let reserved = 0;
       Array.from(row.children).forEach((child) => {
         const el = child as HTMLElement;
-        if (el === liveRoot || liveRoot.contains(el) || el.contains(liveRoot)) {
+        if (el === liveRoot || liveRoot.contains(el)) {
+          return;
+        }
+        if (el.contains(liveRoot)) {
+          Array.from(el.children).forEach((inner) => {
+            const part = inner as HTMLElement;
+            if (part === liveRoot || part.contains(liveRoot)) {
+              return;
+            }
+            const partStyle = window.getComputedStyle(part);
+            if (partStyle.display === "none" || partStyle.visibility === "hidden") {
+              return;
+            }
+            reserved += part.getBoundingClientRect().width;
+          });
           return;
         }
         if (
@@ -114,7 +132,13 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
         }
         reserved += el.getBoundingClientRect().width;
       });
-      const nextCompact = shouldUseCompactRequestModes(rowWidth, reserved);
+      const nextCompact = shouldUseCompactRequestModes(
+        rowWidth,
+        reserved,
+        mode === "sandbox"
+          ? EXPANDED_SANDBOX_REQUEST_MODE_WIDTH
+          : EXPANDED_REQUEST_MODE_WIDTH,
+      );
       setCompact((prev) => {
         if (prev === nextCompact) {
           return prev;
@@ -135,7 +159,7 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     if (!open) {
@@ -191,7 +215,7 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
             type="button"
             className={`button-icon no-shrink section-edit-toggle apitest-header-tool-btn apitest-mode-menu-trigger${
               mode !== "edit" ? " is-active" : ""
-            }`}
+            }${mode === "sandbox" ? " is-sandbox" : ""}`}
             aria-label={current.label}
             aria-expanded={open}
             aria-haspopup="listbox"
@@ -200,6 +224,9 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
             onClick={() => setOpen((prev) => !prev)}
           >
             <ModeGlyph option={current} />
+            {mode === "sandbox" ? (
+              <span className="apitest-mode-sandbox-title is-open">SANDBOX</span>
+            ) : null}
           </button>
           <Presence open={open}>
             <div
@@ -215,7 +242,9 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
                     type="button"
                     role="option"
                     aria-selected={selected}
-                    className={`apitest-mode-menu-option${selected ? " is-selected" : ""}`}
+                    className={`apitest-mode-menu-option${selected ? " is-selected" : ""}${
+                      selected && item.mode === "sandbox" ? " is-sandbox" : ""
+                    }`}
                     title={item.title}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
@@ -260,6 +289,8 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
                 aria-checked={selected}
                 className={`button-icon no-shrink section-edit-toggle apitest-header-tool-btn apitest-mode-inline-btn${
                   selected ? " is-active" : ""
+                }${item.mode === "sandbox" ? " is-sandbox-btn" : ""}${
+                  selected && item.mode === "sandbox" ? " is-sandbox" : ""
                 }`}
                 aria-label={item.label}
                 onMouseDown={(event) => event.preventDefault()}
@@ -273,6 +304,11 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
                 }}
               >
                 <ModeGlyph option={item} />
+                {item.mode === "sandbox" ? (
+                  <span className={`apitest-mode-sandbox-title${selected ? " is-open" : ""}`}>
+                    SANDBOX
+                  </span>
+                ) : null}
               </button>
             );
           })}

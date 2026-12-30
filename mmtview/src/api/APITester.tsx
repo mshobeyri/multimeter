@@ -54,6 +54,7 @@ import DescriptionEditor from "../components/DescriptionEditor";
 import SearchableTagInput from "../components/SearchableTagInput";
 import SectionEditLabel, { SectionEditDone } from "../components/SectionEditLabel";
 import FadePane from "../components/FadePane";
+import Presence from "../components/Presence";
 import KVEditor from "../components/KVEditor";
 import { safeList } from "mmt-core/util/safer";
 import ApiSettingsEditor from "./ApiSettingsEditor";
@@ -1421,7 +1422,6 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       "apitest-root",
       selector ? "apitest-root--source" : "",
       requestResponseLayout === "side-by-side" ? "apitest-root--side-by-side" : "",
-      isSandbox ? "apitest-root--sandbox" : "",
     ].filter(Boolean).join(" ")}>
       {/* ── Fixed header: URL bar + Send ── */}
       <div className="apitest-fixed-header">
@@ -1516,7 +1516,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           aria-hidden
         />
         <div className="apitest-mode-cluster">
-          {isSandbox ? (
+          <Presence open={isSandbox} rise={false}>
             <button
               type="button"
               className="button-icon no-shrink section-edit-toggle apitest-header-tool-btn apitest-mode-reset-btn"
@@ -1526,7 +1526,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
             >
               <span className="codicon codicon-discard" aria-hidden />
             </button>
-          ) : null}
+          </Presence>
           <RequestModeDrawer
             mode={requestViewMode}
             onChange={(mode) => { void handleRequestViewModeChange(mode); }}

@@ -93,7 +93,7 @@ When motion is reduced:
 
 - All transitions and keyframe animations become instant.
 - JS helpers (`FadePane`, `Presence`) skip delays and swap immediately.
-- Spinners become a static loading glyph (or a static arc). The sandbox neon frame stays frozen.
+- Spinners become a static loading glyph (or a static arc).
 - Color and opacity *end states* still apply. Hover still highlights. Reduced motion is not “no feedback.”
 
 Signals to honor, both:
@@ -107,7 +107,7 @@ A small helper sets `html.mmt-reduce-motion` from both signals so CSS and JS sha
 
 ## Current inventory
 
-Styles load from `mmtview/src/App.css` → `styles/{base,forms,panels,apitest,features}.css`. There is no shared duration token. The only motion variables are `--apitest-fade-ms` and `--sandbox-neon-angle`.
+Styles load from `mmtview/src/App.css` → `styles/{base,forms,panels,apitest,features,motion}.css`. Shared duration tokens live in `motion.css`.
 
 ### Size-changing motion (must go or be recast)
 
@@ -154,7 +154,7 @@ Styles load from `mmtview/src/App.css` → `styles/{base,forms,panels,apitest,fe
 | Swipe track | `transform` 180ms ease | `--mmt-motion-nav` (160ms), `--mmt-ease`. Snap under reduce motion. |
 | Hover row actions pattern | Opacity, no layout shift | Copy this pattern to `.api-selector-save` (today `display: none` → `flex`). |
 | Send / Connect color | 0.5s / 0.2s inline transitions | 80–120ms tokens. 0.5s is slow for this UI. |
-| Sandbox neon frame | 28s infinite spin | Keep as the one decorative loop; freeze under reduce motion (already partly done). |
+| Sandbox notice | Neon frame around the tester | Sandbox chip and sand-selected mode icon; no looping frame. |
 | Codicon / Send spinner | 1s loading spin | Keep; static under reduce motion. |
 | History drawer (`res/history.html`) | `drawerOpen` 180ms, 8px rise; chevron rotate 200ms | Closest existing sibling to the target language. Align tokens; drop rise to 4px. |
 | Environment focus flash | `env-row-flush` 0.9s | Too long. 120–200ms opacity, or a static highlight. |
@@ -163,7 +163,7 @@ Styles load from `mmtview/src/App.css` → `styles/{base,forms,panels,apitest,fe
 
 ### Reduced motion today
 
-Covered only in scattered CSS: report copy, tree-row actions, body-error icon, FadePane opacity, sandbox neon, split-host fade. Swipe, sash, tabs, Send, Connect, popups, and codicon spin are uncovered. `FadePane` still waits `durationMs` when CSS has forced opacity to 1, so reduce-motion currently delays the swap instead of skipping it. `vscode-reduce-motion` is unused anywhere in the repo.
+Covered only in scattered CSS: report copy, tree-row actions, body-error icon, FadePane opacity, split-host fade. Swipe, sash, tabs, Send, Connect, popups, and codicon spin are uncovered. `FadePane` still waits `durationMs` when CSS has forced opacity to 1, so reduce-motion currently delays the swap instead of skipping it. `vscode-reduce-motion` is unused anywhere in the repo.
 
 ---
 
