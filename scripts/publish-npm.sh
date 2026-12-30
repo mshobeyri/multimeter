@@ -29,6 +29,29 @@ if [[ -z "${NODE_AUTH_TOKEN:-}" && -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; 
   exit 1
 fi
 
+echo "npm $(npm -v) ($(command -v npm))"
+echo "node $(node -v)"
+echo "workflow ${GITHUB_WORKFLOW_REF:-missing}"
+if [[ -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" && -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]]; then
+  echo "GitHub OIDC request is available"
+else
+  echo "GitHub OIDC request is missing"
+fi
+npm_major="$(npm -v | cut -d. -f1)"
+if [[ "${npm_major}" -lt 11 ]]; then
+  echo "npm $(npm -v) cannot use trusted publishing" >&2
+  exit 1
+fi
+
+# An empty or leftover registry token makes npm skip OIDC and fail with ENEEDAUTH.
+userconfig="${NPM_CONFIG_USERCONFIG:-${HOME}/.npmrc}"
+if [[ -f "${userconfig}" ]] && grep -q '_authToken' "${userconfig}"; then
+  echo "Removing registry auth token from npm user config so trusted publishing can run"
+  stripped="$(mktemp)"
+  grep -v '_authToken' "${userconfig}" > "${stripped}" || true
+  mv "${stripped}" "${userconfig}"
+fi
+
 CLI_VERSION="$(node -p "require('./mmtcli/package.json').version")"
 MCP_VERSION="$(node -p "require('./mmtmcp/package.json').version")"
 if [[ "$CLI_VERSION" != "$MCP_VERSION" ]]; then

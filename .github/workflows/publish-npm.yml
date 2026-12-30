@@ -61,7 +61,9 @@ jobs:
           cd ../mmtmcp && npm ci && npm run build
 
       - name: Use npm with trusted publishing
-        run: npm install -g npm@11.21.3
+        run: |
+          npm install -g npm@11.21.3
+          npm -v
 
       - name: Publish mmt-testlight and mmt-mcp
         env:
