@@ -11,6 +11,8 @@ Use `protocol: ws` (or a `ws://` / `wss://` URL) for bidirectional messaging.
    X-Auth: e:token
  # drive messages in tests via call steps
 ```
+In the API tester, **Send** connects when the socket is closed, then sends the message. **Connect** and **Disconnect** are in the Send more menu.
+
 Tip: For WS, use tests to send/receive frames with `call` steps that invoke this API.
 
 

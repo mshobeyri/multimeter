@@ -139,7 +139,7 @@ Styles load from `mmtview/src/App.css` → `styles/{base,forms,panels,apitest,fe
 | Swipe destinations | Edit/flow pages mount only when current (`TestPanel`, `SuitePanel`, …) | Track slides 180ms; destination content can pop in mid-slide. |
 | Popups and tips | `PopupMenu`, Send menu, `RequestModeDrawer`, YAML/unsaved warnings, tree tips | Mount at full opacity. |
 | Response overlay / status | `ApiResponsePane.tsx`, `NoResponseYet` | Overlay and duration/status appear instantly. |
-| Connect | `APITester.tsx` `{isWsUrl && <ConnectButton />}` | Button pops in next to Send. |
+| Connect | WebSocket Connect/Disconnect live in the Send more menu | No dedicated Connect button next to Send. |
 | YAML error dim | `panels.css` | Overlay appears instantly. |
 | Doc elements | `DocElementsDrawer.tsx` | API details mount instantly. Chevrons are `▼`/`▶` characters. |
 | Judge engine fields | chevron-up/down swap | Instant glyph swap. |
@@ -314,7 +314,7 @@ Each phase is a small, reviewable slice. Compile after each coding slice.
 
 - `Presence` for PopupMenu, Send menu, mode menu, warnings, tips.
 - `TreeChevron` rotate; report/doc/judge chevrons match.
-- Connect button `Presence`.
+- WebSocket Connect/Disconnect sit in the Send more menu (no dedicated Connect button).
 - Flow extra fields `FadeIn`; remove `max-height` transition on `.tree-view-box`.
 - YAML error dim fade.
 

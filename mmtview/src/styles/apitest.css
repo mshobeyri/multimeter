@@ -890,11 +890,6 @@
   box-sizing: border-box;
 }
 
-.apitest-connect-slot {
-  display: inline-flex;
-  align-items: center;
-}
-
 .apitest-fade-pane,
 .mmt-fade-pane.apitest-pane-fill {
   display: flex;

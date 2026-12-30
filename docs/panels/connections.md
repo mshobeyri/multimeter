@@ -8,7 +8,7 @@ Use the **Connections** panel ({{btn:plug:Connections}}) to see what Multimeter 
 
 ## What you can use it for
 
-- Confirm a WebSocket **Connect** in the API tester is still open
+- Confirm a WebSocket session from the API tester is still open
 - Spot idle or stuck keep-alive HTTP connections to a host
 - Close a session without restarting VS Code or reloading the window
 - See how long a connection has been open and when it was last active
@@ -16,7 +16,7 @@ Use the **Connections** panel ({{btn:plug:Connections}}) to see what Multimeter 
 ## How it works
 
 - Connections appear when Multimeter opens a live socket through the extension network bridge
-- **WebSocket** — click **Connect** on a `protocol: ws` API in the [API tester](../files/api/index.md); the session stays open until you disconnect, close it here, or the server ends it
+- **WebSocket** — **Send** (or **Connect** in the Send more menu) on a `protocol: ws` API in the [API tester](../files/api/index.md); the session stays open until you disconnect, close it here, or the server ends it
 - **HTTP / HTTPS** — keep-alive sockets are tracked when the HTTP client reuses a connection across sends
 - One-shot HTTP sends that do not keep a socket open may not appear (or only briefly). Many public hosts (including Cloudflare in front of `test.mmt.dev`) close the TCP connection after each response, so an HTTPS row may never stay visible even though Multimeter asks for `Connection: keep-alive`
 - `https://local.mmt.dev` is answered in-process (no real socket), so it does not appear here
@@ -67,7 +67,7 @@ When no connections are active, the panel shows an empty state with a plug icon 
 
 ## WebSocket vs HTTP
 
-- **WebSocket (`WS` / `WSS`)** — appears when you click **Connect** on a WebSocket API in the tester. Live **Send** uses this open session; it is separate from one-shot test or CLI runs.
+- **WebSocket (`WS` / `WSS`)** — appears when you **Send** or **Connect** on a WebSocket API in the tester. Live **Send** uses this open session; it is separate from one-shot test or CLI runs.
 - **HTTP / HTTPS** — tracks keep-alive sockets reused by the HTTP client. Each send on the same socket increments the request count; sockets may move to **idle** between requests.
 
 ## Notes and limits
@@ -81,7 +81,7 @@ When no connections are active, the panel shows an empty state with a plug icon 
 ## See also
 
 - [WebSocket](../files/api/protocols/websocket.md) — Connect and live Send in the API tester
-- [API](../files/api/index.md) — API tester and Connect button
+- [API](../files/api/index.md) — API tester Send, including WebSocket Connect and Disconnect
 - [HTTP](../files/api/protocols/http.md) — HTTP sends and keep-alive reuse
 - [Cache](./cache.md) — in-run test-call and live-env `cache:` entries
 - [Getting Started](../quick-start.md) — install and a first API file

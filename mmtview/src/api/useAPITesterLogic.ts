@@ -562,6 +562,9 @@ export function useAPITesterLogic({
     window.vscode?.postMessage({ command: "showLogOutputChannel" });
   }, [runViaCore, buildRequestForSend]);
 
+  const wsSendCancelledRef = useRef(false);
+  const wsSendLockRef = useRef(false);
+
   const handleSend = useCallback(async () => {
     // Keep the previous response visible until the new result arrives so the
     // body pane does not jump to the empty/sending state on every Send.
@@ -571,18 +574,53 @@ export function useAPITesterLogic({
       const protocol = protocolResolver.getEffectiveProtocol(
         apiRef.current?.protocol as any, apiRef.current?.url);
 
+      if (protocol === "ws") {
+        if (wsSendLockRef.current) {
+          return;
+        }
+        wsSendLockRef.current = true;
+        wsSendCancelledRef.current = false;
+        setIsSending(true);
+      }
+
       // Remint + cache + wire snapshot (telescope on or off).
       const req = await buildRequestForSend();
 
       if (protocol === "ws") {
-        const res = await network.send(req);
-        setResponseData(res);
-        setResponseRevision(prev => prev + 1);
+        try {
+          if (wsSendCancelledRef.current) {
+            return;
+          }
+          if (!network.connected) {
+            const connectRes = await network.connectWs(req.url || "");
+            if (wsSendCancelledRef.current) {
+              return;
+            }
+            if (connectRes?.status !== 101) {
+              setResponseData(connectRes);
+              setResponseRevision(prev => prev + 1);
+              return;
+            }
+          }
+          if (wsSendCancelledRef.current) {
+            return;
+          }
+          const res = await network.send(req);
+          if (wsSendCancelledRef.current) {
+            return;
+          }
+          setResponseData(res);
+          setResponseRevision(prev => prev + 1);
+        } finally {
+          wsSendLockRef.current = false;
+          setIsSending(false);
+        }
         return;
       }
 
       await runViaCore({ forSend: true, resolvedRequest: req });
     } catch (err: any) {
+      wsSendLockRef.current = false;
       setIsSending(false);
       sendPendingRef.current = false;
       const message = err?.message || String(err);
@@ -604,6 +642,10 @@ export function useAPITesterLogic({
     setResponseData(undefined);
 
     if (protocol === "ws") {
+      wsSendCancelledRef.current = true;
+      if (!network.connected) {
+        network.closeWs();
+      }
       await network.cancel();
       return;
     }
@@ -618,14 +660,25 @@ export function useAPITesterLogic({
     setSetenvValues({});
   }, []);
 
-  const handleConnect = useCallback(() => {
-    setResponseData(undefined);
-    if (network.connected) {
-      network.closeWs();
-    } else {
-      network.connectWs(requestData?.url || "").then(setResponseData);
+  const handleConnect = useCallback(async () => {
+    if (network.connected || network.connecting) {
+      return;
     }
-  }, [network, requestData?.url]);
+    setResponseData(undefined);
+    const req = await buildRequestForSend();
+    const res = await network.connectWs(req.url || "");
+    setResponseData(res);
+    setResponseRevision(prev => prev + 1);
+  }, [network, buildRequestForSend]);
+
+  const handleDisconnect = useCallback(() => {
+    if (!network.connected && !network.connecting) {
+      return;
+    }
+    setResponseData(undefined);
+    network.closeWs();
+    setResponseRevision(prev => prev + 1);
+  }, [network]);
 
   const setAutoFormatBody = useCallback((next: boolean) => {
     setAutoFormatBodyState(next);
@@ -754,6 +807,7 @@ export function useAPITesterLogic({
     handleCancel,
     clearResponse,
     handleConnect,
+    handleDisconnect,
     network,
     examples,
   };

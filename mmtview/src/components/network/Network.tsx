@@ -9,7 +9,25 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(false);
   const [connecting, setConnecting] = useState(false);
-  const [wsId, setWsId] = useState<string | null>(null);
+  const connectedRef = useRef(false);
+  const loadingRef = useRef(false);
+  const wsIdRef = useRef<string | null>(null);
+  const connectPromiseRef = useRef<Promise<Response | undefined> | null>(null);
+
+  const updateConnected = (value: boolean) => {
+    connectedRef.current = value;
+    setConnected(value);
+  };
+  const updateLoading = (value: boolean) => {
+    loadingRef.current = value;
+    setLoading(value);
+  };
+  const updateConnecting = (value: boolean) => {
+    setConnecting(value);
+  };
+  const updateWsId = (value: string | null) => {
+    wsIdRef.current = value;
+  };
 
   let lastRequestID = useRef<string | null>(null);
 
@@ -29,12 +47,12 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
   const toContentString = (data: any): string => responseBodyToRawString(data);
 
   const send = async (requestData: Request | undefined): Promise<Response | undefined> => {
-    if (loading) {
+    if (loadingRef.current) {
       return undefined;
     }
-    setLoading(true);
+    updateLoading(true);
     if (!requestData) {
-      setLoading(false);
+      updateLoading(false);
       return {
         errorMessage: "Request data is undefined",
         status: 400,
@@ -91,7 +109,7 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
           cookies: cookies || {},
           query: query || {},
           onResponse: (res: any) => {
-            setLoading(false);
+            updateLoading(false);
             pushHistory({
               type: typeof res.status === "number" && res.status < 0 ? "error" : "recv",
               method,
@@ -116,7 +134,7 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
             });
           },
           onError: (error: Error) => {
-            setLoading(false);
+            updateLoading(false);
             // Save error to history
             pushHistory({
               type: "error",
@@ -170,7 +188,7 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
           message,
           stream: grpc?.stream,
           onResponse: (res: any) => {
-            setLoading(false);
+            updateLoading(false);
             pushHistory({
               type: "recv",
               method: `${service}/${method}`,
@@ -191,7 +209,7 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
             });
           },
           onError: (error: Error) => {
-            setLoading(false);
+            updateLoading(false);
             pushHistory({
               type: "error",
               method: `${service}/${method}`,
@@ -223,7 +241,7 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
         } = opts;
 
         if (!url) {
-          setLoading(false);
+          updateLoading(false);
           resolve({
             errorMessage: "WebSocket URL is missing",
             status: 400,
@@ -233,8 +251,8 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
           return;
         }
 
-        if (!connected) {
-          setLoading(false);
+        if (!connectedRef.current) {
+          updateLoading(false);
           resolve({
             errorMessage: "WebSocket not connected",
             status: 400,
@@ -254,11 +272,11 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
         });
 
         lastRequestID.current = NetworkNodeApi.sendWs({
-          wsId: wsId || "",
+          wsId: wsIdRef.current || "",
           data: toContentString(body),
           onResponse: (res: any) => {
             const body = typeof res === "string" ? res : toContentString(res);
-            setLoading(false);
+            updateLoading(false);
             resolve({
               body,
               errorMessage: "",
@@ -268,7 +286,7 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
             });
           },
           onError: (error: Error) => {
-            setLoading(false);
+            updateLoading(false);
             resolve({
               errorMessage: error.message || "",
               status: -1,
@@ -283,11 +301,23 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
 
   const cancel = async () => {
     await NetworkNodeApi.cancel(lastRequestID.current ?? "");
-    setLoading(false);
+    updateLoading(false);
   };
 
   const connectWs = async (url: string): Promise<Response | undefined> => {
-    setConnecting(true);
+    if (connectedRef.current) {
+      return {
+        errorMessage: "",
+        status: 101,
+        errorCode: "",
+        duration: -1
+      };
+    }
+    if (connectPromiseRef.current) {
+      return connectPromiseRef.current;
+    }
+
+    updateConnecting(true);
     pushHistory({
       type: "send",
       method: "connect",
@@ -295,12 +325,12 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
       title: url ?? ""
     });
 
-    return new Promise<Response | undefined>((resolve) => {
+    const promise = new Promise<Response | undefined>((resolve) => {
       const websocketId = NetworkNodeApi.connectWs({
         url,
         onOpen: () => {
-          setConnected(true);
-          setConnecting(false);
+          updateConnected(true);
+          updateConnecting(false);
 
           // Save WS connected to history
           pushHistory({
@@ -321,7 +351,7 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
 
         onMessage: (data: string) => {
           const body = typeof data === "string" ? data : toContentString(data);
-          setLoading(false);
+          updateLoading(false);
           pushHistory({
             type: "recv",
             method: "recv",
@@ -339,8 +369,10 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
           });
         },
         onClose: (info) => {
-          setConnected(false);
-          setLoading(false);
+          updateConnected(false);
+          updateConnecting(false);
+          updateLoading(false);
+          updateWsId(null);
 
           const closeCode = typeof info?.code === 'number' ? info.code : 1000;
           const closeReason = info?.reason || '';
@@ -362,7 +394,9 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
           });
         },
         onError: (err: any) => {
-          setLoading(false);
+          updateConnecting(false);
+          updateLoading(false);
+          updateWsId(null);
           // Save WS error to history
           pushHistory({
             type: "recv",
@@ -379,8 +413,17 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
           });
         }
       });
-      setWsId(websocketId);
+      updateWsId(websocketId);
     });
+
+    connectPromiseRef.current = promise;
+    try {
+      return await promise;
+    } finally {
+      if (connectPromiseRef.current === promise) {
+        connectPromiseRef.current = null;
+      }
+    }
   };
 
   const closeWs = () => {
@@ -391,10 +434,12 @@ export function useNetwork(_autoFormatBody = false): NetworkAPI {
       title: ""
     });
     NetworkNodeApi.disconnectWs({
-      wsId: wsId || "",
+      wsId: wsIdRef.current || "",
     });
-    setConnected(false);
-    setLoading(false);
+    updateConnected(false);
+    updateConnecting(false);
+    updateLoading(false);
+    updateWsId(null);
   };
 
   return {

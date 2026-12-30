@@ -79,4 +79,4 @@ mmtview/src/shared/
 ## Out of scope follow-ups
 
 - Unify `tab-button-small` (API tester body tabs) onto `TabBar` `variant="small"` once main tabs are done.
-- ConnectButton accent parity with SendButton.
+- WebSocket Connect/Disconnect moved into the Send more menu.

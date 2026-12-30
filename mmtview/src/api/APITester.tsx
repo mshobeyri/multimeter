@@ -29,9 +29,8 @@ import {
 import { normalizeNewlines } from "mmt-core/util/textLines";
 import { applyFormatSideEdit } from "mmt-core/api-edit/apiFormatEdit";
 import SendButton from "../components/SendButton";
-import ConnectButton from "../components/ConnectButton";
 import { HideWhenYamlError } from "./YamlErrorWarning";
-import { usePrimaryAction } from "../primaryAction";
+import { sendShortcutLabel, usePrimaryAction } from "../primaryAction";
 import MethodUrlBar from "../components/MethodUrlBar";
 import {
   stringFieldToYamlWithLiveTokens,
@@ -55,7 +54,6 @@ import DescriptionEditor from "../components/DescriptionEditor";
 import SearchableTagInput from "../components/SearchableTagInput";
 import SectionEditLabel, { SectionEditDone } from "../components/SectionEditLabel";
 import FadePane from "../components/FadePane";
-import Presence from "../components/Presence";
 import KVEditor from "../components/KVEditor";
 import { safeList } from "mmt-core/util/safer";
 import ApiSettingsEditor from "./ApiSettingsEditor";
@@ -177,6 +175,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     handleCancel,
     clearResponse,
     handleConnect,
+    handleDisconnect,
     network,
     examples,
     isSending,
@@ -1120,11 +1119,10 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
     handleSend,
   ]);
 
-  const sendShortcutEnabled =
-    (!yamlErrors || yamlErrors.length === 0) && !(isWsUrl && !network.connected);
+  const sendShortcutEnabled = !yamlErrors || yamlErrors.length === 0;
   usePrimaryAction(sendShortcutEnabled ? sendWithResolvedBody : null);
 
-  const requestInFlight = isSending || network.loading;
+  const requestInFlight = isSending || network.loading || network.connecting;
   useEffect(() => {
     if (!requestInFlight) {
       return;
@@ -1157,6 +1155,22 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
   ]);
 
   const sendContextMenuItems = useMemo(() => [
+    ...(isWsUrl ? [
+      {
+        label: "Connect",
+        icon: "codicon-plug",
+        disabled: network.connected || network.connecting,
+        onClick: () => {
+          void handleConnect();
+        },
+      },
+      {
+        label: "Disconnect",
+        icon: "codicon-debug-disconnect",
+        disabled: !network.connected && !network.connecting,
+        onClick: handleDisconnect,
+      },
+    ] : []),
     {
       label: "Run in Core",
       icon: "codicon-play",
@@ -1179,6 +1193,11 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
       }
     }] : [])
   ], [
+    isWsUrl,
+    network.connected,
+    network.connecting,
+    handleConnect,
+    handleDisconnect,
     canRunCurl,
     runWithResolvedBody,
     requestData,
@@ -1420,21 +1439,17 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           valueContext={bodyValueContext}
         />
         <div className="apitest-url-send">
-          <Presence open={isWsUrl} rise={false}>
-            <span className="apitest-connect-slot">
-              <ConnectButton
-                connected={network.connected}
-                onClick={handleConnect}
-              />
-            </span>
-          </Presence>
           <HideWhenYamlError>
             <SendButton
               accent={methodOrProtocolAccent}
               onClick={sendWithResolvedBody}
               onCancel={handleCancel}
-              disabled={isWsUrl && !network.connected}
-              loading={isWsUrl ? network.loading : isSending}
+              loading={isWsUrl ? (isSending || network.loading || network.connecting) : isSending}
+              actionTitle={
+                isWsUrl && !network.connected
+                  ? `Connect and Send (${sendShortcutLabel()})`
+                  : undefined
+              }
               contextMenuItems={sendContextMenuItems}
             />
           </HideWhenYamlError>
