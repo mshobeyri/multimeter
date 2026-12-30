@@ -2,6 +2,23 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.55.0-pre]
+
+Pre-release. VS Code extension `1.55.0`; Testlight CLI and MCP `1.55.0-pre` on `@pre`.
+
+### Editor / UI
+
+- Replace the sandbox neon frame with an expanded SANDBOX control
+- Make WebSocket Send connect, and move Connect to the more menu
+- Refine mmtview motion with shared tokens and quiet reveals
+
+### Release
+
+- Publish npm with GitHub trusted publishing
+- Publish Marketplace with GitHub trusted publishing
+- Warn when publish keys are deprecated or being deprecated
+- Fix the Cursor plugin version check and the plugin publish error
+
 ## [1.54.2]
 
 Stable release of the 1.54.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.54.2` on `@latest`.
