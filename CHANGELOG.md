@@ -2,6 +2,42 @@
 
 All notable changes to the **Multimeter** extension will be documented in this file.
 
+## [1.54.2]
+
+Stable release of the 1.54.x line. VS Code extension, Testlight CLI (`mmt-testlight`), and MCP (`mmt-mcp`) are all `1.54.2` on `@latest`.
+
+### Editor / History
+
+- Run a Multimeter file from the Explorer context menu
+- Replay a History request as a Temp File API, including HTTP, GraphQL, gRPC, WebSocket, and mock requests
+- Keep History storage compact and cached, and write replayed API files in canonical key order
+- Show selected environment presets in the status bar
+- Use Unicode marks in the YAML and UI layout menu
+- Use a themed popup for the suite item status filter so Windows matches other platforms
+- Open suite and test boxes from the whole row, not only the filename
+- Fix API Send hanging in debug hosts
+
+### Environment / runs
+
+- Load the nearest `env.mmt` in the editor
+- Await environment saves before refresh, and keep cleared environment storage as an array
+- Share one run setup across the editor, chat, and CLI
+- Report missing run files as not found, and fail when an explicit env file is missing
+- Validate suite, env, and other document types, and surface parse errors during import walks
+- Isolate parallel suite children
+
+### CLI / MCP
+
+- Rename the CLI env file flag to `--environment-file`
+- Add MCP run example and tag options, and report the MCP package version
+- Accept the offline docs topic in MCP, and put MCP check failures in `failures`
+- Write suite exports after an MCP run, and open gallery samples from validate and MCP tools
+- Match MCP and chat runs to the CLI and editor
+
+### Telemetry
+
+- Always attach common properties, and record convert-to-Postman, MCP identity, parse, network, and editor errors
+
 ## [1.54.1-pre]
 
 Pre-release. VS Code extension `1.54.1`; Testlight CLI and MCP `1.54.1-pre` on `@pre`.

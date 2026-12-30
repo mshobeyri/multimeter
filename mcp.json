@@ -3,7 +3,7 @@
     "multimeter": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "mmt-mcp@1.53.1"]
+      "args": ["-y", "mmt-mcp@1.54.2"]
     }
   }
 }
