@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 // Check live published versions and release pipelines.
 // Exit 0 only when every required check is OK.
-import {execFile, execFileSync} from 'node:child_process';
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {promisify} from 'node:util';
 
-const execFileAsync = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rows = [];
 let cachedGithubToken;
@@ -249,38 +247,43 @@ async function checkReleaseRun(tag, liveOk) {
   }
 }
 
-async function checkAzure(preTag) {
+async function checkMarketplaceRun(tag, liveOk) {
+  let runs = [];
   try {
-    const {stdout} = await execFileAsync('az', [
-      'pipelines', 'runs', 'list',
-      '--organization', 'https://dev.azure.com/mehrdadshobeyri',
-      '--project', 'multimeter',
-      '--top', '15',
-      '-o', 'json',
-    ], {timeout: 30000});
-    const runs = JSON.parse(stdout);
-    const want = `refs/tags/${preTag}`;
-    const run = runs.find((row) => row.sourceBranch === want);
-    const name = `Azure Marketplace ${preTag}`;
-    if (!run) {
-      add('FAIL', name, 'no run found');
-      return;
-    }
-    const when = amsterdam(run.finishTime || run.queueTime);
-    const link =
-        `https://dev.azure.com/mehrdadshobeyri/multimeter/_build/results?buildId=${run.id}`;
-    if (run.status !== 'completed') {
-      add('FAIL', name, `${run.status} ${when} ${link}`);
-      return;
-    }
-    if (run.result === 'succeeded') {
-      add('OK', name, `${run.result} ${when} ${link}`);
-      return;
-    }
-    add('FAIL', name, `${run.result || run.status} ${when} ${link}`);
+    runs = await githubRuns('publish-marketplace.yml');
   } catch (err) {
-    add('FAIL', 'Azure Marketplace pipeline', err.message);
+    if (!String(err.message).includes('HTTP 404')) {
+      throw err;
+    }
   }
+  const version = tag.replace(/^v/, '');
+  const run = runs.find((row) => row.head_branch === tag) ||
+      runs.find((row) => row.display_title === `Publish Marketplace ${tag}`) ||
+      runs.find((row) => row.display_title === `Publish Marketplace ${version}`);
+  const name = `Publish Marketplace ${tag}`;
+  if (!run) {
+    if (liveOk) {
+      add('OK', name, 'live Marketplace version matches; no workflow run yet');
+      return;
+    }
+    add('FAIL', name, 'no run found');
+    return;
+  }
+  const when = amsterdam(run.updated_at || run.created_at);
+  const link = run.html_url;
+  if (run.status !== 'completed') {
+    add('FAIL', name, `${run.status} ${when} ${link}`);
+    return;
+  }
+  if (run.conclusion === 'success') {
+    add('OK', name, `${run.conclusion} ${when} ${link}`);
+    return;
+  }
+  if (liveOk) {
+    add('OK', name, `live Marketplace version matches after ${run.conclusion} ${when} ${link}`);
+    return;
+  }
+  add('FAIL', name, `${run.conclusion || run.status} ${when} ${link}`);
 }
 
 function printReport(stable, pre) {
@@ -454,7 +457,8 @@ async function main() {
       checkRun('Publish Cursor plugin', pluginRuns[0]);
     }
 
-    await checkAzure(`v${pre}`);
+    await checkMarketplaceRun(`v${stable}`, rowOk('VS Code Marketplace stable'));
+    await checkMarketplaceRun(`v${pre}`, rowOk('VS Code Marketplace pre'));
   }
 
   return printReport(stable, pre);

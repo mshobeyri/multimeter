@@ -29,18 +29,18 @@ node scripts/update-published-versions.mjs
 # commit AGENTS.md published-versions table
 ```
 
-Pushing `vX.Y.Z-pre` also starts Azure Pipelines (`azure-pipelines.yml`): pack + `vsce publish --pre-release` to publisher `mshobeyri`. Pushing stable `vX.Y.Z` starts the same pipeline and publishes the stable VSIX. Do not run `vsce publish` locally unless that Azure job failed.
+Pushing `vX.Y.Z` or `vX.Y.Z-pre` starts GitHub **Publish Marketplace** (`.github/workflows/publish-marketplace.yml`), which packs and runs `vsce publish --oidc`. Azure Pipelines (`azure-pipelines.yml`) still packs the VSIX on those tags and does not publish. Do not run `vsce publish` locally unless the GitHub Marketplace job failed and trusted publishing cannot be rerun.
 
-Whenever the user asks to **release**, **pre-release**, or **create a version**, always pack a local VS Code VSIX after versions are set (`pack` or `pack-pre-release`). Do not wait to be asked. The VSIX is gitignored (`multimeter-X.Y.Z.vsix` at repo root). After a release or pre-release tag, confirm the Azure DevOps run for `azure-pipelines.yml` published the extension.
+Whenever the user asks to **release**, **pre-release**, or **create a version**, always pack a local VS Code VSIX after versions are set (`pack` or `pack-pre-release`). Do not wait to be asked. The VSIX is gitignored (`multimeter-X.Y.Z.vsix` at repo root). After a release or pre-release tag, confirm the GitHub **Publish Marketplace** run published the extension.
 
-CI (`.github/workflows/release-testlight.yml`) publishes from the tag: **build → GitHub Release**, then Docker, npm, Homebrew (stable only), the GitHub Action, and the official MCP Registry (stable only). npm uses `scripts/publish-npm.sh` and waits up to ten minutes for each package and dist-tag. Docker uses `scripts/publish-docker.sh`. The last job runs `node scripts/check-published.mjs --ci`. A failed build or GitHub Release stops the rest. Missing publish secrets fail the job. If the Docker job failed after the GitHub Release exists, run **Publish Docker** (`.github/workflows/publish-docker.yml`) with the version and no leading `v`. That workflow builds the tag and pushes the image. If the npm job failed after publish, or a dist-tag is wrong, run **Publish npm packages** (`.github/workflows/publish-npm.yml`) with the git ref and `latest` or `pre`. The MCP Registry job uses GitHub OIDC (`id-token: write`); no extra secret. Open VSX is **not** published from CI. VS Code Marketplace uses Azure Pipelines (`azure-pipelines.yml`) for both pre-release and stable tags.
+CI (`.github/workflows/release-testlight.yml`) publishes from the tag: **build → GitHub Release**, then Docker, npm, Homebrew (stable only), the GitHub Action, and the official MCP Registry (stable only). npm uses `scripts/publish-npm.sh` and waits up to ten minutes for each package and dist-tag. Docker uses `scripts/publish-docker.sh`. The last job runs `node scripts/check-published.mjs --ci`. A failed build or GitHub Release stops the rest. Missing publish secrets fail the job. If the Docker job failed after the GitHub Release exists, run **Publish Docker** (`.github/workflows/publish-docker.yml`) with the version and no leading `v`. That workflow builds the tag and pushes the image. If the npm job failed after publish, or a dist-tag is wrong, run **Publish npm packages** (`.github/workflows/publish-npm.yml`) with the git ref and `latest` or `pre`. The MCP Registry job uses GitHub OIDC (`id-token: write`); no extra secret. Open VSX is **not** published from CI. VS Code Marketplace uses GitHub trusted publishing (`.github/workflows/publish-marketplace.yml`) for both pre-release and stable tags. If that job failed, rerun it with `workflow_dispatch` and the version without the leading `v`.
 
 | Tag | npm | Docker | GitHub | Homebrew | Action | Marketplace | Open VSX | MCP Registry |
 |---|---|---|---|---|---|---|---|---|
-| `vX.Y.Z` | `@latest` | `:latest` | latest + `@v1` | tap `mmt-testlight` | `@vX.Y.Z` + `@v1` | **Azure Pipelines** | **manual** (same VSIX) | **CI** (`scripts/publish-mcp-registry.sh`) |
-| `vX.Y.Z-pre` | `@pre` | `:pre` | prerelease | skipped | skipped | **Azure Pipelines** `--pre-release` | **skip** | **skip** |
+| `vX.Y.Z` | `@latest` | `:latest` | latest + `@v1` | tap `mmt-testlight` | `@vX.Y.Z` + `@v1` | **CI** trusted publishing | **manual** (same VSIX) | **CI** (`scripts/publish-mcp-registry.sh`) |
+| `vX.Y.Z-pre` | `@pre` | `:pre` | prerelease | skipped | skipped | **CI** trusted publishing `--pre-release` | **skip** | **skip** |
 
-Secrets: `NPM_TOKEN`, `DOCKERHUB_*`, `TESTLIGHT_ACTION_TOKEN`, `HOMEBREW_TAP_TOKEN` (stable Homebrew; Action token is a fallback). Marketplace PAT `VSCE_PAT` lives on the Azure DevOps pipeline (org `mehrdadshobeyri`, project `multimeter`), not in GitHub. Open VSX stays manual (`OVSX_PAT` from [open-vsx.org tokens](https://open-vsx.org/user-settings/tokens)).
+Secrets: `NPM_TOKEN`, `DOCKERHUB_*`, `TESTLIGHT_ACTION_TOKEN`, `HOMEBREW_TAP_TOKEN` (stable Homebrew; Action token is a fallback). Marketplace publish uses GitHub OIDC; the publisher trusted-publishing policy must name `publish-marketplace.yml`. Open VSX stays manual (`OVSX_PAT` from [open-vsx.org tokens](https://open-vsx.org/user-settings/tokens)).
 
 Do not put versions in comments, READMEs, the GitHub Action default, or website copy. Do not bump lockfiles as part of a release. `scripts/sync-versions.mjs` sets the extension, Cursor plugin, CLI, MCP, and `mmtmcp/server.json` versions. After every release or pre-release, once publishes have finished, run `node scripts/update-published-versions.mjs` so the live table in `AGENTS.md` matches the stores. The Homebrew copy in `packaging/homebrew/mmt-testlight.rb` is a template; the tap `mshobeyri/homebrew-multimeter` is the published formula.
 
@@ -59,16 +59,16 @@ npm run pack-pre-release  # same version, --pre-release flag
 
 ## Marketplace & Open VSX
 
-**Pre-release (`vX.Y.Z-pre`):** Azure Pipelines file `azure-pipelines.yml` (DevOps org `mehrdadshobeyri`, project `multimeter`). It packs, then `vsce publish --pre-release --packagePath` using pipeline secret `VSCE_PAT`. Manual runs on a branch pack only. Tag `v1.44.0-pre` is excluded. Do not `vsce publish` a pre-release from the laptop unless Azure failed.
+**Pre-release (`vX.Y.Z-pre`):** GitHub **Publish Marketplace** packs, then `vsce publish --oidc --pre-release --packagePath`. Tag `v1.44.0-pre` is excluded. Do not `vsce publish` a pre-release from the laptop unless that GitHub job failed and trusted publishing cannot be rerun.
 
-**Stable (`vX.Y.Z`):** the same Azure pipeline packs `multimeter-X.Y.Z.vsix` and publishes it to Marketplace with no `--pre-release`. Open VSX stays manual and uses that same VSIX. **Open VSX is stable only** — never publish a pre-release VSIX there.
+**Stable (`vX.Y.Z`):** the same workflow packs `multimeter-X.Y.Z.vsix` and publishes it to Marketplace with no `--pre-release`. Open VSX stays manual and uses that same VSIX. **Open VSX is stable only** — never publish a pre-release VSIX there.
 
 ```bash
 # Open VSX (stable only) — token from https://open-vsx.org/user-settings/tokens
 npx --yes ovsx publish "./multimeter-${VERSION}.vsix" -p "$OVSX_PAT"
 ```
 
-If the Azure Marketplace job failed, publish that VSIX locally only after checking the failure:
+If the GitHub Marketplace job failed, rerun `.github/workflows/publish-marketplace.yml` first. Publish that VSIX locally only after checking the failure and only if trusted publishing cannot be rerun:
 
 ```bash
 npx vsce publish --packagePath "./multimeter-${VERSION}.vsix" --allow-proposed-apis chatProvider --allow-package-all-secrets --allow-package-env-file

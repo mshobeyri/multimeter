@@ -1,9 +1,9 @@
-# VS Code Marketplace pipeline for publisher mshobeyri.
+# VS Code Marketplace pack pipeline for publisher mshobeyri.
 # This is not the customer Testlight task sample in mmtazure/azure-pipelines.yml.
 #
-# Manual run on a branch: pack + verify-pat + VSIX artifact. No publish.
-# Tag vX.Y.Z-pre (except v1.44.0-pre): pack, then vsce publish --pre-release.
-# Tag vX.Y.Z: pack, then vsce publish as stable. Never publish a hyphenated VSIX.
+# Tag and branch runs pack the VSIX and attach it as an artifact.
+# Marketplace publish is GitHub Actions (.github/workflows/publish-marketplace.yml)
+# with trusted publishing. This pipeline does not publish.
 
 name: vscode-marketplace-$(Date:yyyyMMdd)$(Rev:.r)
 
@@ -19,9 +19,6 @@ pr: none
 
 pool:
   vmImage: ubuntu-latest
-
-variables:
-  publisher: mshobeyri
 
 jobs:
   - job: pack
@@ -40,7 +37,7 @@ jobs:
           npm ci
           npm ci --prefix mmtcli
           npm ci --prefix mmtmcp
-          npm install -g @vscode/vsce
+          npm install -g @vscode/vsce@4.1.1
         displayName: Install dependencies and vsce
 
       - script: node scripts/sync-versions.mjs --check
@@ -61,22 +58,6 @@ jobs:
 
       - script: |
           set -euo pipefail
-          BRANCH="$(Build.SourceBranch)"
-          if [[ -z "${VSCE_PAT:-}" ]]; then
-            if [[ "$BRANCH" == refs/tags/v* ]]; then
-              echo "VSCE_PAT is required to publish Marketplace from $BRANCH"
-              exit 1
-            fi
-            echo "VSCE_PAT is not set. Skipping verify-pat."
-            exit 0
-          fi
-          vsce verify-pat "$(publisher)"
-        displayName: Verify Marketplace PAT
-        env:
-          VSCE_PAT: $(VSCE_PAT)
-
-      - script: |
-          set -euo pipefail
           mkdir -p "$(Build.ArtifactStagingDirectory)"
           cp -v multimeter-*.vsix "$(Build.ArtifactStagingDirectory)/"
         displayName: Stage VSIX
@@ -86,43 +67,3 @@ jobs:
         inputs:
           targetPath: $(Build.ArtifactStagingDirectory)
           artifact: vsix
-
-      - script: |
-          set -euo pipefail
-          BRANCH="$(Build.SourceBranch)"
-          echo "Source branch: $BRANCH"
-          VSIX="$(ls -1 multimeter-*.vsix | head -n 1)"
-          echo "Publishing $VSIX to Marketplace as pre-release (publisher $(publisher))"
-          vsce publish --pre-release \
-            --packagePath "$VSIX" \
-            --allow-proposed-apis chatProvider \
-            --allow-package-all-secrets \
-            --allow-package-env-file
-        displayName: Publish pre-release to Marketplace
-        condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/tags/v'), endsWith(variables['Build.SourceBranch'], '-pre'), ne(variables['Build.SourceBranch'], 'refs/tags/v1.44.0-pre'))
-        env:
-          VSCE_PAT: $(VSCE_PAT)
-
-      - script: |
-          set -euo pipefail
-          EXT_VERSION="$(node -p "require('./package.json').version")"
-          if [[ "$EXT_VERSION" == *-* ]]; then
-            echo "Refusing stable Marketplace publish for hyphenated version: $EXT_VERSION"
-            exit 1
-          fi
-          VSIX="multimeter-${EXT_VERSION}.vsix"
-          if [[ ! -f "$VSIX" ]]; then
-            echo "Expected stable VSIX $VSIX"
-            ls -1 multimeter-*.vsix || true
-            exit 1
-          fi
-          echo "Publishing $VSIX to Marketplace as stable $EXT_VERSION (publisher $(publisher))"
-          vsce publish \
-            --packagePath "$VSIX" \
-            --allow-proposed-apis chatProvider \
-            --allow-package-all-secrets \
-            --allow-package-env-file
-        displayName: Publish stable to Marketplace
-        condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/tags/v'), not(endsWith(variables['Build.SourceBranch'], '-pre')))
-        env:
-          VSCE_PAT: $(VSCE_PAT)

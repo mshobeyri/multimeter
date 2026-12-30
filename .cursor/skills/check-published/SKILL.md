@@ -33,7 +33,7 @@ Pipelines:
 - GitHub **Test** on `dev` and `main`
 - GitHub **Publish MCP Registry**
 - GitHub **Publish Cursor plugin**. No run is a warning; the live plugin version is still checked.
-- Azure DevOps pipeline `mshobeyri.multimeter` for `vX.Y.Z-pre`
+- GitHub **Publish Marketplace** for `vX.Y.Z` and `vX.Y.Z-pre`. A failed run is still OK when the live Marketplace version already matches.
 
 Warnings, still not fine:
 
