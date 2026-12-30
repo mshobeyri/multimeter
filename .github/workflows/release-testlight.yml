@@ -253,15 +253,15 @@ jobs:
           node-version: '22'
           package-manager-cache: false
 
-      - name: Use npm with trusted publishing
-        run: npm install -g npm@11.21.3
-
       - name: Install and build
         run: |
           npm ci
           cd core && npm run build
           cd ../mmtcli && npm ci && npm run build
           cd ../mmtmcp && npm ci && npm run build
+
+      - name: Use npm with trusted publishing
+        run: npm install -g npm@11.21.3
 
       - name: Publish mmt-testlight and mmt-mcp
         env:
