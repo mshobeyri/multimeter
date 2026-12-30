@@ -209,7 +209,7 @@ function rowOk(name) {
 const publishKeyNotices = {
   NPM_TOKEN: {
     status: 'deprecating',
-    detail: 'being deprecated; npm removes direct publish with a granular access token in January 2027. Use trusted publishing or a stage-only token',
+    detail: 'being deprecated; npm publish uses GitHub trusted publishing. Delete this secret after a successful OIDC publish. npm removes direct publish with a granular access token in January 2027',
   },
   VSCE_PAT: {
     status: 'deprecating',

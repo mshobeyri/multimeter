@@ -24,8 +24,8 @@ if [[ "$NPM_TAG" != "latest" && "$NPM_TAG" != "pre" ]]; then
   echo "NPM_TAG must be latest or pre" >&2
   exit 1
 fi
-if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
-  echo "NODE_AUTH_TOKEN is required" >&2
+if [[ -z "${NODE_AUTH_TOKEN:-}" && -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; then
+  echo "npm publish needs GitHub OIDC trusted publishing or NODE_AUTH_TOKEN" >&2
   exit 1
 fi
 

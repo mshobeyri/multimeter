@@ -2,6 +2,8 @@
 # Version tags already do this in release-testlight.yml.
 # Use this when the npm job failed after the GitHub Release was created,
 # or when a published version is missing its dist-tag.
+# npm trusted publishing: each package must allow this workflow file,
+# npm publish, and npm dist-tag.
 name: Publish npm packages
 
 on:
@@ -15,6 +17,10 @@ on:
         description: npm dist-tag
         required: true
         default: pre
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
   npm:
@@ -44,8 +50,11 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Use npm with trusted publishing
+        run: npm install -g npm@11.21.3
 
       - name: Install and build
         run: |
@@ -56,7 +65,6 @@ jobs:
 
       - name: Publish mmt-testlight and mmt-mcp
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TAG: ${{ inputs.npm_tag }}
         run: bash scripts/publish-npm.sh
 
