@@ -3,7 +3,7 @@
   "publisher": "mshobeyri",
   "displayName": "Multimeter – REST Client & API Testing",
   "description": "AI-powered REST Client and API testing in VS Code. Git-native alternative to Postman.",
-  "version": "1.54.1",
+  "version": "1.54.2",
   "repository": {
     "type": "git",
     "url": "https://github.com/mshobeyri/multimeter.git"
@@ -842,11 +842,6 @@
           "group": "navigation@10"
         },
         {
-          "command": "multimeter.environment.focus",
-          "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor",
-          "group": "navigation@13"
-        },
-        {
           "command": "multimeter.environment.openProjectFile",
           "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor",
           "group": "navigation@14"
@@ -960,6 +955,8 @@
     "pack-pre-release": "vsce package --pre-release --readme-path EXTENSION.md --allow-package-all-secrets --allow-package-env-file",
     "publish": "vsce publish --readme-path EXTENSION.md --allow-proposed-apis chatProvider --allow-package-all-secrets --allow-package-env-file",
     "publish-ovsx": "node -e \"const v=require('./package.json').version; if (v.includes('-')) { console.error('Open VSX is stable-only'); process.exit(1); } require('child_process').execFileSync('npx',['--yes','ovsx','publish','./multimeter-'+v+'.vsix'],{stdio:'inherit'})\"",
+    "published-versions": "node scripts/update-published-versions.mjs",
+    "check-published": "node scripts/check-published.mjs",
     "vscode:prepublish": "npm run build:vendor && npm run package",
     "compile": "npm run buildcore && npm run buildmcp && npm run buildview && npm run build --prefix mmtcli && npm run check-types && npm run lint && node esbuild.js",
     "watch": "npm-run-all -p watch:*",
@@ -978,6 +975,7 @@
     "test:ai-eval": "jest core/src/util/aiScaffoldEval.test.ts core/src/api-edit/suggestAssertions.test.ts core/src/util/testScaffold.test.ts --silent",
     "website": "npm run dev --prefix website",
     "cursor:validate-plugin": "node scripts/validate-cursor-plugin.mjs",
+    "cursor:publish-plugin": "bash scripts/publish-cursor-plugin.sh",
     "sync-versions": "node scripts/sync-versions.mjs"
   },
   "devDependencies": {

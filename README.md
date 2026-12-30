@@ -122,7 +122,7 @@ Everything stays in the same ecosystem.
 
 Cursor, Copilot, and Claude write and run the same `.mmt` files you edit in VS Code. MCP (`mmt-mcp`) gives them `scaffold_test`, `validate`, `format`, and `run` — generate tests from an API or a description, then keep them in Git.
 
-The Grok Build / Cursor plugin is this repo’s `.cursor-plugin/plugin.json` plus `mcp.json`, `commands/`, and `.mmt` authoring rules. It runs `npx -y mmt-mcp@1.53.1`. Logotype: [`res/plugin-logo.png`](https://raw.githubusercontent.com/mshobeyri/multimeter/main/res/plugin-logo.png).
+The Grok Build / Cursor plugin is published from [`mshobeyri/multimeter-plugin`](https://github.com/mshobeyri/multimeter-plugin) (MCP, rules, commands, starter examples). Sources live here (`.cursor-plugin/plugin.json`, `mcp.json`, `commands/`, authoring rules) and sync on `main`. It runs `npx -y mmt-mcp@1.54.2`. Logotype: [`res/plugin-logo.png`](https://raw.githubusercontent.com/mshobeyri/multimeter/main/res/plugin-logo.png).
 
 **Judge** an API answer in the same test. Compare semantic similarity to an expected reply, or check something open-ended — for example, how funny the response is. Bring your own model (Ollama or cloud). An alternative to a separate Promptfoo eval stack.
 

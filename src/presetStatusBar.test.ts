@@ -1,6 +1,7 @@
 import {
-  enabledPresetStatusNames,
   formatPresetStatusText,
+  statusBarShowsPresetText,
+  visiblePresetStatusNames,
 } from './presetStatusText';
 
 describe('formatPresetStatusText', () => {
@@ -16,14 +17,25 @@ describe('formatPresetStatusText', () => {
   });
 });
 
-describe('enabledPresetStatusNames', () => {
-  it('keeps presets that currently have a selection', () => {
-    expect(enabledPresetStatusNames(
-               ['env', 'runner'], {env: 'dev'}))
-        .toEqual(['env']);
+describe('visiblePresetStatusNames', () => {
+  it('keeps only presets that are marked visible', () => {
+    expect(visiblePresetStatusNames(['env', 'runner'], ['runner']))
+        .toEqual(['runner']);
   });
 
-  it('shows nothing when the panel has no selected preset', () => {
-    expect(enabledPresetStatusNames(['env', 'runner'], {})).toEqual([]);
+  it('shows no presets until one is marked visible', () => {
+    expect(visiblePresetStatusNames(['env', 'runner'], [])).toEqual([]);
+  });
+});
+
+describe('statusBarShowsPresetText', () => {
+  it('shows names for one to three visible presets', () => {
+    expect(statusBarShowsPresetText(['env'])).toBe(true);
+    expect(statusBarShowsPresetText(['env', 'runner', 'region'])).toBe(true);
+  });
+
+  it('hides names when none or more than three presets are visible', () => {
+    expect(statusBarShowsPresetText([])).toBe(false);
+    expect(statusBarShowsPresetText(['a', 'b', 'c', 'd'])).toBe(false);
   });
 });

@@ -12,6 +12,9 @@ import {envPanelValueView, resolveEnvPanelIncomingValue} from './envPanelValue';
 
 export type {EnvVarSource} from 'mmt-core/data/EnvData';
 
+const PRESET_STATUS_BAR_VISIBLE_KEY =
+    'multimeter.environment.presetStatusBarVisible';
+
 export default class EnvironmentPanel implements vscode.WebviewViewProvider {
   public static readonly viewType = 'multimeter.environment';
   public onEnvironmentChanged?: () => void;
@@ -87,6 +90,16 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
             break;
           }
           await this.applyPreset(presetName, envName);
+          break;
+        }
+        case 'multimeter.environment.togglePresetStatusBar': {
+          const presetName =
+              typeof message.presetName === 'string' ? message.presetName : '';
+          if (!presetName) {
+            break;
+          }
+          await this.togglePresetStatusBarVisible(presetName);
+          this.refreshEnvironmentVars();
           break;
         }
         case 'multimeter.environment.clear': {
@@ -265,6 +278,7 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
       }),
       presets,
       presetSelections,
+      presetStatusBarVisible: this.getPresetStatusBarVisible(),
     });
     this.onEnvironmentChanged?.();
   }
@@ -272,6 +286,7 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
   getPresetStatusSnapshot(): {
     presets: Record<string, any>;
     selections: Record<string, string>;
+    visibleNames: string[];
   } {
     const presets = this.getWorkspaceEnvironmentPresets();
     return {
@@ -279,7 +294,26 @@ export default class EnvironmentPanel implements vscode.WebviewViewProvider {
       selections: derivePresetSelections(
           this.environmentLayerVars(this.getWorkspaceEnvironmentVars()),
           presets),
+      visibleNames: this.getPresetStatusBarVisible(),
     };
+  }
+
+  getPresetStatusBarVisible(): string[] {
+    const stored = this.context.workspaceState.get<unknown>(
+        PRESET_STATUS_BAR_VISIBLE_KEY, []);
+    if (!Array.isArray(stored)) {
+      return [];
+    }
+    return stored.filter((name): name is string => typeof name === 'string');
+  }
+
+  async togglePresetStatusBarVisible(presetName: string): Promise<void> {
+    const visible = this.getPresetStatusBarVisible();
+    const next = visible.includes(presetName) ?
+        visible.filter(name => name !== presetName) :
+        [...visible, presetName];
+    await this.context.workspaceState.update(
+        PRESET_STATUS_BAR_VISIBLE_KEY, next);
   }
 
   private async persistWorkspaceEnvironmentVars(environmentVars: EnvVariable[]) {

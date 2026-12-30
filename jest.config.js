@@ -1,16 +1,13 @@
 const { createDefaultPreset } = require("ts-jest");
 
-const tsJestTransformCfg = createDefaultPreset().transform;
+const tsJestTransformCfg = createDefaultPreset({
+  tsconfig: 'tsconfig.jest.json',
+}).transform;
 
 /** @type {import("jest").Config} **/
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: "node",
-  globals: {
-    'ts-jest': {
-      tsconfig: 'tsconfig.jest.json',
-    },
-  },
   transform: {
     ...tsJestTransformCfg,
   },

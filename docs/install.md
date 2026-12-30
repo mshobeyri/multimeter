@@ -16,7 +16,7 @@ The extension includes the custom editor, [panels](./panels/index.md) (Temp File
 
 ## MCP for agents
 
-Point Cursor, Claude, Copilot, and other MCP clients at `npx -y mmt-mcp@1.53.1`. Copilot also gets the same server from the VS Code extension — enable **Multimeter** in agent tools.
+Point Cursor, Claude, Copilot, and other MCP clients at `npx -y mmt-mcp@1.54.2`. Copilot also gets the same server from the VS Code extension — enable **Multimeter** in agent tools.
 
 See [MCP](./features/mcp/index.md) and [Downloads](/downloads).
 

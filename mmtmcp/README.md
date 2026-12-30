@@ -9,7 +9,7 @@ Multimeter is an AI-powered REST Client and API testing tool. It is not an elect
   "mcpServers": {
     "multimeter": {
       "command": "npx",
-      "args": ["-y", "mmt-mcp@1.53.1"]
+      "args": ["-y", "mmt-mcp@1.54.2"]
     }
   }
 }

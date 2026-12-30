@@ -2,7 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "types": ["jest"]
+    "types": ["jest"],
+    "lib": ["ES2022", "DOM"]
   },
   "exclude": [
     "node_modules"

@@ -1,0 +1,41 @@
+# Mirror plugin sources + starter examples to mshobeyri/multimeter-plugin.
+# That small repo is the Cursor Marketplace submit target, not this monorepo.
+
+name: Publish Cursor plugin
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.cursor-plugin/**'
+      - 'mcp.json'
+      - 'commands/**'
+      - 'rules/mmt-authoring.mdc'
+      - 'rules/mmt-mcp.instructions.md'
+      - 'res/plugin-logo.svg'
+      - 'res/plugin-logo.png'
+      - 'examples/basic/01_simple_api/post_echo_json_body.mmt'
+      - 'examples/basic/01_simple_api/get_json.mmt'
+      - 'examples/basic/02_simple_test/echo_test.mmt'
+      - 'LICENSE.md'
+      - 'scripts/cursor-plugin-README.md'
+      - 'scripts/publish-cursor-plugin.sh'
+      - '.github/workflows/publish-cursor-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Publish mshobeyri/multimeter-plugin
+        env:
+          TESTLIGHT_ACTION_TOKEN: ${{ secrets.TESTLIGHT_ACTION_TOKEN }}
+        run: bash scripts/publish-cursor-plugin.sh

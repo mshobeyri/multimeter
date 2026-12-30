@@ -1,5 +1,6 @@
 # Tag vX.Y.Z = stable. Tag vX.Y.Z-pre = pre.
-# Build binaries → GitHub Release. That must succeed before Docker, npm, Homebrew, Action.
+# Build binaries → GitHub Release. That must succeed before Docker, npm,
+# Homebrew, Action, and the official MCP Registry.
 
 name: Release testlight
 
@@ -216,6 +217,12 @@ jobs:
     needs: [channel, release]
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Fetch release tags
+        run: git fetch --force --tags origin
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -227,13 +234,10 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/mmt-testlight:${{ needs.channel.outputs.version }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/mmt-testlight:${{ needs.channel.outputs.float_tag }}
+        env:
+          VERSION: ${{ needs.channel.outputs.version }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: bash scripts/publish-docker.sh "$VERSION"
 
   npm:
     runs-on: ubuntu-latest
@@ -257,54 +261,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TAG: ${{ needs.channel.outputs.npm_tag }}
-        run: |
-          if [ -z "${NODE_AUTH_TOKEN}" ]; then
-            echo "NPM_TOKEN is required"
-            exit 1
-          fi
-          CLI_VERSION="$(node -p "require('./mmtcli/package.json').version")"
-          MCP_VERSION="$(node -p "require('./mmtmcp/package.json').version")"
-          if [ "$CLI_VERSION" != "$MCP_VERSION" ]; then
-            echo "mmt-testlight ($CLI_VERSION) and mmt-mcp ($MCP_VERSION) must share a version"
-            exit 1
-          fi
-          publish() {
-            local dir="$1"
-            local name="$2"
-            local version
-            version="$(node -p "require('./${dir}/package.json').version")"
-            echo "Publishing ${name}@${version} (tag ${NPM_TAG})"
-            if (cd "$dir" && npm publish --access public --tag "$NPM_TAG"); then
-              echo "Published ${name}@${version}"
-              return 0
-            fi
-            if npm view "${name}@${version}" version >/dev/null 2>&1; then
-              echo "${name}@${version} already on npm; skipping"
-              return 0
-            fi
-            echo "Failed to publish ${name}@${version}"
-            return 1
-          }
-          publish mmtcli mmt-testlight
-          publish mmtmcp mmt-mcp
-          echo "Confirming npm has both packages at ${CLI_VERSION} (tag ${NPM_TAG})"
-          confirm() {
-            local name="$1"
-            local version="$2"
-            local i
-            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-              if npm view "${name}@${version}" version >/dev/null 2>&1; then
-                echo "${name}@${version} is on npm"
-                return 0
-              fi
-              echo "Waiting for ${name}@${version} on the registry (${i}/20)"
-              sleep 15
-            done
-            echo "${name}@${version} did not appear on npm yet"
-            return 1
-          }
-          confirm mmt-testlight "$CLI_VERSION"
-          confirm mmt-mcp "$MCP_VERSION"
+        run: bash scripts/publish-npm.sh
 
   homebrew:
     runs-on: ubuntu-latest
@@ -337,3 +294,65 @@ jobs:
           PRERELEASE: ${{ needs.channel.outputs.prerelease }}
           TESTLIGHT_ACTION_TOKEN: ${{ secrets.TESTLIGHT_ACTION_TOKEN }}
         run: bash scripts/publish-testlight-action.sh
+
+  mcp-registry:
+    runs-on: ubuntu-latest
+    needs: [channel, npm]
+    if: needs.channel.outputs.prerelease != 'true'
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.59
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          sudo mv mcp-publisher /usr/local/bin/mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+          mcp-publisher --help
+
+      - name: Authenticate to MCP Registry
+        run: mcp-publisher login github-oidc
+
+      - name: Publish official MCP Registry
+        run: bash scripts/publish-mcp-registry.sh
+
+  check-published:
+    runs-on: ubuntu-latest
+    needs: [channel, release, docker, npm, homebrew, github-action, mcp-registry]
+    if: always() && needs.release.result == 'success'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+
+      - name: Check published versions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-published.mjs --ci
