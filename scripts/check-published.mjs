@@ -95,6 +95,25 @@ function expectEqual(name, actual, want) {
   add('FAIL', name, `${actual || 'missing'} (want ${want})`);
 }
 
+function newerVersion(left, right) {
+  if (!left) {
+    return right;
+  }
+  if (!right) {
+    return left;
+  }
+  const leftParts = left.split('.').map((part) => Number(part));
+  const rightParts = right.split('.').map((part) => Number(part));
+  for (let i = 0; i < 3; i++) {
+    const leftPart = leftParts[i] || 0;
+    const rightPart = rightParts[i] || 0;
+    if (leftPart !== rightPart) {
+      return leftPart > rightPart ? left : right;
+    }
+  }
+  return left;
+}
+
 async function npmTags(pkg) {
   const data = await getJson(`https://registry.npmjs.org/${pkg}`);
   const tags = data['dist-tags'] || {};
@@ -420,7 +439,7 @@ async function main() {
     }
 
     const pluginVersion = pluginJson.version;
-    const pluginWant = preBase || stable;
+    const pluginWant = newerVersion(stable, preBase);
     expectEqual('Cursor plugin', pluginVersion, pluginWant);
     const args = mcpJson.mcpServers && mcpJson.mcpServers.multimeter &&
         mcpJson.mcpServers.multimeter.args;

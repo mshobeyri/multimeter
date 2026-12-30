@@ -17,8 +17,8 @@ if [ -n "${TESTLIGHT_ACTION_TOKEN:-}" ]; then
   export GH_TOKEN="$TESTLIGHT_ACTION_TOKEN"
 fi
 
-if command -v gh >/dev/null 2>&1; then
-  gh auth setup-git >/dev/null 2>&1 || true
+if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-}" ]; then
+  gh auth setup-git
 fi
 
 WORKDIR="$(mktemp -d)"
@@ -97,10 +97,18 @@ fi
 VERSION="$(node -p "require('$REPO_ROOT/.cursor-plugin/plugin.json').version")"
 git commit -m "Sync Cursor plugin v${VERSION} from mshobeyri/multimeter"
 
-if git ls-remote --exit-code origin refs/heads/main >/dev/null 2>&1; then
-  git push origin HEAD:main
-else
-  git push -u origin HEAD:main
+push_plugin() {
+  if git ls-remote --exit-code origin refs/heads/main >/dev/null 2>&1; then
+    git push origin HEAD:main
+  else
+    git push -u origin HEAD:main
+  fi
+}
+
+if ! push_plugin; then
+  echo "Push to $PLUGIN_REPO was denied."
+  echo "TESTLIGHT_ACTION_TOKEN needs Contents: Read and write on $PLUGIN_REPO."
+  exit 1
 fi
 
 echo "Published $PLUGIN_REPO (plugin v${VERSION})"

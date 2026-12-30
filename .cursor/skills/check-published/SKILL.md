@@ -25,7 +25,7 @@ Required matches:
 - VS Code Marketplace: stable is the stable target; pre is the pre target without `-pre`
 - Open VSX, Homebrew tap, GitHub Action `vX.Y.Z` and `v1`, official MCP Registry `io.github.mshobeyri/multimeter`
 - Docker tag `X.Y.Z` and `:latest` share a digest; tag `X.Y.Z-pre` and `:pre` share a digest
-- Cursor plugin version matches the current extension version; plugin MCP pin matches npm `@latest`
+- Cursor plugin version matches the newer of the stable extension and the pre-release extension; plugin MCP pin matches npm `@latest`
 
 Pipelines:
 

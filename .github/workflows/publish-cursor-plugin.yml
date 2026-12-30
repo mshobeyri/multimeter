@@ -1,5 +1,7 @@
 # Mirror plugin sources + starter examples to mshobeyri/multimeter-plugin.
 # That small repo is the Cursor Marketplace submit target, not this monorepo.
+# Secret TESTLIGHT_ACTION_TOKEN: classic repo scope, or fine-grained
+# Contents: Read and write on mshobeyri/multimeter-plugin.
 
 name: Publish Cursor plugin
 
