@@ -9,8 +9,14 @@ export function formatPresetStatusText(
       .join(', ');
 }
 
-/** Presets the Environment panel currently has selected. */
-export function enabledPresetStatusNames(
-    presetNames: string[], selections: Record<string, string>): string[] {
-  return presetNames.filter(name => !!selections[name]);
+/** Presets the Environment panel marked visible for the status bar. */
+export function visiblePresetStatusNames(
+    presetNames: string[], visibleNames: string[]): string[] {
+  const visible = new Set(visibleNames);
+  return presetNames.filter(name => visible.has(name));
+}
+
+/** Show preset names beside the globe only when 1–3 presets are visible. */
+export function statusBarShowsPresetText(presetNames: string[]): boolean {
+  return presetNames.length > 0 && presetNames.length <= 3;
 }

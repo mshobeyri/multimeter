@@ -842,11 +842,6 @@
           "group": "navigation@10"
         },
         {
-          "command": "multimeter.environment.focus",
-          "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor",
-          "group": "navigation@13"
-        },
-        {
           "command": "multimeter.environment.openProjectFile",
           "when": "activeCustomEditorId == mmt.editor || activeCustomEditorId == mmt.specEditor || activeCustomEditorId == mmt.httpEditor || activeCustomEditorId == mmt.brunoEditor",
           "group": "navigation@14"

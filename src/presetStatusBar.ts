@@ -3,8 +3,9 @@ import * as vscode from 'vscode';
 
 import EnvironmentPanel from './panels/EnvironmentPanel';
 import {
-  enabledPresetStatusNames,
   formatPresetStatusText,
+  statusBarShowsPresetText,
+  visiblePresetStatusNames,
 } from './presetStatusText';
 
 const COMMAND_ID = 'multimeter.environment.pickPreset';
@@ -25,8 +26,8 @@ function readPresetStatus(): {
   const presets = snapshot.presets && typeof snapshot.presets === 'object' ?
       snapshot.presets as EnvPresets :
       {};
-  const presetNames = enabledPresetStatusNames(
-      Object.keys(presets), snapshot.selections);
+  const presetNames = visiblePresetStatusNames(
+      Object.keys(presets), snapshot.visibleNames);
   return {
     presets,
     presetNames,
@@ -40,34 +41,69 @@ export function refreshPresetStatusBar(): void {
     return;
   }
   const status = readPresetStatus();
-  if (!status || status.presetNames.length === 0) {
+  if (!status) {
     statusBarItem.hide();
     return;
   }
-  statusBarItem.text = `$(chevron-down) ${status.text}`;
-  statusBarItem.tooltip = `Presets: ${status.text}\nClick to change`;
+  const showPresetText = statusBarShowsPresetText(status.presetNames);
+  statusBarItem.text = showPresetText ? `$(globe) ${status.text}` : '$(globe)';
+  statusBarItem.tooltip = status.presetNames.length > 0 ?
+      `Environment: ${status.text}\nClick to open the panel or change a preset` :
+      'Click to open Environment Variables';
   statusBarItem.show();
 }
 
-async function pickPreset(): Promise<void> {
-  if (!environmentPanel) {
-    return;
+interface OpenPanelPick extends vscode.QuickPickItem {
+  action: 'openPanel';
+}
+
+interface PresetHeaderPick extends vscode.QuickPickItem {
+  action: 'header';
+}
+
+interface PresetOptionPick extends vscode.QuickPickItem {
+  action: 'preset';
+  presetName: string;
+  envName: string;
+}
+
+type PresetPickItem = OpenPanelPick|PresetHeaderPick|PresetOptionPick;
+
+function separator(): vscode.QuickPickItem {
+  return {
+    label: '',
+    kind: vscode.QuickPickItemKind.Separator,
+  };
+}
+
+function buildPresetPickItems(
+    status: ReturnType<typeof readPresetStatus>):
+    Array<PresetPickItem|vscode.QuickPickItem> {
+  const items: Array<PresetPickItem|vscode.QuickPickItem> = [{
+    action: 'openPanel',
+    label: '$(globe) Open Environment Variables',
+  }];
+  if (!status) {
+    return items;
   }
-  const status = readPresetStatus();
-  if (!status || status.presetNames.length === 0) {
-    vscode.window.showInformationMessage('No environment presets are loaded.');
-    return;
-  }
-  const items: Array<vscode.QuickPickItem & {presetName: string; envName: string}> =
-      [];
   for (const presetName of status.presetNames) {
     const group = status.presets[presetName];
     if (!group || typeof group !== 'object') {
       continue;
     }
-    for (const envName of Object.keys(group)) {
+    const envNames = Object.keys(group);
+    if (envNames.length === 0) {
+      continue;
+    }
+    items.push(separator());
+    items.push({
+      action: 'header',
+      label: presetName,
+    });
+    for (const envName of envNames) {
       items.push({
-        label: `${presetName}: ${envName}`,
+        action: 'preset',
+        label: `  ${envName}`,
         description: status.selections[presetName] === envName ? 'current' :
                                                                 undefined,
         presetName,
@@ -75,11 +111,38 @@ async function pickPreset(): Promise<void> {
       });
     }
   }
+  return items;
+}
+
+async function pickPreset(): Promise<void> {
+  if (!environmentPanel) {
+    return;
+  }
+  const status = readPresetStatus();
+  const items = buildPresetPickItems(status);
+  const hasPresetOption = items.some(
+      item => 'action' in item && item.action === 'preset');
+  if (!hasPresetOption) {
+    await vscode.commands.executeCommand('multimeter.environment.focus');
+    return;
+  }
   const pick = await vscode.window.showQuickPick(items, {
-    title: 'Environment presets',
-    placeHolder: status.text,
+    title: 'Environment',
+    placeHolder: status && status.presetNames.length > 0 ? status.text :
+                                                           'Environment Variables',
   });
-  if (!pick) {
+  if (!pick || !('action' in pick)) {
+    return;
+  }
+  if (pick.action === 'openPanel') {
+    await vscode.commands.executeCommand('multimeter.environment.focus');
+    return;
+  }
+  if (pick.action === 'header') {
+    await pickPreset();
+    return;
+  }
+  if (pick.action !== 'preset') {
     return;
   }
   await environmentPanel.applyPreset(pick.presetName, pick.envName);

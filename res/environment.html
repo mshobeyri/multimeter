@@ -619,6 +619,7 @@
         let environmentPresets = {};
         /** Derived from current vars ↔ preset mappings (not sticky local state). */
         let presetSelections = {};
+        let presetStatusBarVisible = [];
 
         window.addEventListener('message', event => {
             const message = event.data;
@@ -628,6 +629,9 @@
                 presetSelections = message.presetSelections && typeof message.presetSelections === 'object'
                     ? { ...message.presetSelections }
                     : {};
+                presetStatusBarVisible = Array.isArray(message.presetStatusBarVisible)
+                    ? message.presetStatusBarVisible
+                    : [];
                 updateUI();
                 renderPresets();
             }
@@ -1044,9 +1048,33 @@
                 const row = document.createElement('div');
                 row.className = 'preset-row';
 
+                const visibleInStatusBar = presetStatusBarVisible.includes(presetName);
+                const toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.className = 'icon-button';
+                toggle.title = visibleInStatusBar
+                    ? 'Hide ' + presetName + ' in status bar'
+                    : 'Show ' + presetName + ' in status bar';
+                toggle.setAttribute('aria-pressed', visibleInStatusBar ? 'true' : 'false');
+                const toggleIcon = document.createElement('span');
+                toggleIcon.className = visibleInStatusBar
+                    ? 'codicon codicon-eye'
+                    : 'codicon codicon-eye-closed';
+                toggleIcon.setAttribute('aria-hidden', 'true');
+                toggle.appendChild(toggleIcon);
+                toggle.addEventListener('click', () => {
+                    vscode.postMessage({
+                        type: 'multimeter.environment.togglePresetStatusBar',
+                        presetName
+                    });
+                });
                 const label = document.createElement('div');
                 label.className = 'preset-name';
-                label.textContent = presetName;
+                const nameText = document.createElement('span');
+                nameText.className = 'preset-name-text';
+                nameText.textContent = presetName;
+                label.appendChild(nameText);
+                label.appendChild(toggle);
 
                 const controls = document.createElement('div');
                 controls.className = 'preset-controls';

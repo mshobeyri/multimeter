@@ -2,7 +2,7 @@
 
 ![Environment variables panel — presets and variables table](../../screenshots/environment-variables-panel.png)
 
-Open the Multimeter sidebar and choose **Environment Variables** ({{btn:file-globe:Environment Variables}}), or run **Multimeter: Focus Environment Variables**. This panel holds workspace runtime variables and presets used by API runs, tests, and suites.
+Open the Multimeter sidebar and choose **Environment Variables** ({{btn:file-globe:Environment Variables}}), click the globe on the right of the status bar and choose **Open Environment Variables**, or run **Multimeter: Focus Environment Variables**. This panel holds workspace runtime variables and presets used by API runs, tests, and suites.
 
 Toolbar actions (top right of the view):
 
@@ -15,7 +15,7 @@ Toolbar actions (top right of the view):
 
 When an environment file defines preset groups, they appear under **Presets**. Each row is a group name (for example `runner`) with a dropdown to pick a named option (for example `dev` or `prod`). Changing a preset applies that group's variable bindings (environment-layer only).
 
-The status bar shows the presets that currently have a selection in this panel, for example `env: dev, runner: staging`. Click it to pick another option.
+Use the eye button after each preset title to show that preset in the status bar. Presets stay hidden there until you turn them on. The status bar globe stays visible either way. When one to three presets are visible, it also shows the current selections, for example `env: dev, runner: staging`. With more than three visible presets, only the globe is shown. Click it: with no visible presets it opens this panel; otherwise the first option opens this panel, then you can pick another preset option.
 
 ## Environment Variables table
 
