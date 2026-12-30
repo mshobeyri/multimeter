@@ -204,6 +204,130 @@ function rowOk(name) {
   return rows.some((row) => row.name === name && row.level === 'OK');
 }
 
+// Publish credentials the release path still stores or references.
+// status is current, deprecating, or deprecated.
+const publishKeyNotices = {
+  NPM_TOKEN: {
+    status: 'deprecating',
+    detail: 'being deprecated; npm removes direct publish with a granular access token in January 2027. Use trusted publishing or a stage-only token',
+  },
+  VSCE_PAT: {
+    status: 'deprecating',
+    detail: 'being deprecated; Azure DevOps global personal access tokens retire on 27 Jan 2027',
+  },
+  OVSX_PAT: {
+    status: 'current',
+    detail: 'Open VSX access token',
+  },
+  TESTLIGHT_ACTION_TOKEN: {
+    status: 'current',
+    detail: 'GitHub token for the Action and Cursor plugin repos',
+  },
+  HOMEBREW_TAP_TOKEN: {
+    status: 'current',
+    detail: 'GitHub token for the Homebrew tap',
+  },
+  EXAMPLES_REPO_TOKEN: {
+    status: 'current',
+    detail: 'GitHub token for the examples repo',
+  },
+  DOCKERHUB_TOKEN: {
+    status: 'current',
+    detail: 'Docker Hub access token',
+  },
+};
+
+function workflowSecretNames() {
+  const dir = path.join(root, '.github/workflows');
+  const names = new Set();
+  for (const file of fs.readdirSync(dir)) {
+    if (!file.endsWith('.yml') && !file.endsWith('.yaml')) {
+      continue;
+    }
+    const text = fs.readFileSync(path.join(dir, file), 'utf8');
+    for (const match of text.matchAll(/secrets\.([A-Z0-9_]+)/g)) {
+      names.add(match[1]);
+    }
+  }
+  return names;
+}
+
+function documentedManualKeys() {
+  const names = new Set();
+  const files = [
+    'AGENTS.md',
+    'AI/skills/skills-release-deploy.md',
+  ];
+  for (const file of files) {
+    const full = path.join(root, file);
+    if (!fs.existsSync(full)) {
+      continue;
+    }
+    const text = fs.readFileSync(full, 'utf8');
+    if (text.includes('OVSX_PAT')) {
+      names.add('OVSX_PAT');
+    }
+    if (text.includes('VSCE_PAT')) {
+      names.add('VSCE_PAT');
+    }
+  }
+  return names;
+}
+
+async function storedSecretNames() {
+  try {
+    const data = await getJson(
+        'https://api.github.com/repos/mshobeyri/multimeter/actions/secrets?per_page=100');
+    return new Set((data.secrets || []).map((row) => row.name));
+  } catch {
+    return null;
+  }
+}
+
+async function checkPublishKeys() {
+  const referenced = workflowSecretNames();
+  const documented = documentedManualKeys();
+  const stored = await storedSecretNames();
+  const present = new Set([...referenced, ...documented]);
+  if (stored) {
+    for (const name of stored) {
+      present.add(name);
+    }
+  }
+  for (const name of Object.keys(publishKeyNotices)) {
+    if (process.env[name]) {
+      present.add(name);
+    }
+  }
+
+  let warned = 0;
+  for (const name of [...present].sort()) {
+    const notice = publishKeyNotices[name];
+    if (!notice || notice.status === 'current') {
+      continue;
+    }
+    const where = [];
+    if (referenced.has(name)) {
+      where.push('used by a workflow');
+    }
+    if (stored && stored.has(name)) {
+      where.push('stored as an Actions secret');
+    }
+    if (documented.has(name)) {
+      where.push('still named in release docs');
+    }
+    if (process.env[name]) {
+      where.push('set in the environment');
+    }
+    add('WARN', `Publish key ${name}`,
+        `${notice.detail} (${where.join('; ') || 'still present'})`);
+    warned++;
+  }
+  if (warned === 0) {
+    add('OK', 'Publish keys', 'no deprecated keys in use');
+  }
+}
+
 function releaseLiveOk(tag, stable, pre) {
   if (tag === `v${stable}`) {
     return rowOk('GitHub stable release') &&
@@ -478,6 +602,7 @@ async function main() {
 
     await checkMarketplaceRun(`v${stable}`, rowOk('VS Code Marketplace stable'));
     await checkMarketplaceRun(`v${pre}`, rowOk('VS Code Marketplace pre'));
+    await checkPublishKeys();
   }
 
   return printReport(stable, pre);
