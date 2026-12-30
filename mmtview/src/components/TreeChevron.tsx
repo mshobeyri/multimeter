@@ -57,7 +57,9 @@ export const TreeChevron: React.FC<TreeChevronProps> = ({
   <span
     className={[
       "codicon",
-      open ? "codicon-chevron-down" : "codicon-chevron-right",
+      "codicon-chevron-right",
+      "mmt-chevron",
+      open ? "is-open" : undefined,
       muted ? "muted" : className ? undefined : "tree-chevron",
       className,
     ].filter(Boolean).join(" ")}

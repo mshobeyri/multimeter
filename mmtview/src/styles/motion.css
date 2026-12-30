@@ -1,0 +1,135 @@
+/* Shared motion tokens live on :root in base.css. This file is the vocabulary. */
+
+.mmt-fade-in {
+  animation: mmt-fade-in var(--mmt-motion-base) var(--mmt-ease) both;
+}
+
+@keyframes mmt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mmt-fade-in-clip {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: mmt-reveal-clip var(--mmt-motion-nav) var(--mmt-ease) both;
+}
+
+.mmt-fade-in-clip > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@keyframes mmt-reveal-clip {
+  from {
+    opacity: 0;
+    grid-template-rows: 0fr;
+  }
+  to {
+    opacity: 1;
+    grid-template-rows: 1fr;
+  }
+}
+
+.mmt-fade-pane,
+.apitest-fade-pane {
+  transition: opacity var(--mmt-motion-base) var(--mmt-ease);
+}
+
+.mmt-fade-pane.is-out,
+.apitest-fade-pane.is-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mmt-fade-pane.is-in,
+.apitest-fade-pane.is-in {
+  opacity: 1;
+}
+
+.mmt-popup {
+  transition:
+    opacity var(--mmt-motion-base) var(--mmt-ease),
+    transform var(--mmt-motion-base) var(--mmt-ease);
+}
+
+.mmt-popup.is-out {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+
+.mmt-popup.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.mmt-chevron,
+.tree-chevron,
+.report-chevron {
+  display: inline-flex;
+  transition: transform var(--mmt-motion-fast) var(--mmt-ease);
+}
+
+.mmt-chevron.is-open,
+.tree-chevron.is-open,
+.report-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.mmt-chevron-ud {
+  display: inline-flex;
+  transition: transform var(--mmt-motion-fast) var(--mmt-ease);
+}
+
+.mmt-chevron-ud.is-open {
+  transform: rotate(180deg);
+}
+
+.mmt-yaml-error-dim {
+  animation: mmt-fade-in var(--mmt-motion-base) var(--mmt-ease) both;
+}
+
+html.mmt-reduce-motion *,
+html.mmt-reduce-motion *::before,
+html.mmt-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.mmt-reduce-motion .codicon-modifier-spin,
+html.mmt-reduce-motion .codicon-loading {
+  animation: none !important;
+}
+
+html.mmt-reduce-motion .apitest-root--sandbox::before {
+  animation: none !important;
+  --sandbox-neon-angle: 320deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .codicon-modifier-spin,
+  .codicon-loading {
+    animation: none !important;
+  }
+
+  .apitest-root--sandbox::before {
+    animation: none !important;
+    --sandbox-neon-angle: 320deg;
+  }
+}

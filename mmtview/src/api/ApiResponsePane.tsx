@@ -12,6 +12,8 @@ import {showHistoryPanel} from "../vsAPI";
 import type {ResponseViewMode} from "./responseBodyDisplay";
 import SectionEditLabel, {SectionEditDone} from "../components/SectionEditLabel";
 import FadePane from "../components/FadePane";
+import FadeIn from "../components/FadeIn";
+import Presence from "../components/Presence";
 import ApiTestsEditor from "./ApiTestsEditor";
 import OverflowTabBar, {type OverflowTabItem} from "../components/OverflowTabBar";
 import {
@@ -169,16 +171,22 @@ export function ApiResponsePane(props: {
             ) : null
           ) : (
             <>
-              {(responseData?.duration) && <ResponseDuration duration={responseData.duration} />}
+              {(responseData?.duration) && (
+                <FadeIn>
+                  <ResponseDuration duration={responseData.duration} />
+                </FadeIn>
+              )}
               {(responseData) && (
-                <ResponseStatus
-                  protocol={requestData?.protocol}
-                  status={responseData.status}
-                  errorMessage={responseData.errorMessage}
-                  errorCode={responseData.errorCode}
-                  warning={responseData.warning}
-                  onClick={() => showHistoryPanel({ openLatest: true })}
-                />
+                <FadeIn>
+                  <ResponseStatus
+                    protocol={requestData?.protocol}
+                    status={responseData.status}
+                    errorMessage={responseData.errorMessage}
+                    errorCode={responseData.errorCode}
+                    warning={responseData.warning}
+                    onClick={() => showHistoryPanel({ openLatest: true })}
+                  />
+                </FadeIn>
               )}
             </>
           )}
@@ -269,7 +277,7 @@ export function ApiResponsePane(props: {
         </div>
       </div>
       <div className="apitest-pane-fill">
-      <FadePane paneKey={responseTab} className="apitest-pane-fill" durationMs={100}>
+      <FadePane paneKey={responseTab} className="apitest-pane-fill">
         {keepResponseTab("outputs") && (
           <KeptTabPanel key="outputs" active={responseTab === "outputs"}>
           <div className="apitest-section">
@@ -463,15 +471,20 @@ export function ApiResponsePane(props: {
           </KeptTabPanel>
         )}
       </FadePane>
-      {(requestInFlight ||
-          (!responseData && !showingExpectedResponse && responseTab !== "outputs")) ? (
+      <Presence
+        open={Boolean(
+          requestInFlight ||
+          (!responseData && !showingExpectedResponse && responseTab !== "outputs"),
+        )}
+        rise={false}
+      >
         <NoResponseYet
           onSend={sendWithResolvedBody}
           onCancel={handleCancel}
           sending={requestInFlight}
           dimmed={Boolean(responseData || showingExpectedResponse) && requestInFlight}
         />
-      ) : null}
+      </Presence>
       </div>
       </div>
     </>

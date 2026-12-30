@@ -1,6 +1,7 @@
 /* mmtview webview stylesheet (not the res/ HTML panels).
    Split by feature under styles/. Prefer a class here over inline TSX styles. */
 @import "./styles/base.css";
+@import "./styles/motion.css";
 @import "./styles/forms.css";
 @import "./styles/panels.css";
 @import "./styles/apitest.css";

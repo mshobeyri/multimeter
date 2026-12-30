@@ -15,6 +15,10 @@
             --history-section-size: 10px;
             --history-muted: var(--vscode-descriptionForeground, #888);
             --history-radius: 6px;
+            --mmt-motion-fast: 80ms;
+            --mmt-motion-base: 120ms;
+            --mmt-motion-nav: 160ms;
+            --mmt-ease: cubic-bezier(0.2, 0, 0, 1);
         }
 
         body {
@@ -52,7 +56,7 @@
             padding: 5px 8px;
             border-radius: var(--history-radius);
             cursor: pointer;
-            transition: background 0.15s ease;
+            transition: background var(--mmt-motion-fast) var(--mmt-ease);
             font-size: var(--history-row-size);
             margin-bottom: 1px;
             position: relative;
@@ -181,7 +185,7 @@
             font-size: var(--history-detail-size);
             color: var(--vscode-foreground, #ccc);
             white-space: pre-wrap;
-            animation: drawerOpen 0.18s ease-out;
+            animation: drawerOpen var(--mmt-motion-nav) var(--mmt-ease);
         }
 
         .drawer-section {
@@ -337,7 +341,7 @@
         @keyframes drawerOpen {
             from {
                 opacity: 0;
-                transform: translateY(-8px);
+                transform: translateY(-4px);
             }
 
             to {
@@ -350,7 +354,7 @@
             margin-right: 6px;
             font-size: 13px;
             color: var(--vscode-foreground, #aaa);
-            transition: transform 0.2s;
+            transition: transform var(--mmt-motion-fast) var(--mmt-ease);
             cursor: pointer;
             user-select: none;
         }
@@ -358,6 +362,40 @@
         .drawer-arrow.open {
             transform: rotate(90deg);
             color: #3399ff;
+        }
+
+        body.vscode-reduce-motion .drawer-content,
+        body.vscode-reduce-motion .drawer-arrow,
+        body.vscode-reduce-motion .history-row {
+            animation: none;
+            transition: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .drawer-content,
+            .drawer-arrow,
+            .history-row {
+                animation: none;
+                transition: none;
+            }
+        }
+
+        body.vscode-reduce-motion *,
+        body.vscode-reduce-motion *::before,
+        body.vscode-reduce-motion *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
 
         /* Enable horizontal scrolling when panel is narrow */

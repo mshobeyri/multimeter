@@ -12,6 +12,7 @@ import { bodyEditTokenTemplate, saveEditorBody } from "mmt-core/api-edit/apiBody
 import KSVEditor from "../components/KSVEditor";
 import FilePickerInput from "../components/FilePickerInput";
 import StableTextInput, { StableTextArea } from "../components/StableTextInput";
+import FadeIn from "../components/FadeIn";
 import MultipartPartsEditor from "../components/MultipartPartsEditor";
 import CheckClauseList, {
   newCheckClauseRowId,
@@ -194,6 +195,7 @@ const TestHttp: React.FC<TestHttpProps> = ({ value, onChange, expanded }) => {
         />
       </div>
       {expanded && (
+        <FadeIn>
         <>
           <div className="label">Id</div>
           <div className="field-pad">
@@ -359,6 +361,7 @@ const TestHttp: React.FC<TestHttpProps> = ({ value, onChange, expanded }) => {
             />
           )}
         </>
+        </FadeIn>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import React, {useContext, useEffect, useState} from 'react';
 import {FileContext} from '../fileContext';
 import {revealYamlEditorError, type YamlEditorError} from '../text/yamlEditorErrors';
+import Presence from '../components/Presence';
 
 function formatErrorLine(error: YamlEditorError): string {
   if (error.line) {
@@ -18,13 +19,11 @@ export const YamlErrorDim: React.FC = () => {
     useContext(FileContext);
   const errors = yamlErrors || [];
 
-  if (errors.length === 0 || yamlErrorDimDismissed) {
-    return null;
-  }
-
   const canRestore = Boolean(yamlStale && restoreValidYaml);
+  const dimOpen = errors.length > 0 && !yamlErrorDimDismissed;
 
   return (
+    <Presence open={dimOpen} rise={false}>
     <div
       className="mmt-yaml-error-dim"
       role="alert"
@@ -80,6 +79,7 @@ export const YamlErrorDim: React.FC = () => {
         </div>
       </div>
     </div>
+    </Presence>
   );
 };
 
@@ -124,7 +124,7 @@ const YamlErrorWarning: React.FC = () => {
         <span className="codicon codicon-error" aria-hidden />
         <span className="api-edit-launcher-text">Error</span>
       </button>
-      {open && (
+      <Presence open={open}>
         <div ref={popupRef} className="unsaved-changes-popup yaml-error-popup">
           <div className="unsaved-changes-popup-header">
             <span className="codicon codicon-error unsaved-changes-popup-icon yaml-error-popup-icon" aria-hidden />
@@ -178,7 +178,7 @@ const YamlErrorWarning: React.FC = () => {
             ))}
           </ul>
         </div>
-      )}
+      </Presence>
     </div>
   );
 };

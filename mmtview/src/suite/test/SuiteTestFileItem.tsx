@@ -13,6 +13,7 @@ import {
 import { areSuiteTreeRowPropsEqual } from './suiteTreeRowMemo';
 import { StatusGlyph, SuiteKindIcon } from '../../components/StatusGlyph';
 import { TreeDepthContainer } from '../../components/TreeChevron';
+import FadeIn from '../../components/FadeIn';
 
 export type SuiteTestFileItemData = { type: 'test' | 'api' | 'server'; path: string; id: string }
 
@@ -161,6 +162,7 @@ const SuiteTestFileItem: React.FC<SuiteTestFileItemProps> = ({
                 </div>
             </div>
             {shouldShowReports && (
+                <FadeIn>
                 <div
                     className="report-selectable pad-b-8"
                     // Capture mousedown/pointer so the suite tree does not steal focus/selection,
@@ -192,6 +194,7 @@ const SuiteTestFileItem: React.FC<SuiteTestFileItemProps> = ({
                         />
                     )}
                 </div>
+                </FadeIn>
             )}
         </TreeDepthContainer>
     );

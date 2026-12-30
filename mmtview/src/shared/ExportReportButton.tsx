@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ReportFormat } from 'mmt-core/data/CommonData';
-import PopupMenu, { usePopupMenu } from '../components/PopupMenu';
+import { PopupMenuPresence, usePopupMenu } from '../components/PopupMenu';
 import PrimaryButton from '../components/PrimaryButton';
 import { REPORT_EXPORT_FORMATS } from './reportRunMenu';
 
@@ -39,20 +39,19 @@ const ExportReportButton: React.FC<ExportReportButtonProps> = ({ disabled, onExp
       >
         Export
       </PrimaryButton>
-      {menu.open && menu.position ? (
-        <PopupMenu
-          position={menu.position}
-          items={REPORT_EXPORT_FORMATS.map(({ value, label }) => ({
-            label,
-            onClick: () => onExport(value),
-          }))}
-          menuRef={menu.menuRef}
-          portal
-          onClose={menu.close}
-          className="popup-menu report-status-filter-menu"
-          itemClassName="menu-item"
-        />
-      ) : null}
+      <PopupMenuPresence
+        open={menu.open}
+        position={menu.position}
+        items={REPORT_EXPORT_FORMATS.map(({ value, label }) => ({
+          label,
+          onClick: () => onExport(value),
+        }))}
+        menuRef={menu.menuRef}
+        portal
+        onClose={menu.close}
+        className="popup-menu report-status-filter-menu"
+        itemClassName="menu-item"
+      />
     </div>
   );
 };

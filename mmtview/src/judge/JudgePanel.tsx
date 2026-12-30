@@ -27,6 +27,8 @@ import {
 import { JudgeModelCombo, JudgeUrlField } from './judgeEngineFields';
 import { usePanelPage } from '../usePanelPage';
 import { FileContext } from '../fileContext';
+import FadePane from '../components/FadePane';
+import { useVisitedPages } from '../useVisitedPages';
 
 interface JudgePanelProps {
   content: string;
@@ -207,6 +209,7 @@ const JudgePanel: React.FC<JudgePanelProps> = ({ content, setContent }) => {
   const [page, setPage] = usePanelPage<'view' | 'edit'>('view');
   const [tab, setTab] = useState<'overview' | 'engine'>('overview');
   const { mmtFilePath } = useContext(FileContext);
+  const visited = useVisitedPages(page, mmtFilePath);
 
   useEffect(() => {
     setTab('overview');
@@ -358,7 +361,7 @@ const JudgePanel: React.FC<JudgePanelProps> = ({ content, setContent }) => {
                   title={judge.title || 'Judge'}
                   icon="law"
                   iconTitle="AI Judge"
-                  iconStyle={{ color: statusChrome.text, transition: 'color 0.2s' }}
+                  iconStyle={{ color: statusChrome.text, transition: 'color var(--mmt-motion-fast) var(--mmt-ease)' }}
                   actions={
                       <HeaderAction
                         icon="edit"
@@ -424,7 +427,7 @@ const JudgePanel: React.FC<JudgePanelProps> = ({ content, setContent }) => {
             </div>
 
             <div className="api-swipe-page api-swipe-page--edit">
-              {page === 'edit' && (
+              {visited('edit') && (
                 <React.Fragment key={mmtFilePath}>
               <PanelEditHeader
                 title="Edit judge"
@@ -435,6 +438,7 @@ const JudgePanel: React.FC<JudgePanelProps> = ({ content, setContent }) => {
               </PanelEditHeader>
 
               <div className="panel-scroll is-inset">
+              <FadePane paneKey={tab}>
                   {tab === 'overview' && (
                     <>
                       <div className="label">Title</div>
@@ -695,6 +699,7 @@ const JudgePanel: React.FC<JudgePanelProps> = ({ content, setContent }) => {
                       </div>
                     </>
                   )}
+              </FadePane>
                 </div>
                 </React.Fragment>
               )}

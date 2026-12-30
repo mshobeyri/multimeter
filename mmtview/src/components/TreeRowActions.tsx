@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import TreeRunButton from './TreeRunButton';
+import Presence from './Presence';
 
 export type TreeRowActionsProps = {
   /** Open down to the first failed case (failed rows only). */
@@ -58,6 +59,11 @@ export default function TreeRowActions({
   const [tip, setTip] = useState<HoverTip | null>(null);
   const timerRef = useRef<number | null>(null);
   const activeTipRef = useRef<string | null>(null);
+  const lastTipRef = useRef<HoverTip | null>(null);
+  if (tip) {
+    lastTipRef.current = tip;
+  }
+  const paintedTip = tip ?? lastTipRef.current;
 
   const hideTip = useCallback(() => {
     if (timerRef.current != null) {
@@ -165,18 +171,18 @@ export default function TreeRowActions({
           />
         </span>
       ) : null}
-      {tip
-        ? createPortal(
-            <div
-              className="tree-row-action-tip"
-              role="tooltip"
-              style={{ left: tip.left, top: tip.top }}
-            >
-              {tip.text}
-            </div>,
-            document.body,
-          )
-        : null}
+      {createPortal(
+        <Presence open={Boolean(tip)} rise={false}>
+          <div
+            className="tree-row-action-tip"
+            role="tooltip"
+            style={{ left: paintedTip?.left ?? 0, top: paintedTip?.top ?? 0 }}
+          >
+            {paintedTip?.text ?? ""}
+          </div>
+        </Presence>,
+        document.body,
+      )}
     </div>
   );
 }

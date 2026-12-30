@@ -59,7 +59,7 @@
             padding: 8px 10px;
             border-radius: 4px;
             background-color: transparent;
-            transition: border-color 0.2s ease, background-color 0.2s ease;
+            transition: border-color var(--mmt-motion-fast, 80ms) ease, background-color var(--mmt-motion-fast, 80ms) ease;
         }
 
         .preset-row-applied {
@@ -365,7 +365,17 @@
         }
 
         .env-row.env-row-focus {
-            animation: env-row-flush 0.9s ease-out;
+            animation: env-row-flush var(--mmt-motion-base, 120ms) ease-out;
+        }
+
+        body.vscode-reduce-motion .env-row.env-row-focus {
+            animation: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .env-row.env-row-focus {
+                animation: none;
+            }
         }
 
         .value-input {

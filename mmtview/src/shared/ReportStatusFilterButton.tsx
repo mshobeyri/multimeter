@@ -1,5 +1,5 @@
 import React from 'react';
-import PopupMenu, { usePopupMenu } from '../components/PopupMenu';
+import { PopupMenuPresence, usePopupMenu } from '../components/PopupMenu';
 import {
   REPORT_STATUS_FILTER_OPTIONS,
   ReportStatusFilter,
@@ -61,21 +61,20 @@ const ReportStatusFilterButton: React.FC<ReportStatusFilterButtonProps> = ({
           aria-hidden
         />
       </button>
-      {menu.open && menu.position ? (
-        <PopupMenu
-          position={menu.position}
-          items={REPORT_STATUS_FILTER_OPTIONS.map((opt) => ({
-            label: opt.label,
-            selected: opt.value === value,
-            onClick: () => onChange(opt.value),
-          }))}
-          menuRef={menu.menuRef}
-          portal
-          onClose={menu.close}
-          className="popup-menu report-status-filter-menu"
-          itemClassName="menu-item"
-        />
-      ) : null}
+      <PopupMenuPresence
+        open={menu.open}
+        position={menu.position}
+        items={REPORT_STATUS_FILTER_OPTIONS.map((opt) => ({
+          label: opt.label,
+          selected: opt.value === value,
+          onClick: () => onChange(opt.value),
+        }))}
+        menuRef={menu.menuRef}
+        portal
+        onClose={menu.close}
+        className="popup-menu report-status-filter-menu"
+        itemClassName="menu-item"
+      />
     </div>
   );
 };

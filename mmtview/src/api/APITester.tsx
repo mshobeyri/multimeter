@@ -55,6 +55,7 @@ import DescriptionEditor from "../components/DescriptionEditor";
 import SearchableTagInput from "../components/SearchableTagInput";
 import SectionEditLabel, { SectionEditDone } from "../components/SectionEditLabel";
 import FadePane from "../components/FadePane";
+import Presence from "../components/Presence";
 import KVEditor from "../components/KVEditor";
 import { safeList } from "mmt-core/util/safer";
 import ApiSettingsEditor from "./ApiSettingsEditor";
@@ -1419,12 +1420,14 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           valueContext={bodyValueContext}
         />
         <div className="apitest-url-send">
-          {isWsUrl && (
-            <ConnectButton
-              connected={network.connected}
-              onClick={handleConnect}
-            />
-          )}
+          <Presence open={isWsUrl} rise={false}>
+            <span className="apitest-connect-slot">
+              <ConnectButton
+                connected={network.connected}
+                onClick={handleConnect}
+              />
+            </span>
+          </Presence>
           <HideWhenYamlError>
             <SendButton
               accent={methodOrProtocolAccent}
@@ -1515,7 +1518,7 @@ const APITest: React.FC<APITestProps> = ({ api, onUpdateApi, onRequestReset, rig
           />
         </div>
       </div>
-      <FadePane paneKey={editorTab} className="apitest-pane-fill" durationMs={100}>
+      <FadePane paneKey={editorTab} className="apitest-pane-fill">
 
       {editorTab === "doc" && (
         <KeptTabPanel key="doc" active>

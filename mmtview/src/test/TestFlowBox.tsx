@@ -11,6 +11,7 @@ import { type MissingImportEntry } from "../text/validator";
 import TestIf, { type IfClause } from "./TestIf";
 import KSVEditor from "../components/KSVEditor";
 import StableTextInput, { StableTextArea } from "../components/StableTextInput";
+import FadeIn from "../components/FadeIn";
 
 function clauseFromRaw(raw: string): IfClause {
   const parsed = parseComparisonParts(raw);
@@ -239,23 +240,27 @@ const TestFlowBox: React.FC<TestFlowBoxProps> = ({
         );
       case 'js':
         return (
-          <StableTextArea
-            className="test-flow-js"
-            placeholder="JavaScript code"
-            value={stepData[type] || ''}
-            onChange={next => onChange({ js: next })}
-            style={{ height: expanded ? 400 : 24 }}
-          />
+          <div className={expanded ? 'mmt-fade-in' : undefined}>
+            <StableTextArea
+              className="test-flow-js"
+              placeholder="JavaScript code"
+              value={stepData[type] || ''}
+              onChange={next => onChange({ js: next })}
+              style={{ height: expanded ? 400 : 24 }}
+            />
+          </div>
         );
       case 'print':
         return (
-          <StableTextArea
-            className="test-flow-js"
-            placeholder="Message to print"
-            value={stepData[type] || ''}
-            onChange={next => onChange({ print: next })}
-            style={{ height: expanded ? 400 : 24 }}
-          />
+          <div className={expanded ? 'mmt-fade-in' : undefined}>
+            <StableTextArea
+              className="test-flow-js"
+              placeholder="Message to print"
+              value={stepData[type] || ''}
+              onChange={next => onChange({ print: next })}
+              style={{ height: expanded ? 400 : 24 }}
+            />
+          </div>
         );
       case 'set':
       case 'var':
@@ -273,6 +278,7 @@ const TestFlowBox: React.FC<TestFlowBoxProps> = ({
         return (
           <div className="mmt-fill">
             {expanded && (
+              <FadeIn>
               <KSVEditor
                 label=""
                 value={current}
@@ -283,6 +289,7 @@ const TestFlowBox: React.FC<TestFlowBoxProps> = ({
                 valuePlaceholder="value"
                 expandable={true}
               />
+              </FadeIn>
             )}
             {!expanded && (
               <div className="test-flow-setenv-count">
@@ -324,6 +331,7 @@ const TestFlowBox: React.FC<TestFlowBoxProps> = ({
               onChange={next => updateStage({ id: next })}
             />
             {expanded && (
+              <FadeIn>
               <>
                 <div className="label">Condition</div>
                 <div className="field-pad">
@@ -342,6 +350,7 @@ const TestFlowBox: React.FC<TestFlowBoxProps> = ({
                   />
                 </div>
               </>
+              </FadeIn>
             )}
           </div>
         );

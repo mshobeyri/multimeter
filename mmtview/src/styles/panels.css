@@ -22,7 +22,7 @@
   width: 200%;
   height: 100%;
   display: flex;
-  transition: transform 180ms ease;
+  transition: transform var(--mmt-motion-nav) var(--mmt-ease);
   min-width: 0;
 }
 
@@ -144,7 +144,7 @@ button.mmt-yaml-error-dim-item,
   text-align: left;
   cursor: pointer;
   opacity: 0.9;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--mmt-motion-fast) var(--mmt-ease);
   box-shadow: none;
 }
 
@@ -518,7 +518,7 @@ button.mmt-yaml-error-dim-item:active,
 }
 
 .api-selector-save {
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   width: 22px;
@@ -531,11 +531,15 @@ button.mmt-yaml-error-dim-item:active,
   background: transparent;
   color: var(--vscode-icon-foreground, #c5c5c5);
   cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .api-selector-row:hover .api-selector-save,
 .api-selector-row:focus-within .api-selector-save {
-  display: flex;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .api-selector-save:hover {
@@ -752,7 +756,7 @@ select.method-select:focus-visible {
   line-height: 24px;
   box-shadow: none;
   background-image: none;
-  transition: background-color 80ms ease, border-color 80ms ease, color 80ms ease;
+  transition: background-color var(--mmt-motion-fast) var(--mmt-ease), border-color var(--mmt-motion-fast) var(--mmt-ease), color var(--mmt-motion-fast) var(--mmt-ease);
   vertical-align: middle;
   color: var(--mmt-accent-on-fill, var(--vscode-button-foreground, #fff));
   background-color: var(
@@ -789,24 +793,7 @@ select.method-select:focus-visible {
 }
 
 .split-host {
-  /* 50ms hold at 0, then 150ms rise to 1 */
-  animation: mmt-ui-fade-in 200ms ease-out both;
-}
-
-@keyframes mmt-ui-fade-in {
-  0%,
-  30% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .split-host {
-    animation: none;
-  }
+  animation: mmt-fade-in var(--mmt-motion-base) var(--mmt-ease) both;
 }
 
 .mmt-split {

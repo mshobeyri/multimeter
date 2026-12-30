@@ -59,11 +59,13 @@ export const NoResponseYet: React.FC<{
   sending?: boolean;
   /** Dim previous response; opaque when there is nothing underneath. */
   dimmed?: boolean;
+  className?: string;
 }> = ({
   onSend,
   onCancel,
   sending = false,
   dimmed = false,
+  className,
 }) => (
   <div
     className={[
@@ -72,6 +74,7 @@ export const NoResponseYet: React.FC<{
       "apitest-response-overlay",
       sending ? "is-sending" : "",
       dimmed ? "is-dimmed" : "is-opaque",
+      className,
     ].filter(Boolean).join(" ")}
     role="status"
     aria-live="polite"

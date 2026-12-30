@@ -33,6 +33,7 @@ import ReportStatusFilterButton from '../../shared/ReportStatusFilterButton';
 import ReportCollapseButton from '../../shared/ReportCollapseButton';
 import { ReportStatusFilter } from '../../shared/reportStatusFilter';
 import OverviewBoxes, { OverviewStats } from '../../shared/OverviewBoxes';
+import FadeIn from '../../components/FadeIn';
 import { FileContext } from '../../fileContext';
 import YamlErrorWarning from '../../api/YamlErrorWarning';
 import LoadTestReport, { LoadMetricsOverview } from '../../loadtest/LoadTestReport';
@@ -1725,7 +1726,11 @@ const SuiteTest: React.FC<SuiteTestProps> = ({ content, mode = 'suite', onFlowch
                         endedAt={loadRunSummary?.config?.finished_at ?? (suiteRunState !== 'running' && suiteRunStartedAt != null && suiteRunDurationMs != null ? suiteRunStartedAt + suiteRunDurationMs : undefined)}
                     />
                 </>
-                : overviewStats && <OverviewBoxes stats={overviewStats} />}
+                : overviewStats && (
+                    <FadeIn clip>
+                        <OverviewBoxes stats={overviewStats} />
+                    </FadeIn>
+                )}
             {loadConfig && (
                 <>
                     <div className="label is-field">Load</div>

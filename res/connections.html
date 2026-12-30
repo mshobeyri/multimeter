@@ -93,6 +93,36 @@
             50% { opacity: 0.5; }
         }
 
+        body.vscode-reduce-motion .connection-state.connecting {
+            animation: none;
+            opacity: 1;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .connection-state.connecting {
+                animation: none;
+                opacity: 1;
+            }
+        }
+
+        body.vscode-reduce-motion *,
+        body.vscode-reduce-motion *::before,
+        body.vscode-reduce-motion *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
         .connection-icon {
             width: 16px;
             height: 16px;

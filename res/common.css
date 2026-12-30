@@ -30,6 +30,12 @@
   --input-padding-vertical: 4px;
   --input-padding-horizontal: 8px;
   --mmt-control-radius: var(--vscode-cornerRadius-small, 4px);
+  --mmt-motion-instant: 0ms;
+  --mmt-motion-fast: 80ms;
+  --mmt-motion-base: 120ms;
+  --mmt-motion-nav: 160ms;
+  --mmt-ease: cubic-bezier(0.2, 0, 0, 1);
+  --mmt-ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* Spacing */
   --spacing-xs: 2px;
@@ -546,7 +552,7 @@ input[type="checkbox"]:focus-visible {
 
 /* Animation Utilities */
 .fade-in {
-  animation: fadeIn 0.2s ease-in;
+  animation: fadeIn var(--mmt-motion-base, 120ms) var(--mmt-ease, ease-in);
 }
 
 @keyframes fadeIn {
@@ -594,5 +600,23 @@ input[type="checkbox"]:focus-visible {
   body {
     overflow-x: auto;
     min-width: 300px;
+  }
+}
+
+body.vscode-reduce-motion *,
+body.vscode-reduce-motion *::before,
+body.vscode-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

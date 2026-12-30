@@ -1,7 +1,7 @@
 import React from 'react';
 import { FlowType, addableFlowTypes } from 'mmt-core/data/TestData';
 import { codiconForStepType } from './stepPresentation';
-import PopupMenu, { usePopupMenu } from '../components/PopupMenu';
+import { PopupMenuPresence, usePopupMenu } from '../components/PopupMenu';
 
 export type TestFlowFlowProps = {
   arrow?: React.ReactNode;
@@ -40,8 +40,9 @@ const TestFlowFlow: React.FC<TestFlowFlowProps> = ({
     ...containerRest
   } = (itemContainerWithoutChildrenProps || {}) as React.HTMLAttributes<HTMLDivElement>;
 
-  const menu = addMenuOpen && menuPos ? (
-    <PopupMenu
+  const menu = (
+    <PopupMenuPresence
+      open={addMenuOpen}
       position={menuPos}
       menuRef={addMenuRef}
       className="test-flow-add-menu"
@@ -60,7 +61,7 @@ const TestFlowFlow: React.FC<TestFlowFlowProps> = ({
         };
       })}
     />
-  ) : null;
+  );
 
   return (
     <div

@@ -182,7 +182,7 @@
   border: 1px solid var(--vscode-editorWidget-border, #333);
   min-height: 34px;
   cursor: default;
-  transition: background 0.15s;
+  transition: background var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .mock-ep-row:hover {
@@ -392,7 +392,7 @@
   color: var(--vscode-foreground, #d4d4d4);
   cursor: pointer;
   font-family: var(--vscode-font-family, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif);
-  transition: transform 0.12s ease;
+  transition: opacity var(--mmt-motion-fast) var(--mmt-ease);
   outline: none;
 }
 
@@ -402,7 +402,6 @@
   background-color: transparent !important;
   border-color: transparent;
   color: var(--vscode-foreground, #d4d4d4);
-  transform: translateY(-1px);
 }
 
 .notype-type-icon-btn:focus-visible {
@@ -419,7 +418,7 @@
   color: var(--notype-type-color);
   background: transparent;
   border: 1px solid var(--notype-type-color);
-  transition: box-shadow 0.15s ease, filter 0.15s ease;
+  transition: box-shadow var(--mmt-motion-fast) var(--mmt-ease), filter var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .notype-type-icon-btn:hover .notype-type-icon-glyph,
@@ -492,7 +491,7 @@
   border-radius: 4px;
   background: transparent;
   color: inherit;
-  transition: border-color 0.15s;
+  transition: border-color var(--mmt-motion-fast) var(--mmt-ease);
   width: 100%;
   box-sizing: border-box;
 }
@@ -524,7 +523,7 @@
   background-color: transparent !important;
   color: var(--vscode-descriptionForeground, #9d9d9d);
   cursor: pointer;
-  transition: color 0.15s;
+  transition: color var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .notype-sample-help-btn .codicon {
@@ -656,7 +655,7 @@
   color: inherit;
   cursor: pointer;
   text-align: left;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--mmt-motion-fast) var(--mmt-ease), background var(--mmt-motion-fast) var(--mmt-ease);
   font-family: var(--vscode-font-family, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif);
 }
 
@@ -700,7 +699,7 @@
   font-size: 12px;
   opacity: 0.92;
   color: var(--vscode-foreground, #d4d4d4);
-  transition: color 0.15s;
+  transition: color var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .notype-cta-button-label {
@@ -710,7 +709,7 @@
   color: var(--vscode-foreground, #d4d4d4);
   line-height: 1.2;
   white-space: nowrap;
-  transition: color 0.15s;
+  transition: color var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 @media (max-width: 420px) {

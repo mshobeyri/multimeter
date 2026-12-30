@@ -7,6 +7,7 @@ import { FileContext } from '../fileContext';
 import { usePanelPage } from '../usePanelPage';
 import PanelRunHeader, { HeaderAction } from '../components/PanelRunHeader';
 import PanelEditHeader from '../components/PanelEditHeader';
+import { useVisitedPages } from '../useVisitedPages';
 
 interface LoadTestPanelProps {
   content: string;
@@ -31,16 +32,11 @@ const LoadTestPanel: React.FC<LoadTestPanelProps> = ({ content, setContent }) =>
   const [page, setPage] = usePanelPage<LoadTestPage>('test');
   const [flowchartState, setFlowchartState] = useState<SuiteFlowchartState | null>(null);
   const { mmtFilePath } = React.useContext(FileContext);
+  const visited = useVisitedPages(page, mmtFilePath);
 
   useEffect(() => {
     setFlowchartState(null);
   }, [mmtFilePath]);
-
-  useEffect(() => {
-    if (page !== 'flow') {
-      setFlowchartState(null);
-    }
-  }, [page]);
   const loadTestTitle = useMemo(() => {
     const parsed = parseYaml(content);
     return (parsed && typeof parsed.title === 'string') ? parsed.title : 'Load Test';
@@ -78,14 +74,14 @@ const LoadTestPanel: React.FC<LoadTestPanelProps> = ({ content, setContent }) =>
                 <SuiteTest
                   content={content}
                   mode="loadtest"
-                  flowchartActive={page === 'flow'}
+                  flowchartActive={visited('flow')}
                   onFlowchartStateChange={setFlowchartState}
                 />
               </div>
             </div>
 
             <div className="api-swipe-page api-swipe-page--edit">
-              {page === 'edit' && (
+              {visited('edit') && (
                 <React.Fragment key={mmtFilePath}>
                   <PanelEditHeader
                     title="Edit Load Test"
@@ -99,7 +95,7 @@ const LoadTestPanel: React.FC<LoadTestPanelProps> = ({ content, setContent }) =>
             </div>
 
             <div className="api-swipe-page api-swipe-page--flow">
-              {page === 'flow' && (
+              {visited('flow') && (
                 <FlowchartView
                   key={mmtFilePath}
                   source={{

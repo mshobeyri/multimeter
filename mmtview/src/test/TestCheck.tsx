@@ -3,6 +3,7 @@ import { CheckOps } from "mmt-core/data/TestData";
 import OperatorSelect from "../components/OperatorSelect";
 import StableTextInput, { StableTextArea } from "../components/StableTextInput";
 import ReportLevelFields, { type ReportValue } from "../components/ReportLevelFields";
+import FadeIn from "../components/FadeIn";
 
 export type { ReportValue };
 
@@ -51,6 +52,7 @@ const TestCheck: React.FC<TestCheckProps> = ({ value, onChange, expanded }) => {
         />
       </div>
       {expanded && (
+        <FadeIn>
         <>
           <div className="label">Title</div>
           <div className="field-pad">
@@ -75,6 +77,7 @@ const TestCheck: React.FC<TestCheckProps> = ({ value, onChange, expanded }) => {
             ids={{ internal: "mmt-report-internal", external: "mmt-report-external" }}
           />
         </>
+        </FadeIn>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import SandboxIcon from "../icons/SandboxIcon";
 import { shouldUseCompactRequestModes } from "./requestModeLayout";
+import Presence from "../components/Presence";
 
 export type RequestViewMode = "edit" | "telescope" | "sandbox";
 
@@ -200,7 +201,7 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
           >
             <ModeGlyph option={current} />
           </button>
-          {open ? (
+          <Presence open={open}>
             <div
               className="apitest-mode-menu-panel"
               role="listbox"
@@ -232,7 +233,7 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
                 );
               })}
             </div>
-          ) : null}
+          </Presence>
         </>
       ) : (
         <div
@@ -275,8 +276,8 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
               </button>
             );
           })}
-          {tipOpen
-            ? createPortal(
+          {createPortal(
+                <Presence open={tipOpen} rise={false}>
                 <div
                   className="apitest-mode-group-tip"
                   role="tooltip"
@@ -304,10 +305,10 @@ const RequestModeDrawer: React.FC<RequestModeDrawerProps> = ({
                       </div>
                     );
                   })}
-                </div>,
+                </div>
+                </Presence>,
                 document.body,
-              )
-            : null}
+              )}
         </div>
       )}
     </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import Presence from "../components/Presence";
 
 interface UnsavedChangesWarningProps {
   onSave: () => void;
@@ -41,7 +42,7 @@ const UnsavedChangesWarning: React.FC<UnsavedChangesWarningProps> = ({
         <span className="codicon codicon-warning" aria-hidden />
         <span className="api-edit-launcher-text">UNSAVED CHANGES</span>
       </button>
-      {open ? (
+      <Presence open={open}>
         <div ref={popupRef} className="unsaved-changes-popup unsaved-changes-popup--simple">
           <div className="unsaved-changes-popup-header">
             <span className="codicon codicon-warning unsaved-changes-popup-icon" aria-hidden />
@@ -77,7 +78,7 @@ const UnsavedChangesWarning: React.FC<UnsavedChangesWarningProps> = ({
             </button>
           </div>
         </div>
-      ) : null}
+      </Presence>
     </div>
   );
 };

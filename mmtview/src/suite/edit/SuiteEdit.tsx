@@ -16,7 +16,8 @@ import { duplicateSuiteServerPaths, isDuplicateSuiteServerPath } from '../../tex
 import { FileContext } from '../../fileContext';
 import TabBar from '../../components/TabBar';
 import PrimaryButton from '../../components/PrimaryButton';
-import PopupMenu, { usePopupMenu } from '../../components/PopupMenu';
+import { PopupMenuPresence, usePopupMenu } from '../../components/PopupMenu';
+import FadePane from '../../components/FadePane';
 
 type SuiteEditTab = 'overview' | 'items' | 'filter' | 'servers' | 'environment' | 'exports';
 
@@ -603,8 +604,8 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
         >
           Add item
         </PrimaryButton>
-        {addMenuOpen && addMenuPos && (
-          <PopupMenu
+        <PopupMenuPresence
+            open={addMenuOpen}
             position={addMenuPos}
             menuRef={addMenuRef}
             className="popup-menu is-wide"
@@ -631,7 +632,6 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
               },
             ]}
           />
-        )}
       </div>
       {noItems ? (
         <div className="muted">No suite items found under `items:`</div>
@@ -814,12 +814,14 @@ const SuiteEdit: React.FC<SuiteEditProps> = ({ content, setContent }) => {
         className="no-shrink"
       />
       <div className="test-flow-tree panel-scroll">
-        {activeTab === 'overview' && overviewTabContent}
-        {activeTab === 'items' && testsTabContent}
-        {activeTab === 'filter' && filterTabContent}
-        {activeTab === 'servers' && serversTabContent}
-        {activeTab === 'environment' && environmentTabContent}
-        {activeTab === 'exports' && exportsTabContent}
+        <FadePane paneKey={activeTab}>
+          {activeTab === 'overview' && overviewTabContent}
+          {activeTab === 'items' && testsTabContent}
+          {activeTab === 'filter' && filterTabContent}
+          {activeTab === 'servers' && serversTabContent}
+          {activeTab === 'environment' && environmentTabContent}
+          {activeTab === 'exports' && exportsTabContent}
+        </FadePane>
       </div>
     </div>
   );

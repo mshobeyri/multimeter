@@ -3,6 +3,7 @@ import { CheckOps } from "mmt-core/data/TestData";
 import OperatorSelect from "../components/OperatorSelect";
 import StableTextInput from "../components/StableTextInput";
 import type { LogicalJoin } from "mmt-core/jser/JSerTestFlow";
+import FadeIn from "../components/FadeIn";
 
 export interface IfClause {
   actual: string;
@@ -56,7 +57,9 @@ const TestIf: React.FC<TestIfProps> = ({
   return (
     <div className="field-stack mmt-fill">
       {renderClause(first, next => onChange({ first: next, join, second }))}
-      {expanded && (hasSecond ? (
+      {expanded && (
+      <FadeIn>
+      {hasSecond ? (
         <div className="field-inline mmt-fill">
           <select
             value={join || "&&"}
@@ -97,7 +100,9 @@ const TestIf: React.FC<TestIfProps> = ({
           <span className="codicon codicon-add" aria-hidden />
           && / ||
         </button>
-      ))}
+      )}
+      </FadeIn>
+      )}
     </div>
   );
 };

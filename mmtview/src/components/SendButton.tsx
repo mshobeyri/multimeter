@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import ReactDOM from "react-dom";
 import { accentChromeFor, harmonizeAccent, resolveAccent, SEMANTIC_COLORS } from "../shared/themeAccent";
 import { sendShortcutLabel } from "../primaryAction";
+import Presence from "./Presence";
 
 export type SendButtonMenuItem = {
   label: string;
@@ -272,14 +273,20 @@ const SendButton: React.FC<{
     };
   }, [openMenu]);
 
-  const menu = openMenu && menuPos ? (
+  const lastMenuPosRef = useRef(menuPos);
+  if (menuPos) {
+    lastMenuPosRef.current = menuPos;
+  }
+  const menuPaintPos = menuPos ?? lastMenuPosRef.current;
+  const menu = menuPaintPos ? (
+    <Presence open={openMenu}>
     <div
       ref={menuRef}
       role="menu"
       className="send-button-menu apitest-body-format-raw-menu is-portal"
       style={{
-        left: menuPos.left,
-        top: menuPos.top,
+        left: menuPaintPos.left,
+        top: menuPaintPos.top,
         minWidth: 180,
       }}
       onClick={(event) => event.stopPropagation()}
@@ -333,6 +340,7 @@ const SendButton: React.FC<{
         });
       })()}
     </div>
+    </Presence>
   ) : null;
 
   // Slightly oversized circular disc + rotator sit outside the pill clip.

@@ -1,6 +1,9 @@
 import { createRoot } from "react-dom/client";
 import "./vendor/codicons/codicon.css";
+import { initReduceMotion } from "./shared/reduceMotion";
 import App from "./App";
+
+initReduceMotion();
 
 function eventTargetElement(event: Event): Element | null {
   const path = typeof event.composedPath === "function" ? event.composedPath() : [];

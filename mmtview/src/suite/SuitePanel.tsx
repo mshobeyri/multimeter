@@ -8,6 +8,7 @@ import { FileContext } from '../fileContext';
 import { usePanelPage } from '../usePanelPage';
 import PanelRunHeader, { HeaderAction } from '../components/PanelRunHeader';
 import PanelEditHeader from '../components/PanelEditHeader';
+import { useVisitedPages } from '../useVisitedPages';
 
 interface SuitePanelProps {
   content: string;
@@ -31,16 +32,11 @@ const SuitePanel: React.FC<SuitePanelProps> = ({ content, setContent }) => {
   const [page, setPage] = usePanelPage<SuitePage>('test');
   const [flowchartState, setFlowchartState] = useState<SuiteFlowchartState | null>(null);
   const { mmtFilePath } = React.useContext(FileContext);
+  const visited = useVisitedPages(page, mmtFilePath);
 
   useEffect(() => {
     setFlowchartState(null);
   }, [mmtFilePath]);
-
-  useEffect(() => {
-    if (page !== 'flow') {
-      setFlowchartState(null);
-    }
-  }, [page]);
   const suiteTitle = useMemo(() => {
     const parsed = parseYaml(content);
     return (parsed && typeof parsed.title === 'string') ? parsed.title : 'Suite';
@@ -77,14 +73,14 @@ const SuitePanel: React.FC<SuitePanelProps> = ({ content, setContent }) => {
                 />
                 <SuiteTest
                   content={content}
-                  flowchartActive={page === 'flow'}
+                  flowchartActive={visited('flow')}
                   onFlowchartStateChange={setFlowchartState}
                 />
               </div>
             </div>
 
             <div className="api-swipe-page api-swipe-page--edit">
-              {page === 'edit' && (
+              {visited('edit') && (
                 <React.Fragment key={mmtFilePath}>
                   <PanelEditHeader
                     title="Edit Suite"
@@ -98,7 +94,7 @@ const SuitePanel: React.FC<SuitePanelProps> = ({ content, setContent }) => {
             </div>
 
             <div className="api-swipe-page api-swipe-page--flow">
-              {page === 'flow' && (
+              {visited('flow') && (
                 <FlowchartView
                   key={mmtFilePath}
                   source={{

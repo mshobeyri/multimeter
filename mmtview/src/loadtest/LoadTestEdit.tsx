@@ -9,6 +9,7 @@ import KSVEditor from '../components/KSVEditor';
 import { FileContext } from '../fileContext';
 import TabBar from '../components/TabBar';
 import PrimaryButton from '../components/PrimaryButton';
+import FadePane from '../components/FadePane';
 
 type LoadTestEditTab = 'overview' | 'imports' | 'test' | 'load' | 'environment' | 'exports';
 
@@ -459,12 +460,14 @@ const LoadTestEdit: React.FC<LoadTestEditProps> = ({ content, setContent }) => {
         className="no-shrink"
       />
       <div className="test-flow-tree panel-scroll">
-        {activeTab === 'overview' && overviewTabContent}
-        {activeTab === 'imports' && importsTabContent}
-        {activeTab === 'test' && testTabContent}
-        {activeTab === 'load' && loadTabContent}
-        {activeTab === 'environment' && environmentTabContent}
-        {activeTab === 'exports' && exportsTabContent}
+        <FadePane paneKey={activeTab}>
+          {activeTab === 'overview' && overviewTabContent}
+          {activeTab === 'imports' && importsTabContent}
+          {activeTab === 'test' && testTabContent}
+          {activeTab === 'load' && loadTabContent}
+          {activeTab === 'environment' && environmentTabContent}
+          {activeTab === 'exports' && exportsTabContent}
+        </FadePane>
       </div>
     </div>
   );

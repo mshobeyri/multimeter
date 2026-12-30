@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { accentChromeFor } from "../shared/themeAccent";
+import FadeIn from "../components/FadeIn";
+import TreeChevron from "../components/TreeChevron";
 
 // APIData type should match what yamlToAPI returns
 interface APIData {
@@ -77,9 +79,10 @@ const DocElementsDrawer: React.FC<DocElementsDrawerProps> = ({ apis, docTitle, d
                     <span className="doc-elements-api-title">
                       {api.title || api.url}
                     </span>
-                    <span className="doc-elements-api-chevron">{openApi[apiKey] ? "▼" : "▶"}</span>
+                    <TreeChevron open={!!openApi[apiKey]} className="doc-elements-api-chevron" />
                   </div>
                   {openApi[apiKey] && (
+                    <FadeIn>
                     <>
                       {api.description && <div className="doc-elements-api-desc">{api.description}</div>}
                       <div className="doc-elements-api-details">
@@ -109,6 +112,7 @@ const DocElementsDrawer: React.FC<DocElementsDrawerProps> = ({ apis, docTitle, d
                         )}
                       </div>
                     </>
+                    </FadeIn>
                   )}
                 </div>
               );

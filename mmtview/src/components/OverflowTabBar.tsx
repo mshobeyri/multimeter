@@ -1,5 +1,5 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import PopupMenu, { usePopupMenu, type PopupMenuItem } from "./PopupMenu";
+import { PopupMenuPresence, usePopupMenu, type PopupMenuItem } from "./PopupMenu";
 
 export type OverflowTabItem<T extends string = string> = {
   id: T;
@@ -242,15 +242,14 @@ export default function OverflowTabBar<T extends string>({
         ) : null}
       </div>
 
-      {menu.open && menu.position ? (
-        <PopupMenu
-          position={menu.position}
-          items={menuItems}
-          menuRef={menu.menuRef}
-          portal
-          onClose={menu.close}
-        />
-      ) : null}
+      <PopupMenuPresence
+        open={menu.open}
+        position={menu.position}
+        items={menuItems}
+        menuRef={menu.menuRef}
+        portal
+        onClose={menu.close}
+      />
     </div>
   );
 }

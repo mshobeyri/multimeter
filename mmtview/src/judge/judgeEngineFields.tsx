@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import StableTextInput from '../components/StableTextInput';
+import Presence from '../components/Presence';
 import {JudgeModelInfo} from './judgeProbeHelpers';
 
 type UrlFieldProps = {
@@ -115,12 +116,12 @@ export const JudgeModelCombo: React.FC<ModelComboProps> = ({
         aria-expanded={open}
       >
         <span
-          className={`codicon ${open ? 'codicon-chevron-up' : 'codicon-chevron-down'}`}
+          className={`codicon codicon-chevron-down mmt-chevron-ud${open ? ' is-open' : ''}`}
           style={{fontSize: 16}}
         />
       </button>
 
-      {open && (
+      <Presence open={open}>
         <div className="judge-model-combo__menu" role="listbox">
           <div className="judge-model-combo__menu-head">
             <span>
@@ -194,7 +195,7 @@ export const JudgeModelCombo: React.FC<ModelComboProps> = ({
             </div>
           )}
         </div>
-      )}
+      </Presence>
     </div>
   );
 };

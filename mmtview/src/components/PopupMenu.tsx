@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
+import Presence from "./Presence";
 
 export type PopupMenuItem = {
   label: string;
@@ -225,8 +226,9 @@ export const KebabMenu: React.FC<KebabMenuProps> = ({
       <span className={`codicon ${icon}`} />
     </button>
   );
-  const popup = menu.open && menu.position ? (
-    <PopupMenu
+  const popup = (
+    <PopupMenuPresence
+      open={menu.open}
       position={menu.position}
       items={items}
       menuRef={menu.menuRef}
@@ -235,7 +237,7 @@ export const KebabMenu: React.FC<KebabMenuProps> = ({
       className={menuClassName}
       itemClassName={itemClassName}
     />
-  ) : null;
+  );
   if (className) {
     return (
       <div className={className}>
@@ -249,6 +251,25 @@ export const KebabMenu: React.FC<KebabMenuProps> = ({
       {trigger}
       {popup}
     </>
+  );
+};
+
+export const PopupMenuPresence: React.FC<Omit<PopupMenuProps, "position"> & { open: boolean; position: PopupMenuPosition | null }> = ({
+  open,
+  position,
+  ...menuProps
+}) => {
+  const lastPositionRef = useRef<PopupMenuPosition | null>(position);
+  if (position) {
+    lastPositionRef.current = position;
+  }
+  if (!lastPositionRef.current) {
+    return null;
+  }
+  return (
+    <Presence open={open}>
+      <PopupMenu {...menuProps} position={lastPositionRef.current} />
+    </Presence>
   );
 };
 

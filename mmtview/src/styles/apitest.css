@@ -549,26 +549,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 0;
+  width: 16px;
   height: 16px;
   color: var(--vscode-errorForeground, #f48771);
-  flex: 0 0 0;
+  flex: 0 0 16px;
   overflow: hidden;
   opacity: 0;
-  transform: scale(0.7);
-  transition: width 140ms ease, flex-basis 140ms ease, opacity 140ms ease, transform 140ms ease;
-}
-
-.apitest-tabs-tools .bodyview-header-error:not(.is-invalid) {
-  /* Zero-width item still adds a flex gap; cancel it. */
-  margin-right: -6px;
+  transition: opacity var(--mmt-motion-base) var(--mmt-ease);
+  pointer-events: none;
 }
 
 .bodyview-header-error.is-invalid {
-  width: 16px;
-  flex-basis: 16px;
   opacity: 1;
-  transform: scale(1);
+  pointer-events: auto;
 }
 
 .bodyview-header-error .codicon {
@@ -598,12 +591,6 @@
   gap: 8px;
   padding: 5px 8px;
   text-align: left;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bodyview-header-error {
-    transition: none;
-  }
 }
 
 .apitest-graphql-operation-header {
@@ -903,11 +890,15 @@
   box-sizing: border-box;
 }
 
-.apitest-fade-pane {
+.apitest-connect-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.apitest-fade-pane,
+.mmt-fade-pane.apitest-pane-fill {
   display: flex;
   flex-direction: column;
-  transition: opacity var(--apitest-fade-ms, 120ms) ease;
-  will-change: opacity;
 }
 
 /* Kept API tabs: mount once, hide inactive (avoids Monaco/editor remount). */
@@ -925,26 +916,6 @@
   display: flex;
 }
 
-.apitest-fade-pane.is-out {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.apitest-fade-pane.is-in {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .apitest-fade-pane {
-    transition: none;
-  }
-
-  .apitest-fade-pane.is-out,
-  .apitest-fade-pane.is-in {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
 
 .apitest-section {
   flex: 1;
@@ -1639,7 +1610,7 @@
   border-radius: 4px;
   color: var(--vscode-editor-foreground, #fff);
   user-select: none;
-  transition: background 0.35s;
+  transition: background var(--mmt-motion-fast) var(--mmt-ease);
   margin-bottom: 16px;
   min-width: 0;
 }
@@ -1673,7 +1644,7 @@
   border-radius: 4px;
   color: var(--vscode-editor-foreground, #fff);
   user-select: none;
-  transition: background 0.35s, max-height 0.25s ease;
+  transition: background var(--mmt-motion-fast) var(--mmt-ease);
   margin-bottom: 8px;
   /* 9px vertical + 28px control + 2px border = 48px, so the header
      stays put when the box expands (flex-start in both states). */
@@ -1750,6 +1721,7 @@
 
 .tree-view-box-row-label-link {
   cursor: pointer;
+  transition: opacity var(--mmt-motion-fast) var(--mmt-ease);
 }
 
 .tree-view-box-row-label-link:hover,

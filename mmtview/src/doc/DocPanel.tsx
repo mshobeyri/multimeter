@@ -11,6 +11,8 @@ import PanelRunHeader, { HeaderAction } from '../components/PanelRunHeader';
 import PanelEditHeader from '../components/PanelEditHeader';
 import { usePanelPage } from '../usePanelPage';
 import { FileContext } from '../fileContext';
+import FadePane from '../components/FadePane';
+import { useVisitedPages } from '../useVisitedPages';
 
 const DOC_VIEW_TABS = [
   { id: "html" as const, label: "HTML", icon: "code" },
@@ -59,6 +61,7 @@ const Doc: React.FC<DocProps> = ({ content, setContent }) => {
   const [viewTab, setViewTab] = useState<"html" | "md">("html");
   const [tab, setTab] = useState<"overview" | "source">("overview");
   const { mmtFilePath } = useContext(FileContext);
+  const visited = useVisitedPages(page, mmtFilePath);
 
   useEffect(() => {
     setViewTab("html");
@@ -98,15 +101,17 @@ const Doc: React.FC<DocProps> = ({ content, setContent }) => {
                   }
                 />
                 <div className="panel-body">
+                  <FadePane paneKey={viewTab}>
                   {viewTab === "html" && <DocViewHTML doc={doc} />}
                   {viewTab === "md" && <DocViewMarkdown doc={doc} />}
+                  </FadePane>
                 </div>
               </div>
             </div>
 
             {/* ── Edit page (tabs: Overview / Source / HTML / Markdown) ── */}
             <div className="api-swipe-page api-swipe-page--edit">
-              {page === 'edit' && (
+              {visited('edit') && (
                 <React.Fragment key={mmtFilePath}>
                   <PanelEditHeader
                     title="Edit Doc"
@@ -117,6 +122,7 @@ const Doc: React.FC<DocProps> = ({ content, setContent }) => {
                   </PanelEditHeader>
 
                   <div className="panel-scroll">
+                    <FadePane paneKey={tab}>
                     {tab === "overview" && (
                       <DocOverview doc={doc} update={update} />
                     )}
@@ -124,6 +130,7 @@ const Doc: React.FC<DocProps> = ({ content, setContent }) => {
                     {tab === "source" && (
                       <DocSource doc={doc} update={update} />
                     )}
+                    </FadePane>
                   </div>
                 </React.Fragment>
               )}

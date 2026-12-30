@@ -11,6 +11,7 @@ import { StepStatus } from '../shared/types';
 import type { ReportFormat } from '../shared/ExportReportButton';
 import { buildReportRunMenuEntries } from '../shared/reportRunMenu';
 import OverviewBoxes, { OverviewStats } from '../shared/OverviewBoxes';
+import FadeIn from '../components/FadeIn';
 import VEditor from '../components/VEditor';
 import SendButton from '../components/SendButton';
 import { loadEnvVariables } from '../workspaceStorage';
@@ -549,7 +550,11 @@ const TestTest: React.FC<TestTestProps> = ({ testData, runYaml }) => {
                             />
                         </div>
                     )}
-                    {overviewStats && <OverviewBoxes stats={overviewStats} />}
+                    {overviewStats && (
+                        <FadeIn clip>
+                            <OverviewBoxes stats={overviewStats} />
+                        </FadeIn>
+                    )}
                 </div>
                 <TestStepReportPanel
                     isExpanded={true}

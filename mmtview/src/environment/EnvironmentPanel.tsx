@@ -23,6 +23,7 @@ import PanelRunHeader, { HeaderAction } from "../components/PanelRunHeader";
 import PanelEditHeader from "../components/PanelEditHeader";
 import { usePanelPage } from "../usePanelPage";
 import { FileContext } from "../fileContext";
+import { useVisitedPages } from "../useVisitedPages";
 
 const ENV_EDIT_TABS = [
   { id: "overview" as const, label: "Overview", icon: "note" },
@@ -42,6 +43,7 @@ const EnvironmentPanel: React.FC<EnvironmentPanelProps> = ({ content, setContent
   const [page, setPage] = usePanelPage<'environment' | 'edit'>('environment');
   const [editTab, setEditTab] = useState<'overview' | 'variables' | 'presets' | 'settings' | 'certificates'>('overview');
   const { mmtFilePath } = useContext(FileContext);
+  const visited = useVisitedPages(page, mmtFilePath);
 
   useEffect(() => {
     setEditTab('overview');
@@ -394,7 +396,7 @@ const EnvironmentPanel: React.FC<EnvironmentPanelProps> = ({ content, setContent
             </div>
 
             <div className="api-swipe-page api-swipe-page--edit">
-              {page === 'edit' && (
+              {visited('edit') && (
                 <React.Fragment key={mmtFilePath}>
                   <PanelEditHeader
                     title="Edit Environment"

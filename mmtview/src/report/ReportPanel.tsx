@@ -17,6 +17,7 @@ import { statusIconFor } from '../shared/Common';
 import LoadTestReport, { LoadMetricsOverview } from '../loadtest/LoadTestReport';
 import PanelRunHeader from '../components/PanelRunHeader';
 import { TreeChevron } from '../components/TreeChevron';
+import FadeIn from '../components/FadeIn';
 import { StatusGlyph, SuiteKindIcon } from '../components/StatusGlyph';
 import ReportStatusFilterButton from '../shared/ReportStatusFilterButton';
 import ReportCollapseButton from '../shared/ReportCollapseButton';
@@ -230,6 +231,7 @@ const ReportTreeRow: React.FC<ReportTreeRowProps> = ({
         </div>
       </div>
       {isExpanded && hasChildren && (
+        <FadeIn>
         <div>
           {node.children.map((child) => (
             <ReportTreeRow
@@ -241,8 +243,10 @@ const ReportTreeRow: React.FC<ReportTreeRowProps> = ({
             />
           ))}
         </div>
+        </FadeIn>
       )}
       {isExpanded && hasSteps && (
+        <FadeIn>
         <div
           className="report-selectable pad-b-8"
           onMouseDownCapture={(e) => e.stopPropagation()}
@@ -259,6 +263,7 @@ const ReportTreeRow: React.FC<ReportTreeRowProps> = ({
             showTimestamps={false}
           />
         </div>
+        </FadeIn>
       )}
     </div>
   );

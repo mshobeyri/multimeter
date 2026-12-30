@@ -12,6 +12,8 @@ import { FlowchartView } from "../flowchart";
 import TabBar from "../components/TabBar";
 import PanelRunHeader, { HeaderAction } from "../components/PanelRunHeader";
 import PanelEditHeader from "../components/PanelEditHeader";
+import FadePane from "../components/FadePane";
+import { useVisitedPages } from "../useVisitedPages";
 
 interface TestPanelProps {
   content: string;
@@ -74,6 +76,7 @@ const TestPanel: React.FC<TestPanelProps> = ({ content, setContent, parseTest = 
   const [page, setPage] = usePanelPage<TestPage>("test");
   const [tab, setTab] = useState<"overview" | "flow" | "code">("overview");
   const { mmtFilePath } = React.useContext(FileContext);
+  const visited = useVisitedPages(page, mmtFilePath);
 
   useEffect(() => {
     setTab("overview");
@@ -170,7 +173,7 @@ const TestPanel: React.FC<TestPanelProps> = ({ content, setContent, parseTest = 
             </div>
 
             <div className="api-swipe-page api-swipe-page--edit">
-              {page === 'edit' && (
+              {visited('edit') && !isReadOnly && (
                 <React.Fragment key={mmtFilePath}>
                   <PanelEditHeader
                     title="Edit Test"
@@ -181,14 +184,15 @@ const TestPanel: React.FC<TestPanelProps> = ({ content, setContent, parseTest = 
                   </PanelEditHeader>
 
                   <div className="panel-scroll">
-                    {!isReadOnly && tab === "overview" && (
+                    <FadePane paneKey={tab}>
+                    {tab === "overview" && (
                       <TestOverview
                         test={test}
                         update={(patch) => setTest(prev => ({ ...prev, ...patch }))}
                         missingImports={missingImports}
                       />
                     )}
-                    {!isReadOnly && tab === "flow" && (
+                    {tab === "flow" && (
                       <TestFlow
                         testData={test}
                         importValidation={{ missingImports, inputsByAlias, outputsByAlias }}
@@ -207,14 +211,15 @@ const TestPanel: React.FC<TestPanelProps> = ({ content, setContent, parseTest = 
                         }}
                       />
                     )}
-                    {!isReadOnly && tab === "code" && <TestCode testData={test} />}
+                    {tab === "code" && <TestCode testData={test} />}
+                    </FadePane>
                   </div>
                 </React.Fragment>
               )}
             </div>
 
             <div className="api-swipe-page api-swipe-page--flow">
-              {page === 'flow' && (
+              {visited('flow') && (
                 <FlowchartView
                   key={mmtFilePath}
                   source={{ kind: 'test', test, filePath: mmtFilePath }}

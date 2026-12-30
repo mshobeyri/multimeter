@@ -15,6 +15,8 @@ import PanelRunHeader, { HeaderAction } from "../components/PanelRunHeader";
 import PanelEditHeader from "../components/PanelEditHeader";
 import { usePanelPage } from "../usePanelPage";
 import { FileContext } from "../fileContext";
+import FadePane from "../components/FadePane";
+import { useVisitedPages } from "../useVisitedPages";
 
 interface MockPanelProps {
   content: string;
@@ -33,6 +35,7 @@ const MockPanel: React.FC<MockPanelProps> = ({ content, setContent }) => {
   const [page, setPage] = usePanelPage<'test' | 'edit'>('test');
   const [tab, setTab] = useState<'overview' | 'server' | 'endpoints'>('overview');
   const { mmtFilePath } = useContext(FileContext);
+  const visited = useVisitedPages(page, mmtFilePath);
   const [envParams, setEnvParams] = useState<Record<string, any>>({});
 
   useEffect(() => {
@@ -135,7 +138,7 @@ const MockPanel: React.FC<MockPanelProps> = ({ content, setContent }) => {
                 <PanelRunHeader
                   icon="server"
                   title={mockData.title || 'Server'}
-                  iconStyle={{ color: running ? greenChrome.text : undefined, transition: 'color 0.2s' }}
+                  iconStyle={{ color: running ? greenChrome.text : undefined, transition: 'color var(--mmt-motion-fast) var(--mmt-ease)' }}
                   actions={
                       <HeaderAction
                         icon="edit"
@@ -239,7 +242,7 @@ const MockPanel: React.FC<MockPanelProps> = ({ content, setContent }) => {
 
             {/* ── Edit page (tabs: Overview / Server / Endpoints) ── */}
             <div className="api-swipe-page api-swipe-page--edit">
-              {page === 'edit' && (
+              {visited('edit') && (
                 <React.Fragment key={mmtFilePath}>
                   <PanelEditHeader
                     title="Edit Mock"
@@ -250,6 +253,7 @@ const MockPanel: React.FC<MockPanelProps> = ({ content, setContent }) => {
                   </PanelEditHeader>
 
                   <div className="panel-scroll">
+                    <FadePane paneKey={tab}>
                     {tab === 'overview' && (
                       <MockOverview data={mockData} updateField={updateField} />
                     )}
@@ -259,6 +263,7 @@ const MockPanel: React.FC<MockPanelProps> = ({ content, setContent }) => {
                     {tab === 'endpoints' && (
                       <MockEndpoints content={content} setContent={setContent} mockData={mockData} />
                     )}
+                    </FadePane>
                   </div>
                 </React.Fragment>
               )}

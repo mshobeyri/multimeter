@@ -38,7 +38,7 @@ const ConnectButton: React.FC<{
         boxShadow: chrome.outline ? "none" : "0 2px 6px #0001",
         padding: 0,
         marginRight: "8px",
-        transition: "background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease",
+        transition: "background-color var(--mmt-motion-fast) var(--mmt-ease), border-color var(--mmt-motion-fast) var(--mmt-ease), color var(--mmt-motion-fast) var(--mmt-ease)",
       }}
       title={connected ? "Disconnect" : "Connect"}
       onClick={onClick}

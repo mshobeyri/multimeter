@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Presence from "./Presence";
 import { Format, RequestFormat, ResponseFormat } from "mmt-core/data/CommonData";
 
 export type BodyFormatTopLevel = "none" | "multipart" | "raw" | "binary";
@@ -196,16 +197,22 @@ export function BodyFormatSelect<T extends string>({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [menuOpen]);
 
-  const menuNode = menuOpen && menuPos ? (
+  const lastMenuPosRef = useRef(menuPos);
+  if (menuPos) {
+    lastMenuPosRef.current = menuPos;
+  }
+  const menuPaintPos = menuPos ?? lastMenuPosRef.current;
+  const menuNode = menuPaintPos ? (
+    <Presence open={menuOpen}>
     <div
       ref={menuRef}
       className="apitest-body-format-raw-menu is-portal"
       role="listbox"
       style={{
         position: "fixed",
-        right: menuPos.right,
-        top: menuPos.top,
-        minWidth: menuPos.minWidth,
+        right: menuPaintPos.right,
+        top: menuPaintPos.top,
+        minWidth: menuPaintPos.minWidth,
         zIndex: 1000,
       }}
     >
@@ -251,6 +258,7 @@ export function BodyFormatSelect<T extends string>({
         });
       })()}
     </div>
+    </Presence>
   ) : null;
 
   return (

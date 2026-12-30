@@ -14,6 +14,7 @@ import ReportCollapseButton from './ReportCollapseButton';
 import ReportEmptyFilterPlaceholder from './ReportEmptyFilterPlaceholder';
 import { ReportStatusFilter, filterStepReports } from './reportStatusFilter';
 import TreeChevron from '../components/TreeChevron';
+import FadeIn from '../components/FadeIn';
 
 /** Parsed call result details extracted from the `_` field of an API call output. */
 interface CallResultDetails {
@@ -520,7 +521,7 @@ const ReportStepRow: React.FC<ReportStepRowProps> = ({
   };
 
   return (
-    <div className="report-step">
+    <div className="report-step mmt-fade-in">
       <div
         role={hasDetails ? 'button' : undefined}
         tabIndex={hasDetails ? 0 : undefined}
@@ -574,7 +575,9 @@ const ReportStepRow: React.FC<ReportStepRowProps> = ({
         )}
       </div>
       {isDetailsExpanded && (
-        <ReportStepDetailsBody report={report} isDebug={isDebug} />
+        <FadeIn>
+          <ReportStepDetailsBody report={report} isDebug={isDebug} />
+        </FadeIn>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import EnvironmentSettingsEdit from "./EnvironmentSettingsEdit";
 import { EnvironmentData, EnvCertificates, EnvSetting } from "./EnvironmentData";
 import KSVEditor from "../components/KSVEditor";
 import { useResolvedYamlContent } from "../useResolvedYamlContent";
+import FadePane from "../components/FadePane";
 
 interface EnvironmentEditProps {
   content: string;
@@ -59,7 +60,7 @@ const EnvironmentEdit: React.FC<EnvironmentEditProps> = ({ content, setContent, 
   }
 
   return (
-    <div>
+    <FadePane paneKey={tab}>
       {tab === "overview" && (
         <div className="edit-tab-pad">
           <KSVEditor
@@ -99,7 +100,7 @@ const EnvironmentEdit: React.FC<EnvironmentEditProps> = ({ content, setContent, 
           onChange={handleCertificatesChange}
         />
       )}
-    </div>
+    </FadePane>
   );
 };
 

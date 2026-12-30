@@ -5,6 +5,7 @@ import { ControlledTreeEnvironment, Tree, DraggingPosition, DraggingPositionBetw
 import { patchMockYaml } from "./mockYaml";
 import PrimaryButton from "../components/PrimaryButton";
 import { TreeExpandButton } from "../components/TreeChevron";
+import Presence from "../components/Presence";
 
 // Transparent drag image to remove native ghost preview while preserving drop lines
 let dragPreviewEl: HTMLDivElement | null = null;
@@ -303,7 +304,7 @@ const MockEndpoints: React.FC<MockEndpointsProps> = ({ content, setContent, mock
         >
           Add endpoint
         </PrimaryButton>
-        {addMenuOpen && (
+        <Presence open={addMenuOpen}>
           <div
             className="popup-menu is-anchored"
             onPointerDown={e => e.stopPropagation()}
@@ -321,7 +322,7 @@ const MockEndpoints: React.FC<MockEndpointsProps> = ({ content, setContent, mock
               </button>
             ))}
           </div>
-        )}
+        </Presence>
       </div>
 
       {/* Tree */}

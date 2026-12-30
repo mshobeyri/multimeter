@@ -23,7 +23,17 @@
       width: 0;
       border-radius: 99px;
       background: linear-gradient(90deg, #818cf8, #06b6d4);
-      transition: width 0.25s ease;
+      transition: width var(--mmt-motion-nav, 160ms) var(--mmt-ease, ease);
+    }
+
+    body.vscode-reduce-motion .start-progress-bar {
+      transition: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .start-progress-bar {
+        transition: none;
+      }
     }
 
     .start-illustration {

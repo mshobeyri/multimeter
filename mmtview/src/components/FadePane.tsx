@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useReduceMotion } from "../shared/reduceMotion";
 
 type FadePaneProps = {
   /** When this changes, current content fades out, then the new content fades in. */
   paneKey: string;
   className?: string;
   children: React.ReactNode;
-  /** Fade-out / fade-in duration (ms) each. */
+  /** Fade-out / fade-in duration (ms) each. Defaults to the shared base token (120). */
   durationMs?: number;
 };
+
+const DEFAULT_FADE_MS = 120;
 
 /**
  * Fade-out → swap → fade-in for tab panels.
@@ -21,8 +24,10 @@ const FadePane: React.FC<FadePaneProps> = ({
   paneKey,
   className,
   children,
-  durationMs = 100,
+  durationMs = DEFAULT_FADE_MS,
 }) => {
+  const reduce = useReduceMotion();
+  const fadeMs = reduce ? 0 : durationMs;
   const childrenRef = useRef(children);
   childrenRef.current = children;
 
@@ -40,6 +45,13 @@ const FadePane: React.FC<FadePaneProps> = ({
 
   useEffect(() => {
     if (paneKey === renderedKeyRef.current) {
+      return;
+    }
+
+    if (fadeMs <= 0) {
+      renderedKeyRef.current = paneKey;
+      setRendered(childrenRef.current);
+      setVisible(true);
       return;
     }
 
@@ -62,7 +74,7 @@ const FadePane: React.FC<FadePaneProps> = ({
           setVisible(true);
         });
       });
-    }, durationMs);
+    }, fadeMs);
 
     return () => {
       cancelled = true;
@@ -72,16 +84,16 @@ const FadePane: React.FC<FadePaneProps> = ({
       // Interrupted mid-fade: restore opacity (old or already-swapped content).
       setVisible(true);
     };
-  }, [paneKey, durationMs]);
+  }, [paneKey, fadeMs]);
 
   return (
     <div
       className={[
+        "mmt-fade-pane",
         "apitest-fade-pane",
         visible ? "is-in" : "is-out",
         className,
       ].filter(Boolean).join(" ")}
-      style={{ ["--apitest-fade-ms" as string]: `${durationMs}ms` }}
     >
       {rendered}
     </div>

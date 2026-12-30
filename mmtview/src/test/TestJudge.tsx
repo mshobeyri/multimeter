@@ -9,6 +9,7 @@ import {
 import KVEditor from '../components/KVEditor';
 import StableTextInput from '../components/StableTextInput';
 import LEditor from '../components/LEditor';
+import FadeIn from '../components/FadeIn';
 
 interface TestJudgeProps {
   value: any;
@@ -108,6 +109,7 @@ const TestJudge: React.FC<TestJudgeProps> = ({ value, imports, onChange, expande
       </select>
 
       {expanded && (
+        <FadeIn>
         <>
       <div className="label">Id</div>
       <div className="field-pad">
@@ -181,6 +183,7 @@ const TestJudge: React.FC<TestJudgeProps> = ({ value, imports, onChange, expande
         labels="plain"
       />
         </>
+        </FadeIn>
       )}
     </div>
   );
