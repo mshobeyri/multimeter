@@ -11,7 +11,7 @@ variables:
     prod: $PROD_URL
 ```
 
-Consumers still use Multimeter tokens (`e:path_from_os`, `<<e:path_from_os>>`). The `$…` form is only the **definition** in the env file (or a selected List/Object choice value).
+Consumers still use Multimeter tokens (`e:path_from_os`, `<<e:path_from_os>>`). The `$…` form is only the **definition** in the env file (or a selected Value-only / Tag-value choice).
 
 ## Rules
 

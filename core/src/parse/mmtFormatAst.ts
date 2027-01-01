@@ -4,6 +4,7 @@ import {
   shieldCurlyTokensInYamlSource,
 } from './markupConvertor';
 import {forceBlockStyleForStepSequences} from './yamlBlockSteps';
+import {forceBlockStyleForNonEmptyCollections} from './yamlCollectionStyle';
 import {emitUnquotedOperators, filterOperatorYamlErrors, quoteExpectOperators} from './expectOperatorYaml';
 import {JUDGE_KEY_ORDER} from './judgeParsePack';
 import {
@@ -245,6 +246,7 @@ export function formatMmtYamlAst(content: string, docType: string): string {
   if (doc.contents) {
     visit(doc.contents, 'root', rootOrder);
     forceBlockStyleForStepSequences(doc.contents);
+    forceBlockStyleForNonEmptyCollections(doc.contents);
   }
 
   const formatted = doc.toString({

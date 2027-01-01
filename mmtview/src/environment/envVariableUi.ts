@@ -2,6 +2,7 @@ import type {JSONRecord, JSONValue} from 'mmt-core/data/CommonData';
 import type {EnvChoiceValue, EnvScalar, EnvVariableValue} from 'mmt-core/data/EnvData';
 import {
   formatOsEnvRef,
+  isEnvFilePathValue,
   isOsEnvRefValue,
   osEnvNameOfRef,
 } from 'mmt-core/env/envStore';
@@ -9,6 +10,7 @@ import {
   inputBoxToYamlValue,
   isIncompleteJsonLiteral,
   yamlValueToInputBox,
+  yamlValueTypeLabel,
 } from 'mmt-core/parse/yamlValueConvert';
 
 export type EnvVariableBoard = {
@@ -253,4 +255,25 @@ export function envListValueToInputBox(value: JSONValue): string {
     return '';
   }
   return yamlValueToInputBox(value);
+}
+
+/**
+ * Type chip for an env value field.
+ * Live `./….mmt` → `live`; OS `$VAR` → `os`; otherwise the YAML type (`str`, `num`, …).
+ */
+export function envValueTypeLabel(display: string): string | undefined {
+  const text = String(display ?? '').trim();
+  if (!text) {
+    return undefined;
+  }
+  if (isEnvFilePathValue(text)) {
+    return 'live';
+  }
+  if (isOsEnvRefValue(text)) {
+    return 'os';
+  }
+  if (isIncompleteJsonLiteral(text)) {
+    return text.startsWith('[') ? 'list' : 'obj';
+  }
+  return yamlValueTypeLabel(inputBoxToYamlValue(text));
 }

@@ -4,6 +4,7 @@ import {
   coerceEnvScalar,
   envListValueToInputBox,
   envScalarChoices,
+  envValueTypeLabel,
   envVariableChoices,
   envVariablesSignature,
   pickEnvChoice,
@@ -162,5 +163,19 @@ describe('envVariableUi', () => {
     expect(variablesToBoards({session: './create.mmt'})).toEqual([
       {name: 'session', type: 'object', value: {session: './create.mmt'}},
     ]);
+  });
+
+  it('labels value types, OS refs, and live paths', () => {
+    expect(envValueTypeLabel('')).toBeUndefined();
+    expect(envValueTypeLabel('hello')).toBe('str');
+    expect(envValueTypeLabel('8080')).toBe('num');
+    expect(envValueTypeLabel('"8080"')).toBe('str');
+    expect(envValueTypeLabel('true')).toBe('bool');
+    expect(envValueTypeLabel('null')).toBe('null');
+    expect(envValueTypeLabel('{"latitude":1}')).toBe('obj');
+    expect(envValueTypeLabel('[1,2]')).toBe('list');
+    expect(envValueTypeLabel('$PATH')).toBe('os');
+    expect(envValueTypeLabel('./create.mmt')).toBe('live');
+    expect(envValueTypeLabel('{"a":')).toBe('obj');
   });
 });

@@ -389,6 +389,19 @@ describe('mergeYamlValue', () => {
     mergeYamlValue(doc, doc.contents, {value: {nested: 1}});
     expect(YAML.parse(doc.toString())).toEqual({value: {nested: 1}});
   });
+
+  it('rewrites filled empty flow collections as block YAML', () => {
+    const doc = YAML.parseDocument('timeouts: []\nmode: {}\n');
+    mergeYamlValue(doc, doc.contents, {
+      timeouts: [1000, 2000],
+      mode: {dev: 'debug'},
+    });
+    const text = doc.toString();
+    expect(text).not.toMatch(/timeouts:\s*\[/);
+    expect(text).toContain('- 1000');
+    expect(text).not.toMatch(/mode:\s*\{/);
+    expect(text).toMatch(/mode:\n\s+dev: debug/);
+  });
 });
 
 describe('header scalar round-trip', () => {

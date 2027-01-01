@@ -1,4 +1,5 @@
 import YAML, {isMap, isPair, isScalar, isSeq, YAMLMap, YAMLSeq} from 'yaml';
+import {forceBlockStyleForNonEmptyCollections} from './yamlCollectionStyle';
 
 function isJsScalar(value: unknown): boolean {
   return !value || (typeof value !== 'function' && typeof value !== 'object');
@@ -100,6 +101,7 @@ function mergeMap(
       map.set(key, merged);
     }
   }
+  forceBlockStyleForNonEmptyCollections(map);
 }
 
 function mergeSeq(doc: YAML.Document, seq: YAMLSeq, next: unknown[]): void {
@@ -117,6 +119,7 @@ function mergeSeq(doc: YAML.Document, seq: YAMLSeq, next: unknown[]): void {
       seq.set(i, merged);
     }
   }
+  forceBlockStyleForNonEmptyCollections(seq);
 }
 
 /** Set or merge a document root key, preserving comments on existing nodes. */

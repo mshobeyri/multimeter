@@ -16,6 +16,8 @@ interface LEditorProps {
     disabled?: boolean;
     filePicker?: boolean;
     filePickerFilters?: LEditorFileFilter[];
+    typeLabelForValue?: (value: string) => string | undefined;
+    onTypeLabelClick?: (value: string) => void;
 }
 
 const LEditor: React.FC<LEditorProps> = ({
@@ -25,7 +27,9 @@ const LEditor: React.FC<LEditorProps> = ({
     placeholder,
     disabled,
     filePicker,
-    filePickerFilters
+    filePickerFilters,
+    typeLabelForValue,
+    onTypeLabelClick,
 }) => {
     const [newValue, setNewValue] = useState("");
     const inputRef = useRef<HTMLInputElement | null>(null);
@@ -69,6 +73,12 @@ const LEditor: React.FC<LEditorProps> = ({
                         showFilePicker={!!filePicker}
                         removable
                         placeholder={placeholder || "Value"}
+                        typeLabel={typeLabelForValue?.(val)}
+                        onTypeLabelClick={
+                            onTypeLabelClick && typeLabelForValue?.(val) === "live"
+                                ? () => onTypeLabelClick(val)
+                                : undefined
+                        }
                     />
                 </div>
             ))}
@@ -83,6 +93,12 @@ const LEditor: React.FC<LEditorProps> = ({
                     disabled={disabled}
                     showFilePicker={!!filePicker}
                     placeholder={placeholder || "Add new..."}
+                    typeLabel={typeLabelForValue?.(newValue)}
+                    onTypeLabelClick={
+                        onTypeLabelClick && typeLabelForValue?.(newValue) === "live"
+                            ? () => onTypeLabelClick(newValue)
+                            : undefined
+                    }
                 />
             </div>
         </div>

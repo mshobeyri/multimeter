@@ -42,6 +42,8 @@ interface FieldWithRemoveProps {
   tokenCacheScope?: TokenPreviewCacheScope;
   /** YAML value type chip drawn inside the input on the right (e.g. number). */
   typeLabel?: string;
+  /** When set, the type chip is a button (live file paths open the target). */
+  onTypeLabelClick?: () => void;
   /** Marks this control for KV/KSV Tab navigation (`data-mmt-kv-field`). */
   kvField?: string;
 }
@@ -85,6 +87,7 @@ const FieldWithRemove: React.FC<FieldWithRemoveProps> = ({
   valueContext,
   tokenCacheScope,
   typeLabel,
+  onTypeLabelClick,
   kvField,
 }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -153,9 +156,22 @@ const FieldWithRemove: React.FC<FieldWithRemoveProps> = ({
         />
       )}
       {typeText ? (
-        <span className="field-type-affix" style={{ right: typeRight }} title="Value type">
-          {typeText}
-        </span>
+        onTypeLabelClick ? (
+          <button
+            type="button"
+            className="field-type-affix is-live"
+            style={{ right: typeRight }}
+            title="Open live variable file"
+            aria-label="Open live variable file"
+            onClick={onTypeLabelClick}
+          >
+            {typeText}
+          </button>
+        ) : (
+          <span className="field-type-affix" style={{ right: typeRight }} title="Value type">
+            {typeText}
+          </span>
+        )
       ) : null}
       {copyable && value && (
         <button

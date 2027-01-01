@@ -1,12 +1,22 @@
 import React from "react";
 import { safeList } from "mmt-core/util/safer";
 
+export type ValidatableSelectOption = string | { label: string; value: string };
+
 interface ValidatableSelectProps {
   value: string;
-  options: string[];
+  options: ValidatableSelectOption[];
   onChange: (value: string) => void;
   showPlaceholder?: boolean;
   placeholder?: string;
+}
+
+function optionValue(opt: ValidatableSelectOption): string {
+  return typeof opt === "string" ? opt : opt.value;
+}
+
+function optionLabel(opt: ValidatableSelectOption): string {
+  return typeof opt === "string" ? opt : opt.label;
 }
 
 const ValidatableSelect: React.FC<ValidatableSelectProps> = ({
@@ -16,7 +26,8 @@ const ValidatableSelect: React.FC<ValidatableSelectProps> = ({
   showPlaceholder,
   placeholder = "Select..."
 }) => {
-  const isValid = options.includes(value);
+  const values = safeList(options).map(optionValue);
+  const isValid = values.includes(value);
 
   return (
     <select
@@ -34,9 +45,12 @@ const ValidatableSelect: React.FC<ValidatableSelectProps> = ({
           {value} (invalid)
         </option>
       )}
-      {safeList(options).map(opt => (
-        <option key={opt} value={opt}>{opt}</option>
-      ))}
+      {safeList(options).map(opt => {
+        const optValue = optionValue(opt);
+        return (
+          <option key={optValue} value={optValue}>{optionLabel(opt)}</option>
+        );
+      })}
     </select>
   );
 };

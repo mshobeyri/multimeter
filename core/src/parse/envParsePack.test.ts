@@ -201,6 +201,58 @@ variables:
     expect(() => yamlToEnv(patched)).not.toThrow();
   });
 
+  it('rewrites filled empty variable collections as block YAML', () => {
+    const input = `type: env
+variables:
+  api_url:
+    local: https://example.com
+`;
+    const withShells = patchEnvYaml(input, {
+      variables: {
+        api_url: {local: 'https://example.com'},
+        timeouts: [],
+        mode: {},
+        city: {berlin: {}},
+      },
+    });
+    const filled = patchEnvYaml(withShells, {
+      variables: {
+        api_url: {local: 'https://example.com'},
+        timeouts: [1000, 2000],
+        mode: {dev: 'debug', prod: 'release'},
+        city: {berlin: {latitude: 1, longitude: 2}},
+      },
+    });
+    expect(filled).not.toMatch(/timeouts:\s*\[/);
+    expect(filled).toContain('- 1000');
+    expect(filled).toContain('- 2000');
+    expect(filled).not.toMatch(/mode:\s*\{/);
+    expect(filled).toMatch(/mode:\n\s+dev: debug/);
+    expect(filled).not.toMatch(/berlin:\s*\{/);
+    expect(filled).toMatch(/berlin:\n\s+latitude: 1/);
+    expect(yamlToEnv(filled).variables?.timeouts).toEqual([1000, 2000]);
+  });
+
+  it('formats flow-style env collections into block YAML', () => {
+    const flowYaml = `type: env
+variables:
+  timeouts: [ 1000, 2000 ]
+  mode: { dev: debug, prod: release }
+  city:
+    berlin: { latitude: 1, longitude: 2 }
+  draft: {}
+  tags: []
+`;
+    const {formatted} = formatMmtYaml(flowYaml, 'multimeter.mmt');
+    expect(formatted).not.toMatch(/timeouts:\s*\[/);
+    expect(formatted).toContain('- 1000');
+    expect(formatted).not.toMatch(/mode:\s*\{/);
+    expect(formatted).toMatch(/mode:\n\s+dev: debug/);
+    expect(formatted).not.toMatch(/berlin:\s*\{/);
+    expect(formatted).toContain('draft: {}');
+    expect(formatted).toMatch(/tags:\s*\[\]/);
+  });
+
   it('preserves bare scalar variables (live path and OS $VAR)', () => {
     const input = `type: env
 variables:

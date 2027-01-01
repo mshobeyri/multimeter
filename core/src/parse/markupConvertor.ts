@@ -25,6 +25,7 @@ import {
   yamlModelsUnchanged,
 } from './yamlAuthoredScalars';
 import {forceBlockStyleForStepSequences} from './yamlBlockSteps';
+import {forceBlockStyleForNonEmptyCollections} from './yamlCollectionStyle';
 import {
   mapUnquotedDisplayRuntimeTokens,
   parseJsonWithRuntimeTokens,
@@ -294,6 +295,7 @@ function finishPackedYaml(packed: string, originalYaml?: string): string {
 
 function stringifyYamlDocument(doc: YAML.Document): string {
   applyDescriptionBlockLiteralStyles(doc.contents);
+  forceBlockStyleForNonEmptyCollections(doc.contents);
   return emitUnquotedOperators(doc.toString({
     aliasDuplicateObjects: false,
     blockQuote: 'literal',

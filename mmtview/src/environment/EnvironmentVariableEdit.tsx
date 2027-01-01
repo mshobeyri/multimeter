@@ -10,15 +10,24 @@ import type { JSONRecord, JSONValue } from "mmt-core/data/CommonData";
 import {
   boardsToVariables,
   envListValueToInputBox,
+  envValueTypeLabel,
   envVariablesSignature,
   variablesToBoards,
   type EnvVariableBoard,
 } from "./envVariableUi";
 import { isIncompleteJsonLiteral } from "mmt-core/parse/yamlValueConvert";
+import { openRelativeFile } from "../vsAPI";
+
+function openLiveValue(display: string): void {
+  const path = display.trim();
+  if (path) {
+    openRelativeFile(path);
+  }
+}
 
 const typeOptions = [
-  { label: "List", value: "list" },
-  { label: "Object", value: "object" },
+  { label: "Value-only", value: "list" },
+  { label: "Tag-value", value: "object" },
   { label: "OS", value: "os" },
 ];
 
@@ -119,7 +128,7 @@ const EnvironmentVariableEdit: React.FC<EnvironmentVariableEditProps> = ({
           <div className="field-pad">
             <ValidatableSelect
               value={board.type}
-              options={safeList(typeOptions).map(opt => opt.value)}
+              options={typeOptions}
               onChange={val =>
                 handleBoardChange(idx, {
                   type: val as "list" | "object" | "os",
@@ -138,36 +147,37 @@ const EnvironmentVariableEdit: React.FC<EnvironmentVariableEditProps> = ({
               )}
               onChange={v => handleBoardChange(idx, { value: v })}
               placeholder="Value"
+              typeLabelForValue={envValueTypeLabel}
+              onTypeLabelClick={openLiveValue}
             />
           ) : board.type === "os" ? (
             <>
               <div className="label">OS variable</div>
               <div className="field-pad">
-                <input
-                  type="text"
-                  className="mmt-fill"
+                <FieldWithRemove
                   value={typeof board.value === "string" ? board.value : ""}
-                  onChange={e =>
-                    handleBoardChange(idx, { value: e.target.value })
-                  }
+                  onChange={v => handleBoardChange(idx, { value: v })}
+                  onRemovePressed={() => undefined}
+                  removable={false}
                   placeholder="API_TOKEN"
-                  spellCheck={false}
-                  title="Process environment variable name (written as $NAME in YAML)"
+                  typeLabel="os"
                 />
               </div>
             </>
           ) : (
             <KSVEditor
-              label="Fields"
+              label="Tags"
               value={
                 typeof board.value === "object" && !Array.isArray(board.value)
                   ? (board.value as JSONRecord)
                   : {}
               }
               onChange={v => handleBoardChange(idx, { value: v })}
-              keyPlaceholder="Field"
+              keyPlaceholder="Tag"
               valuePlaceholder="Value"
               typedValues
+              valueTypeLabel={envValueTypeLabel}
+              onValueTypeClick={openLiveValue}
             />
           )}
         </div>

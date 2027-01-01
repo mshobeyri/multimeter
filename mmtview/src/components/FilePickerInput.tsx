@@ -5,6 +5,7 @@ import type { RuntimeTokenValueContext } from 'mmt-core/api-edit/apiBodyEdit';
 import StableTextInput from './StableTextInput';
 import TokenFieldInput from './TokenFieldInput';
 import { KV_FIELD_ATTR } from './kvFieldNav';
+import { fieldTrailingLayout } from './FieldWithRemove';
 
 type FileFilter = { name?: string; extensions?: string[] };
 
@@ -28,6 +29,9 @@ interface FilePickerInputProps {
   canContainToken?: boolean;
   valueContext?: RuntimeTokenValueContext;
   kvField?: string;
+  /** YAML / env value type chip drawn inside the input on the right. */
+  typeLabel?: string;
+  onTypeLabelClick?: () => void;
 }
 
 const FilePickerInput: React.FC<FilePickerInputProps> = ({
@@ -47,6 +51,8 @@ const FilePickerInput: React.FC<FilePickerInputProps> = ({
   canContainToken = false,
   valueContext,
   kvField,
+  typeLabel,
+  onTypeLabelClick,
 }) => {
   const filterPayload = useMemo(() => {
     if (!filters || filters.length === 0) { return undefined; }
@@ -95,6 +101,11 @@ const FilePickerInput: React.FC<FilePickerInputProps> = ({
 
   const inputClassName = ['file-picker-input', invalid ? 'mmt-line-error' : ''].filter(Boolean).join(' ');
   const kvAttr = kvField ? { [KV_FIELD_ATTR]: kvField } as Record<string, string> : undefined;
+  const buttonCount = (showFilePicker ? 1 : 0) + (removable ? 1 : 0);
+  const { paddingRight, typeRight, typeText } = fieldTrailingLayout({
+    typeLabel,
+    buttonCount,
+  });
   const wrapClass = [
     'field-with-remove',
     disabled ? 'is-disabled' : '',
@@ -112,6 +123,7 @@ const FilePickerInput: React.FC<FilePickerInputProps> = ({
           placeholder={placeholder}
           className={inputClassName}
           title={value}
+          style={typeText ? { paddingRight } : undefined}
           {...kvAttr}
           onCommit={next => {
             onChange?.(next);
@@ -138,9 +150,28 @@ const FilePickerInput: React.FC<FilePickerInputProps> = ({
           }}
           className={inputClassName}
           title={value}
+          style={typeText ? { paddingRight } : undefined}
           {...kvAttr}
         />
       )}
+      {typeText ? (
+        onTypeLabelClick ? (
+          <button
+            type="button"
+            className="field-type-affix is-live"
+            style={{ right: typeRight }}
+            title="Open live variable file"
+            aria-label="Open live variable file"
+            onClick={onTypeLabelClick}
+          >
+            {typeText}
+          </button>
+        ) : (
+          <span className="field-type-affix" style={{ right: typeRight }} title="Value type">
+            {typeText}
+          </span>
+        )
+      ) : null}
       {showFilePicker && (
         <button
           type="button"

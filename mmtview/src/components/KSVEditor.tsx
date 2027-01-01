@@ -65,6 +65,9 @@ type KSVEditorBaseProps = {
    * Quoted `i:username` stays a literal.
    */
   liveAngleTokens?: boolean;
+  /** Optional type chip for each value field (`str`, `live`, `os`, …). */
+  valueTypeLabel?: (display: string) => string | undefined;
+  onValueTypeClick?: (display: string) => void;
 };
 
 type KSVEditorProps = KSVEditorBaseProps & (
@@ -127,6 +130,8 @@ const KSVEditor: React.FC<KSVEditorProps> = ({
   hideOmittedWhenResolved = false,
   typedValues = false,
   liveAngleTokens = false,
+  valueTypeLabel,
+  onValueTypeClick,
 }) => {
   const tableRef = useRef<HTMLTableElement>(null);
   const tokenMode = useTokenMode();
@@ -336,6 +341,12 @@ const KSVEditor: React.FC<KSVEditorProps> = ({
                         tokenCacheScope={
                           tokenCacheNamespace && k
                             ? tokenFieldPreviewScope(tokenCacheNamespace, k)
+                            : undefined
+                        }
+                        typeLabel={valueTypeLabel?.(v ?? "")}
+                        onTypeLabelClick={
+                          onValueTypeClick && valueTypeLabel?.(v ?? "") === "live"
+                            ? () => onValueTypeClick(v ?? "")
                             : undefined
                         }
                         kvField={kvFieldId(i, "value")}
