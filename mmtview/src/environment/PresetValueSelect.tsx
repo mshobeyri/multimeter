@@ -14,6 +14,7 @@ interface PresetValueSelectProps {
   value: JSONValue | "";
   disabled?: boolean;
   onChange: (value: JSONValue | "") => void;
+  onRemove?: () => void;
 }
 
 function storedKey(value: JSONValue | ""): string {
@@ -28,6 +29,7 @@ const PresetValueSelect: React.FC<PresetValueSelectProps> = ({
   value,
   disabled,
   onChange,
+  onRemove,
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -83,7 +85,7 @@ const PresetValueSelect: React.FC<PresetValueSelectProps> = ({
   return (
     <div
       ref={rootRef}
-      className={`preset-value-select${disabled ? " is-disabled" : ""}`}
+      className={`preset-value-select${disabled ? " is-disabled" : ""}${onRemove ? " has-remove" : ""}`}
     >
       {customMode ? (
         <input
@@ -129,6 +131,17 @@ const PresetValueSelect: React.FC<PresetValueSelectProps> = ({
       >
         <span className="codicon codicon-chevron-down" />
       </button>
+      {onRemove ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          className="field-button is-remove"
+          title="Remove binding"
+          onClick={onRemove}
+        >
+          <span className="action-button codicon codicon-close" />
+        </button>
+      ) : null}
       {open && !disabled ? (
         <div className="preset-value-menu" role="listbox">
           {safeList(options).map(opt => (

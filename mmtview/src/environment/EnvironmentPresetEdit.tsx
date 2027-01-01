@@ -144,10 +144,10 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
   };
 
   return (
-    <div>
+    <div className="preset-editor">
       {safeList(boards).map((board, boardIdx) => (
-        <div key={boardIdx} className="inner-box is-preset">
-          <span className="label">Preset</span>
+        <div key={boardIdx} className="inner-box preset-board">
+          <div className="label">Preset</div>
           <div className="field-pad">
             <FieldWithRemove
               value={board.name}
@@ -158,7 +158,7 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
           </div>
           <div className="horizontal-line is-section" />
           {safeList(board.values).map((v, envIdx) => (
-            <div key={envIdx} className="inner-box is-nested">
+            <div key={envIdx} className="inner-box preset-tag">
               <div className="label">Tag</div>
               <div className="field-pad">
                 <FieldWithRemove
@@ -175,7 +175,6 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
                 <div className="preset-binding-head">
                   <span>Variable</span>
                   <span>Value</span>
-                  <span />
                 </div>
                 {safeList(v.bindings).map((binding, bindingIdx) => {
                   const options = envPresetValueOptions(
@@ -214,17 +213,10 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
                             value: next,
                           })
                         }
-                      />
-                      <button
-                        type="button"
-                        className="field-button"
-                        title="Remove binding"
-                        onClick={() =>
+                        onRemove={() =>
                           handleRemoveBinding(boardIdx, envIdx, bindingIdx)
                         }
-                      >
-                        <span className="codicon codicon-close" />
-                      </button>
+                      />
                     </div>
                   );
                 })}
@@ -241,8 +233,6 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
                       <option key={name} value={name}>{name}</option>
                     ))}
                   </select>
-                  <span />
-                  <span />
                 </div>
               </div>
             </div>
