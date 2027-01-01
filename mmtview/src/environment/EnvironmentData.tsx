@@ -13,6 +13,7 @@ export type {
   EnvPresetValue,
   EnvSetting,
   EnvVariable,
+  EnvVariableValue,
   EnvVarSource,
 } from 'mmt-core/data/EnvData';
 

@@ -1,15 +1,38 @@
 import type {JSONValue} from 'mmt-core/data/CommonData';
-import type {EnvPresetMapping, EnvPresets, EnvPresetValue} from 'mmt-core/data/EnvData';
-import {coerceEnvScalar, isEnvScalar} from './envVariableUi';
+import type {EnvPresetMapping, EnvPresets, EnvPresetValue, EnvVariableValue} from 'mmt-core/data/EnvData';
+import {selectFromVariables} from 'mmt-core/runner/runConfig';
+import {yamlValueToInputBox} from 'mmt-core/parse/yamlValueConvert';
+import {
+  coerceEnvScalar,
+  envVariableChoices,
+  isEnvScalar,
+} from './envVariableUi';
+
+export type EnvPresetBinding = {
+  variable: string;
+  /** Choice tag for maps, or the scalar itself for lists / literals. */
+  value: JSONValue | '';
+};
 
 export type EnvPresetEnvBoard = {
   env: string;
-  kv: Record<string, JSONValue>;
+  bindings: EnvPresetBinding[];
 };
 
 export type EnvPresetBoard = {
   name: string;
   values: EnvPresetEnvBoard[];
+};
+
+export type EnvPresetValueOption = {
+  /** What YAML `presets` stores for this choice. */
+  stored: EnvPresetValue;
+  /** Select text: tag — value for maps, the value itself for lists and scalars. */
+  label: string;
+  /** Resolved value text, used for type chips and live-file opening. */
+  display: string;
+  /** Resolved runtime value. */
+  resolved: JSONValue;
 };
 
 export function envPresetsSignature(presets: EnvPresets | undefined): string {
@@ -20,13 +43,13 @@ export function presetsToBoards(presets: EnvPresets | undefined): EnvPresetBoard
   return Object.entries(presets || {}).map(([name, envs]) => ({
     name,
     values: Object.entries(envs || {}).map(([env, kv]) => {
-      const scalarKv: Record<string, JSONValue> = {};
-      for (const [key, val] of Object.entries(kv || {})) {
+      const bindings: EnvPresetBinding[] = [];
+      for (const [variable, val] of Object.entries(kv || {})) {
         if (isEnvScalar(val)) {
-          scalarKv[key] = val;
+          bindings.push({variable, value: val});
         }
       }
-      return {env, kv: scalarKv};
+      return {env, bindings};
     }),
   }));
 }
@@ -51,14 +74,15 @@ export function boardsToPresets(boards: EnvPresetBoard[]): EnvPresets {
         continue;
       }
       const kv: EnvPresetMapping = {};
-      for (const [key, val] of Object.entries(entry.kv || {})) {
-        if (!key.trim()) {
+      for (const binding of entry.bindings || []) {
+        const key = (binding.variable ?? '').trim();
+        if (!key) {
           continue;
         }
-        if (val === undefined) {
+        if (binding.value === undefined || binding.value === '') {
           continue;
         }
-        const scalar = coerceEnvScalar(val as JSONValue);
+        const scalar = coerceEnvScalar(binding.value as JSONValue);
         if (scalar === undefined) {
           continue;
         }
@@ -75,4 +99,61 @@ export function boardsToPresets(boards: EnvPresetBoard[]): EnvPresets {
     out[name] = group;
   }
   return out;
+}
+
+function storedPresetValue(
+    variableValue: EnvVariableValue | undefined,
+    choiceLabel: string,
+    choiceValue: JSONValue,
+): EnvPresetValue {
+  if (variableValue && typeof variableValue === 'object' && !Array.isArray(variableValue)) {
+    return choiceLabel;
+  }
+  if (isEnvScalar(choiceValue)) {
+    return choiceValue;
+  }
+  return choiceLabel;
+}
+
+/** Dropdown options for the value a preset tag binds on one variable. */
+export function envPresetValueOptions(
+    variableName: string,
+    variableValue: EnvVariableValue | undefined,
+): EnvPresetValueOption[] {
+  const isTagValue = Boolean(
+      variableValue &&
+      typeof variableValue === 'object' &&
+      !Array.isArray(variableValue),
+  );
+  return envVariableChoices(variableValue, variableName).map((choice) => {
+    const stored = storedPresetValue(variableValue, choice.label, choice.value);
+    const resolved = (choice.value ?? stored) as JSONValue;
+    const preview = yamlValueToInputBox(resolved);
+    const valueText = preview || choice.label;
+    const label = isTagValue && preview && preview !== choice.label ?
+      `${choice.label} — ${preview}` :
+      valueText;
+    return {stored, label, display: valueText, resolved};
+  });
+}
+
+export function envPresetResolvedPreview(
+    variables: Record<string, EnvVariableValue> | undefined,
+    variableName: string,
+    stored: JSONValue | '',
+): JSONValue | undefined {
+  if (!variableName || stored === '') {
+    return undefined;
+  }
+  return selectFromVariables(variables, variableName, stored) as JSONValue;
+}
+
+export function unusedPresetVariables(
+    variables: Record<string, EnvVariableValue> | undefined,
+    bindings: EnvPresetBinding[],
+): string[] {
+  const used = new Set(
+      bindings.map((binding) => binding.variable.trim()).filter(Boolean),
+  );
+  return Object.keys(variables || {}).filter((name) => !used.has(name));
 }

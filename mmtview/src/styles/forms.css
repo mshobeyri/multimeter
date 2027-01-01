@@ -624,6 +624,116 @@ select.is-invalid {
   padding-top: 30px;
 }
 
+.preset-bindings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 5px 8px;
+}
+
+.preset-binding-head,
+.preset-binding-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 28px;
+  gap: 6px;
+  align-items: center;
+}
+
+.preset-binding-head {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground, #888);
+  padding: 0 2px;
+}
+
+.preset-value-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.preset-value-select.is-disabled {
+  opacity: 0.6;
+}
+
+.preset-value-select-closed,
+.preset-value-select input {
+  width: 100%;
+  min-width: 0;
+  padding-right: 52px;
+  text-align: left;
+}
+
+.preset-value-select-closed {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border, transparent));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  color: var(--vscode-dropdown-foreground, var(--vscode-input-foreground));
+  cursor: pointer;
+}
+
+.preset-value-select-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preset-value-select .field-type-affix.is-inline {
+  position: absolute;
+  right: 22px;
+  transform: translateY(-50%);
+  top: 50%;
+}
+
+.preset-value-select-toggle {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.preset-value-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border, #555));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.preset-value-option {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.preset-value-option:hover,
+.preset-value-option[aria-selected="true"] {
+  background: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.08));
+}
+
+.field-type-affix.is-inline {
+  position: static;
+  transform: none;
+}
+
 .inner-box.is-nested {
   margin: 5px;
 }

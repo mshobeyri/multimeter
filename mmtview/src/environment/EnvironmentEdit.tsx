@@ -85,6 +85,7 @@ const EnvironmentEdit: React.FC<EnvironmentEditProps> = ({ content, setContent, 
       {tab === "presets" && (
         <EnvironmentPresetEdit
           presets={envData.presets || {}}
+          variables={envData.variables}
           onChange={handlePresetsChange}
         />
       )}

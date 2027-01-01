@@ -1,31 +1,34 @@
 import React, { useEffect, useRef, useState } from "react";
 import FieldWithRemove from "../components/FieldWithRemove";
-import KSVEditor from "../components/KSVEditor";
 import { safeList } from "mmt-core/util/safer";
 import PrimaryButton from "../components/PrimaryButton";
-import type { EnvPresets } from "./EnvironmentData";
-import type { JSONRecord } from "mmt-core/data/CommonData";
+import type { EnvPresets, EnvVariableValue } from "./EnvironmentData";
 import {
   boardsToPresets,
+  envPresetValueOptions,
   envPresetsSignature,
   presetsToBoards,
+  type EnvPresetBinding,
   type EnvPresetBoard,
 } from "./envPresetUi";
-import { isIncompleteJsonLiteral } from "mmt-core/parse/yamlValueConvert";
+import PresetValueSelect from "./PresetValueSelect";
 
 interface EnvironmentPresetEditProps {
   presets: EnvPresets;
+  variables?: Record<string, EnvVariableValue>;
   onChange: (presets: EnvPresets) => void;
 }
 
 const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
   presets,
+  variables,
   onChange,
 }) => {
   const [boards, setBoards] = useState<EnvPresetBoard[]>(() =>
     presetsToBoards(presets),
   );
   const syncedSig = useRef(envPresetsSignature(presets));
+  const variableNames = Object.keys(variables || {});
 
   useEffect(() => {
     const sig = envPresetsSignature(presets);
@@ -38,16 +41,6 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
 
   const publish = (next: EnvPresetBoard[]) => {
     setBoards(next);
-    const hasIncomplete = next.some((board) =>
-      board.values.some((entry) =>
-        Object.values(entry.kv || {}).some(
-          (v) => typeof v === "string" && isIncompleteJsonLiteral(v),
-        ),
-      ),
-    );
-    if (hasIncomplete) {
-      return;
-    }
     const sanitized = boardsToPresets(next);
     syncedSig.current = envPresetsSignature(sanitized);
     onChange(sanitized);
@@ -74,7 +67,7 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
   const handleEnvChange = (
     boardIdx: number,
     envIdx: number,
-    patch: Partial<{ env: string; kv: JSONRecord }>,
+    patch: Partial<{ env: string; bindings: EnvPresetBinding[] }>,
   ) => {
     const board = boards[boardIdx];
     const updatedValues = safeList(board.values).map((v, i) =>
@@ -96,13 +89,57 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
       return;
     }
     const used = new Set(board.values.map(v => v.env));
-    let newEnv = "env";
+    let newEnv = "dev";
     let i = 1;
     while (used.has(newEnv)) {
-      newEnv = `env${i++}`;
+      newEnv = `tag${i++}`;
     }
     handleBoardChange(boardIdx, {
-      values: [...board.values, { env: newEnv, kv: {} }],
+      values: [...board.values, { env: newEnv, bindings: [] }],
+    });
+  };
+
+  const handleBindingChange = (
+    boardIdx: number,
+    envIdx: number,
+    bindingIdx: number,
+    patch: Partial<EnvPresetBinding>,
+  ) => {
+    const envBoard = boards[boardIdx]?.values[envIdx];
+    if (!envBoard) {
+      return;
+    }
+    const bindings = safeList(envBoard.bindings).map((binding, i) =>
+      i === bindingIdx ? { ...binding, ...patch } : binding,
+    );
+    handleEnvChange(boardIdx, envIdx, { bindings });
+  };
+
+  const handleRemoveBinding = (
+    boardIdx: number,
+    envIdx: number,
+    bindingIdx: number,
+  ) => {
+    const envBoard = boards[boardIdx]?.values[envIdx];
+    if (!envBoard) {
+      return;
+    }
+    handleEnvChange(boardIdx, envIdx, {
+      bindings: envBoard.bindings.filter((_, i) => i !== bindingIdx),
+    });
+  };
+
+  const handleTrailingVariable = (
+    boardIdx: number,
+    envIdx: number,
+    variable: string,
+  ) => {
+    const envBoard = boards[boardIdx]?.values[envIdx];
+    if (!envBoard || !variable) {
+      return;
+    }
+    handleEnvChange(boardIdx, envIdx, {
+      bindings: [...envBoard.bindings, { variable, value: "" }],
     });
   };
 
@@ -121,8 +158,8 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
           </div>
           <div className="horizontal-line is-section" />
           {safeList(board.values).map((v, envIdx) => (
-            <div key={envIdx} className="inner-box">
-              <div className="label">Name</div>
+            <div key={envIdx} className="inner-box is-nested">
+              <div className="label">Tag</div>
               <div className="field-pad">
                 <FieldWithRemove
                   value={v.env}
@@ -130,26 +167,93 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
                     handleEnvChange(boardIdx, envIdx, { env: envName })
                   }
                   onRemovePressed={() => handleRemoveEnv(boardIdx, envIdx)}
-                  placeholder="Env (e.g. dev)"
+                  placeholder="Tag (e.g. dev)"
                 />
               </div>
-              <KSVEditor
-                label="Fields"
-                value={v.kv}
-                onChange={kv => handleEnvChange(boardIdx, envIdx, { kv })}
-                keyPlaceholder="key"
-                valuePlaceholder="value"
-                typedValues
-              />
+              <div className="label">Bindings</div>
+              <div className="preset-bindings">
+                <div className="preset-binding-head">
+                  <span>Variable</span>
+                  <span>Value</span>
+                  <span />
+                </div>
+                {safeList(v.bindings).map((binding, bindingIdx) => {
+                  const options = envPresetValueOptions(
+                    binding.variable,
+                    variables?.[binding.variable],
+                  );
+                  const knownVariable = variableNames.includes(binding.variable);
+                  return (
+                    <div key={bindingIdx} className="preset-binding-row">
+                      <select
+                        className={`mmt-fill${knownVariable || !binding.variable ? "" : " is-invalid"}`}
+                        value={binding.variable}
+                        onChange={e => {
+                          handleBindingChange(boardIdx, envIdx, bindingIdx, {
+                            variable: e.target.value,
+                            value: "",
+                          });
+                        }}
+                      >
+                        <option value="">Select variable...</option>
+                        {variableNames.map(name => (
+                          <option key={name} value={name}>{name}</option>
+                        ))}
+                        {binding.variable && !knownVariable ? (
+                          <option value={binding.variable}>
+                            {binding.variable} (missing)
+                          </option>
+                        ) : null}
+                      </select>
+                      <PresetValueSelect
+                        options={options}
+                        value={binding.value}
+                        disabled={!binding.variable}
+                        onChange={next =>
+                          handleBindingChange(boardIdx, envIdx, bindingIdx, {
+                            value: next,
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="field-button"
+                        title="Remove binding"
+                        onClick={() =>
+                          handleRemoveBinding(boardIdx, envIdx, bindingIdx)
+                        }
+                      >
+                        <span className="codicon codicon-close" />
+                      </button>
+                    </div>
+                  );
+                })}
+                <div className="preset-binding-row is-draft">
+                  <select
+                    className="mmt-fill"
+                    value=""
+                    onChange={e =>
+                      handleTrailingVariable(boardIdx, envIdx, e.target.value)
+                    }
+                  >
+                    <option value="">Select variable...</option>
+                    {variableNames.map(name => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
+                  </select>
+                  <span />
+                  <span />
+                </div>
+              </div>
             </div>
           ))}
           <PrimaryButton icon="add" onClick={() => handleAddEnv(boardIdx)}>
-            Add Label
+            Add tag
           </PrimaryButton>
         </div>
       ))}
       <PrimaryButton icon="add" onClick={handleAddBoard}>
-        Add Preset
+        Add preset
       </PrimaryButton>
     </div>
   );
