@@ -620,24 +620,32 @@ select.is-invalid {
   width: 40%;
 }
 
+.settings-editor {
+  padding: 0 16px 8px;
+}
+
 .preset-board {
   margin-bottom: 16px;
 }
 
+.preset-tags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 8px 0 0 16px;
+}
+
 .preset-tag {
-  margin-bottom: 0;
+  width: 100%;
 }
 
-.preset-tag + .preset-tag {
-  margin-top: 12px;
+.preset-tag .preset-bindings {
+  margin-top: 8px;
 }
 
-.preset-board > .horizontal-line.is-section {
-  margin: 16px 0 12px;
-}
-
-.preset-board > .primary-button {
-  margin-top: 16px;
+.preset-tags > .primary-button {
+  margin-top: 0;
 }
 
 .preset-bindings {

@@ -30,7 +30,7 @@ Value fields show a type chip: `str`, `num`, `bool`, `obj`, `list`, `null`, `os`
 
 Build hierarchical preset groups. A common pattern is `runner.dev` and `runner.prod` under a `runner` group. See [Overview — Define an environment file](./index.md#define-an-environment-file).
 
-In Edit Environment, each **preset** contains **tags** (for example `dev` / `prod`). Under a tag, pick a **variable** and the **value** that tag should select. For **Tag-value** variables, the value menu and the closed field both show `tag — value`. For **Value-only** lists and bare scalars, they show the value only. Choose **Custom** to type a value that is not in the list. A trailing empty row adds the next binding.
+In Edit Environment, each **preset** lists named entries (for example `dev` / `prod`). Under a name, pick a **variable** and the **value** that name should select. For **Tag-value** variables, the value menu and the closed field both show `tag — value`. For **Value-only** lists and bare scalars, they show the value only. Choose **Custom** to type a value that is not in the list. A trailing empty row adds the next binding.
 
 ### Settings
 

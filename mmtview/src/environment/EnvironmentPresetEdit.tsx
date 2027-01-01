@@ -156,90 +156,90 @@ const EnvironmentPresetEdit: React.FC<EnvironmentPresetEditProps> = ({
               placeholder="Preset name (e.g. runner)"
             />
           </div>
-          <div className="horizontal-line is-section" />
-          {safeList(board.values).map((v, envIdx) => (
-            <div key={envIdx} className="inner-box preset-tag">
-              <div className="label">Tag</div>
-              <div className="field-pad">
-                <FieldWithRemove
-                  value={v.env}
-                  onChange={envName =>
-                    handleEnvChange(boardIdx, envIdx, { env: envName })
-                  }
-                  onRemovePressed={() => handleRemoveEnv(boardIdx, envIdx)}
-                  placeholder="Tag (e.g. dev)"
-                />
-              </div>
-              <div className="label">Bindings</div>
-              <div className="preset-bindings">
-                <div className="preset-binding-head">
-                  <span>Variable</span>
-                  <span>Value</span>
-                </div>
-                {safeList(v.bindings).map((binding, bindingIdx) => {
-                  const options = envPresetValueOptions(
-                    binding.variable,
-                    variables?.[binding.variable],
-                  );
-                  const knownVariable = variableNames.includes(binding.variable);
-                  return (
-                    <div key={bindingIdx} className="preset-binding-row">
-                      <select
-                        className={`mmt-fill${knownVariable || !binding.variable ? "" : " is-invalid"}`}
-                        value={binding.variable}
-                        onChange={e => {
-                          handleBindingChange(boardIdx, envIdx, bindingIdx, {
-                            variable: e.target.value,
-                            value: "",
-                          });
-                        }}
-                      >
-                        <option value="">Select variable...</option>
-                        {variableNames.map(name => (
-                          <option key={name} value={name}>{name}</option>
-                        ))}
-                        {binding.variable && !knownVariable ? (
-                          <option value={binding.variable}>
-                            {binding.variable} (missing)
-                          </option>
-                        ) : null}
-                      </select>
-                      <PresetValueSelect
-                        options={options}
-                        value={binding.value}
-                        disabled={!binding.variable}
-                        onChange={next =>
-                          handleBindingChange(boardIdx, envIdx, bindingIdx, {
-                            value: next,
-                          })
-                        }
-                        onRemove={() =>
-                          handleRemoveBinding(boardIdx, envIdx, bindingIdx)
-                        }
-                      />
-                    </div>
-                  );
-                })}
-                <div className="preset-binding-row is-draft">
-                  <select
-                    className="mmt-fill"
-                    value=""
-                    onChange={e =>
-                      handleTrailingVariable(boardIdx, envIdx, e.target.value)
+          <div className="preset-tags">
+            {safeList(board.values).map((v, envIdx) => (
+              <div key={envIdx} className="preset-tag">
+                <div className="label">Name</div>
+                <div className="field-pad">
+                  <FieldWithRemove
+                    value={v.env}
+                    onChange={envName =>
+                      handleEnvChange(boardIdx, envIdx, { env: envName })
                     }
-                  >
-                    <option value="">Select variable...</option>
-                    {variableNames.map(name => (
-                      <option key={name} value={name}>{name}</option>
-                    ))}
-                  </select>
+                    onRemovePressed={() => handleRemoveEnv(boardIdx, envIdx)}
+                    placeholder="Name (e.g. dev)"
+                  />
+                </div>
+                <div className="preset-bindings">
+                  <div className="preset-binding-head">
+                    <span>Variable</span>
+                    <span>Value</span>
+                  </div>
+                  {safeList(v.bindings).map((binding, bindingIdx) => {
+                    const options = envPresetValueOptions(
+                      binding.variable,
+                      variables?.[binding.variable],
+                    );
+                    const knownVariable = variableNames.includes(binding.variable);
+                    return (
+                      <div key={bindingIdx} className="preset-binding-row">
+                        <select
+                          className={`mmt-fill${knownVariable || !binding.variable ? "" : " is-invalid"}`}
+                          value={binding.variable}
+                          onChange={e => {
+                            handleBindingChange(boardIdx, envIdx, bindingIdx, {
+                              variable: e.target.value,
+                              value: "",
+                            });
+                          }}
+                        >
+                          <option value="">Select variable...</option>
+                          {variableNames.map(name => (
+                            <option key={name} value={name}>{name}</option>
+                          ))}
+                          {binding.variable && !knownVariable ? (
+                            <option value={binding.variable}>
+                              {binding.variable} (missing)
+                            </option>
+                          ) : null}
+                        </select>
+                        <PresetValueSelect
+                          options={options}
+                          value={binding.value}
+                          disabled={!binding.variable}
+                          onChange={next =>
+                            handleBindingChange(boardIdx, envIdx, bindingIdx, {
+                              value: next,
+                            })
+                          }
+                          onRemove={() =>
+                            handleRemoveBinding(boardIdx, envIdx, bindingIdx)
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                  <div className="preset-binding-row is-draft">
+                    <select
+                      className="mmt-fill"
+                      value=""
+                      onChange={e =>
+                        handleTrailingVariable(boardIdx, envIdx, e.target.value)
+                      }
+                    >
+                      <option value="">Select variable...</option>
+                      {variableNames.map(name => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-          <PrimaryButton icon="add" onClick={() => handleAddEnv(boardIdx)}>
-            Add tag
-          </PrimaryButton>
+            ))}
+            <PrimaryButton icon="add" onClick={() => handleAddEnv(boardIdx)}>
+              Add tag
+            </PrimaryButton>
+          </div>
         </div>
       ))}
       <PrimaryButton icon="add" onClick={handleAddBoard}>

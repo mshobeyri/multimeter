@@ -134,137 +134,132 @@ const EnvironmentCertificatesEdit: React.FC<EnvironmentCertificatesEditProps> = 
         </div>
       </div>
 
-      <div className="inner-box">
-        <div className="label">Client Certificates</div>
-        {safeList(clients).map((client, idx) => {
-          const modes = fieldModesByIndex[idx] || {};
-          const materialMode = modes.material ?? clientCertMaterialMode(client);
-          const passphraseMode = modes.passphrase ?? clientCertPassphraseMode(client);
-          const pemEnabled = materialMode === "pem";
-          const pfxEnabled = materialMode === "pfx";
-          const envEnabled = passphraseMode === "env";
-          const plainEnabled = passphraseMode === "plain";
-          return (
-            <div key={idx} className="inner-box is-nested">
-              <div className="label is-spaced">Client</div>
+      {safeList(clients).map((client, idx) => {
+        const modes = fieldModesByIndex[idx] || {};
+        const materialMode = modes.material ?? clientCertMaterialMode(client);
+        const passphraseMode = modes.passphrase ?? clientCertPassphraseMode(client);
+        const pemEnabled = materialMode === "pem";
+        const pfxEnabled = materialMode === "pfx";
+        const envEnabled = passphraseMode === "env";
+        const plainEnabled = passphraseMode === "plain";
+        return (
+          <div key={idx} className="inner-box">
+            <div className="label">Client Certificate</div>
+            <div className="field-pad">
               <FieldWithRemove
                 value={client.name}
                 onChange={(v: string) => handleClientChange(idx, { name: v })}
                 onRemovePressed={() => handleRemoveClient(idx)}
                 placeholder="Certificate name"
               />
-
-              <div className="field-block">
-                <div className="label label-sm">Host Pattern</div>
-                <StableTextInput
-                  type="text"
-                  className="input-field mmt-fill"
-                  value={client.host}
-                  onChange={(next) => handleClientChange(idx, { host: next })}
-                  placeholder="e.g., *.api.example.com"
-                />
-              </div>
-
-              <div className="field-block">
-                <div className="label label-sm">Certificate</div>
-                <select
-                  className="input-field mmt-fill"
-                  value={materialMode}
-                  onChange={(e) => handleClientMaterialMode(idx, e.target.value as ClientCertMaterialMode)}
-                  aria-label="Client certificate format"
-                >
-                  <option value="pem">Cert + Key</option>
-                  <option value="pfx">PFX / P12</option>
-                </select>
-              </div>
-
-              <div className="field-block">
-                <div className={pemEnabled ? "label label-sm" : "label label-sm label-disabled"}>CRT File</div>
-                <FilePickerInput
-                  value={client.cert || ""}
-                  onChange={(v) => handleClientChange(idx, { cert: v || undefined })}
-                  onEnterPressed={(v) => handleClientChange(idx, { cert: v || undefined })}
-                  basePath={fileCtx?.mmtFilePath}
-                  showFilePicker
-                  disabled={!pemEnabled}
-                  filters={[{ name: 'Certificate files', extensions: ['pem', 'crt', 'cer'] }]}
-                />
-              </div>
-
-              <div className="field-block">
-                <div className={pemEnabled ? "label label-sm" : "label label-sm label-disabled"}>KEY File</div>
-                <FilePickerInput
-                  value={client.key || ""}
-                  onChange={(v) => handleClientChange(idx, { key: v || undefined })}
-                  onEnterPressed={(v) => handleClientChange(idx, { key: v || undefined })}
-                  basePath={fileCtx?.mmtFilePath}
-                  showFilePicker
-                  disabled={!pemEnabled}
-                  filters={[{ name: 'Key files', extensions: ['key', 'pem'] }]}
-                />
-              </div>
-
-              <div className="field-block">
-                <div className={pfxEnabled ? "label label-sm" : "label label-sm label-disabled"}>PFX / P12 File</div>
-                <FilePickerInput
-                  value={client.pfx || ""}
-                  onChange={(v) => handleClientChange(idx, { pfx: v || undefined })}
-                  onEnterPressed={(v) => handleClientChange(idx, { pfx: v || undefined })}
-                  basePath={fileCtx?.mmtFilePath}
-                  showFilePicker
-                  disabled={!pfxEnabled}
-                  filters={[{ name: 'PFX/P12 files', extensions: ['pfx', 'p12'] }]}
-                />
-              </div>
-
-              <div className="field-block">
-                <div className="label label-sm">Passphrase</div>
-                <select
-                  className="input-field mmt-fill"
-                  value={passphraseMode}
-                  onChange={(e) => handleClientPassphraseMode(idx, e.target.value as ClientCertPassphraseMode)}
-                  aria-label="Passphrase source"
-                >
-                  <option value="env">Env var</option>
-                  <option value="plain">Plain</option>
-                </select>
-              </div>
-
-              <div className="field-block">
-                <div className={envEnabled ? "label label-sm" : "label label-sm label-disabled"}>Passphrase env</div>
-                <StableTextInput
-                  type="text"
-                  className="input-field mmt-fill"
-                  value={client.passphrase_env || ""}
-                  onChange={(next) => handleClientChange(idx, { passphrase_env: next || undefined })}
-                  placeholder="e.g., CERT_PASSPHRASE"
-                  disabled={!envEnabled}
-                />
-              </div>
-
-              <div className="field-block">
-                <div className={plainEnabled ? "label label-sm" : "label label-sm label-disabled"}>Passphrase plain</div>
-                <StableTextInput
-                  type="password"
-                  className="input-field mmt-fill"
-                  value={client.passphrase_plain || ""}
-                  onChange={(next) => handleClientChange(idx, { passphrase_plain: next || undefined })}
-                  placeholder="Leave empty if not encrypted"
-                  disabled={!plainEnabled}
-                />
-              </div>
             </div>
-          );
-        })}
 
-        <PrimaryButton
-          icon="add"
-          onClick={handleAddClient}
-          className="is-inset"
-        >
-          Add Client Certificate
-        </PrimaryButton>
-      </div>
+            <div className="field-block">
+              <div className="label label-sm">Host Pattern</div>
+              <StableTextInput
+                type="text"
+                className="input-field mmt-fill"
+                value={client.host}
+                onChange={(next) => handleClientChange(idx, { host: next })}
+                placeholder="e.g., *.api.example.com"
+              />
+            </div>
+
+            <div className="field-block">
+              <div className="label label-sm">Certificate</div>
+              <select
+                className="input-field mmt-fill"
+                value={materialMode}
+                onChange={(e) => handleClientMaterialMode(idx, e.target.value as ClientCertMaterialMode)}
+                aria-label="Client certificate format"
+              >
+                <option value="pem">Cert + Key</option>
+                <option value="pfx">PFX / P12</option>
+              </select>
+            </div>
+
+            <div className="field-block">
+              <div className={pemEnabled ? "label label-sm" : "label label-sm label-disabled"}>CRT File</div>
+              <FilePickerInput
+                value={client.cert || ""}
+                onChange={(v) => handleClientChange(idx, { cert: v || undefined })}
+                onEnterPressed={(v) => handleClientChange(idx, { cert: v || undefined })}
+                basePath={fileCtx?.mmtFilePath}
+                showFilePicker
+                disabled={!pemEnabled}
+                filters={[{ name: 'Certificate files', extensions: ['pem', 'crt', 'cer'] }]}
+              />
+            </div>
+
+            <div className="field-block">
+              <div className={pemEnabled ? "label label-sm" : "label label-sm label-disabled"}>KEY File</div>
+              <FilePickerInput
+                value={client.key || ""}
+                onChange={(v) => handleClientChange(idx, { key: v || undefined })}
+                onEnterPressed={(v) => handleClientChange(idx, { key: v || undefined })}
+                basePath={fileCtx?.mmtFilePath}
+                showFilePicker
+                disabled={!pemEnabled}
+                filters={[{ name: 'Key files', extensions: ['key', 'pem'] }]}
+              />
+            </div>
+
+            <div className="field-block">
+              <div className={pfxEnabled ? "label label-sm" : "label label-sm label-disabled"}>PFX / P12 File</div>
+              <FilePickerInput
+                value={client.pfx || ""}
+                onChange={(v) => handleClientChange(idx, { pfx: v || undefined })}
+                onEnterPressed={(v) => handleClientChange(idx, { pfx: v || undefined })}
+                basePath={fileCtx?.mmtFilePath}
+                showFilePicker
+                disabled={!pfxEnabled}
+                filters={[{ name: 'PFX/P12 files', extensions: ['pfx', 'p12'] }]}
+              />
+            </div>
+
+            <div className="field-block">
+              <div className="label label-sm">Passphrase</div>
+              <select
+                className="input-field mmt-fill"
+                value={passphraseMode}
+                onChange={(e) => handleClientPassphraseMode(idx, e.target.value as ClientCertPassphraseMode)}
+                aria-label="Passphrase source"
+              >
+                <option value="env">Env var</option>
+                <option value="plain">Plain</option>
+              </select>
+            </div>
+
+            <div className="field-block">
+              <div className={envEnabled ? "label label-sm" : "label label-sm label-disabled"}>Passphrase env</div>
+              <StableTextInput
+                type="text"
+                className="input-field mmt-fill"
+                value={client.passphrase_env || ""}
+                onChange={(next) => handleClientChange(idx, { passphrase_env: next || undefined })}
+                placeholder="e.g., CERT_PASSPHRASE"
+                disabled={!envEnabled}
+              />
+            </div>
+
+            <div className="field-block">
+              <div className={plainEnabled ? "label label-sm" : "label label-sm label-disabled"}>Passphrase plain</div>
+              <StableTextInput
+                type="password"
+                className="input-field mmt-fill"
+                value={client.passphrase_plain || ""}
+                onChange={(next) => handleClientChange(idx, { passphrase_plain: next || undefined })}
+                placeholder="Leave empty if not encrypted"
+                disabled={!plainEnabled}
+              />
+            </div>
+          </div>
+        );
+      })}
+
+      <PrimaryButton icon="add" onClick={handleAddClient}>
+        Add Client Certificate
+      </PrimaryButton>
     </div>
   );
 };

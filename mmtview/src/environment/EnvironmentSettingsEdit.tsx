@@ -39,34 +39,32 @@ const EnvironmentSettingsEdit: React.FC<EnvironmentSettingsEditProps> = ({
   };
 
   return (
-    <div>
-      <div className="inner-box">
-        <div className="label">HTTP Settings</div>
-        <div className="field-grid">
-          <div>
-            <div className="label label-sm">HTTP Version</div>
-            <select
-              className="input-field mmt-fill"
-              value={http.version ?? "auto"}
-              onChange={(e) => updateHttp({ version: e.target.value || undefined })}
-            >
-              <option value="auto">auto</option>
-              <option value="1">1</option>
-              <option value="1.1">1.1</option>
-              <option value="2">2</option>
-            </select>
-          </div>
-          <div>
-            <div className="label label-sm">Timeout (ms)</div>
-            <StableTextInput
-              type="number"
-              min={0}
-              className="input-field mmt-fill"
-              value={http.timeout == null ? "" : String(http.timeout)}
-              onChange={(next) => updateHttp({ timeout: parseNumberInput(next) })}
-              placeholder="30000"
-            />
-          </div>
+    <div className="settings-editor">
+      <div className="label is-flush">HTTP Settings</div>
+      <div className="field-grid">
+        <div>
+          <div className="label label-sm">HTTP Version</div>
+          <select
+            className="input-field mmt-fill"
+            value={http.version ?? "auto"}
+            onChange={(e) => updateHttp({ version: e.target.value || undefined })}
+          >
+            <option value="auto">auto</option>
+            <option value="1">1</option>
+            <option value="1.1">1.1</option>
+            <option value="2">2</option>
+          </select>
+        </div>
+        <div>
+          <div className="label label-sm">Timeout (ms)</div>
+          <StableTextInput
+            type="number"
+            min={0}
+            className="input-field mmt-fill"
+            value={http.timeout == null ? "" : String(http.timeout)}
+            onChange={(next) => updateHttp({ timeout: parseNumberInput(next) })}
+            placeholder="30000"
+          />
         </div>
       </div>
     </div>
